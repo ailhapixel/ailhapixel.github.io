@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ilha Pixel · Encontre sua casa na ilha</title>
+<meta name="description" content="A ilha em pixel art que cresce com cada seguidor do @ilhapixel. Procure seu nome e veja onde fica sua casa.">
+<meta property="og:title" content="Ilha Pixel · Encontre sua casa na ilha">
+<meta property="og:description" content="Seguiu = virou morador. Procure seu nome no mapa da ilha.">
+<meta property="og:image" content="logo.png">
+<meta name="theme-color" content="#0e122c">
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<style>
+  :root {
+    --fundo: #0b0d1c; --painel: #14182e; --borda: #2a3058; --texto: #eef0ff; --fraco: #9aa0c8;
+    --ouro: #ffcd50; --verde: #78dc78; --mar: #183a76;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--fundo); color: var(--texto);
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace; }
+  img.px { image-rendering: pixelated; }
+  .topo { display: flex; align-items: center; gap: 12px; padding: 14px 16px 10px; max-width: 760px; margin: 0 auto; }
+  .topo img.logo { width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--ouro); }
+  .topo img.titulo { height: 33px; display: block; }
+  .topo .sub { color: var(--fraco); font-size: 13px; margin-top: 4px; }
+  main { max-width: 760px; margin: 0 auto; padding: 0 12px 40px; }
+  .contador { display: flex; justify-content: space-between; align-items: baseline; background: var(--painel);
+    border: 2px solid var(--borda); padding: 10px 14px; margin: 6px 0 12px; }
+  .contador b { color: var(--ouro); font-size: 26px; }
+  .teste { background: #5a1d1d; border: 2px solid #c04848; padding: 8px 12px; margin-bottom: 10px; font-size: 13px; }
+  .busca { position: relative; }
+  .busca input { width: 100%; font: inherit; font-size: 17px; padding: 13px 14px; background: #fff; color: #111;
+    border: 3px solid var(--ouro); border-radius: 0; outline: none; }
+  .resultados { list-style: none; margin: 0; padding: 0; background: var(--painel); border: 2px solid var(--borda); border-top: 0; }
+  .resultados li { padding: 10px 14px; border-top: 1px solid var(--borda); cursor: pointer; }
+  .resultados li:hover, .resultados li:focus { background: #1e2448; outline: none; }
+  .resultados .p { color: var(--fraco); font-size: 13px; }
+  .vazio { padding: 10px 14px; color: var(--fraco); font-size: 14px; }
+  .mapa-caixa { position: relative; margin-top: 12px; height: 62vh; min-height: 380px; overflow: hidden;
+    border: 2px solid var(--borda); background: var(--mar); touch-action: none; cursor: grab; }
+  .mapa-caixa:active { cursor: grabbing; }
+  .mapa { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .mapa img { display: block; }
+  .marca { position: absolute; transform: translate(-50%, -100%); pointer-events: none; text-align: center; }
+  .marca .eti { background: #0a0a12; border: 2px solid var(--ouro); color: #fff; padding: 3px 6px; font-size: 12px;
+    white-space: nowrap; line-height: 1.25; }
+  .marca .eti small { color: var(--ouro); display: block; }
+  .marca .seta { width: 0; height: 0; margin: 0 auto; border: 6px solid transparent; border-top-color: var(--ouro); }
+  .marca .anel { position: absolute; left: 50%; bottom: -14px; width: 26px; height: 26px; margin-left: -13px;
+    border: 3px solid var(--ouro); border-radius: 50%; animation: pulso 1.1s infinite; }
+  @keyframes pulso { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+  .ctrl { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .ctrl button { width: 42px; height: 42px; font: inherit; font-size: 22px; background: #0a0a12; color: #fff;
+    border: 2px solid var(--ouro); cursor: pointer; }
+  .dica { color: var(--fraco); font-size: 12px; margin: 6px 2px 0; }
+  h2 { font-size: 16px; color: var(--ouro); margin: 26px 0 10px; letter-spacing: 1px; }
+  .cartao { background: var(--painel); border: 2px solid var(--borda); padding: 12px 14px; }
+  .meta { margin: 10px 0; }
+  .meta .l { display: flex; justify-content: space-between; font-size: 14px; }
+  .barra { height: 12px; background: #0a0a12; border: 2px solid var(--borda); margin-top: 4px; }
+  .barra i { display: block; height: 100%; background: var(--ouro); }
+  .meta.ok .barra i { background: var(--verde); }
+  .meta.ok .l span:first-child::before { content: "✓ "; color: var(--verde); }
+  .bairro { display: grid; grid-template-columns: 110px 1fr 40px; gap: 8px; align-items: center; margin: 8px 0; font-size: 14px; }
+  .bairro .num { text-align: right; color: var(--ouro); }
+  ol.regras { margin: 0; padding-left: 22px; line-height: 1.7; }
+  .btn { display: inline-block; margin-top: 12px; background: var(--ouro); color: #111; text-decoration: none;
+    padding: 12px 16px; font-weight: bold; border: 0; }
+  ul.lista { list-style: none; margin: 0; padding: 0; }
+  ul.lista li { padding: 7px 0; border-top: 1px solid var(--borda); font-size: 14px; cursor: pointer; }
+  ul.lista li:first-child { border-top: 0; }
+  ul.lista .p { color: var(--fraco); }
+  footer { color: var(--fraco); font-size: 12px; text-align: center; padding: 26px 12px 40px; line-height: 1.6; }
+  footer a { color: var(--ouro); }
+</style>
+</head>
+<body>
+<header class="topo">
+  <img class="logo px" src="logo.png" alt="Logo da Ilha Pixel: a ponte iluminada à noite">
+  <div>
+    <img class="titulo px" src="titulo.png" alt="ILHA PIXEL">
+    <div class="sub">Encontre sua casa na ilha</div>
+  </div>
+</header>
+
+<main>
+  <div id="aviso-teste" class="teste" hidden>⚠️ Prévia com moradores de TESTE (inventados).</div>
+
+  <div class="contador"><span>Moradores na ilha</span><b id="total">0</b></div>
+
+  <div class="busca">
+    <input id="q" type="search" placeholder="Procure seu nome ou @" autocomplete="off" aria-label="Procure seu nome ou @">
+    <ul id="res" class="resultados" hidden></ul>
+  </div>
+
+  <div class="mapa-caixa" id="caixa" aria-label="Mapa da ilha">
+    <div class="mapa" id="mapa"><img id="img" class="px" src="mapa.png" alt="Mapa da ilha em pixel art"></div>
+    <div class="ctrl">
+      <button id="mais" aria-label="Aproximar">+</button>
+      <button id="menos" aria-label="Afastar">−</button>
+    </div>
+  </div>
+  <p class="dica">Arraste para andar pela ilha · use + e − (ou dois dedos) para aproximar</p>
+
+  <h2>PRÓXIMAS METAS</h2>
+  <div class="cartao" id="metas"></div>
+
+  <h2>BAIRROS</h2>
+  <div class="cartao" id="bairros"></div>
+
+  <h2>COMO VIRAR MORADOR</h2>
+  <div class="cartao">
+    <ol class="regras">
+      <li>Siga o <b>@ilhapixel</b> no Instagram.</li>
+      <li>Comente num episódio: <b>NOME + PROFISSÃO + BAIRRO</b>.</li>
+      <li>No próximo episódio você aparece andando pela ilha, com casa e emprego.</li>
+    </ol>
+    <a class="btn" href="https://www.instagram.com/ilhapixel/" target="_blank" rel="noopener">ABRIR O @ILHAPIXEL</a>
+  </div>
+
+  <h2>CHEGARAM POR ÚLTIMO</h2>
+  <div class="cartao"><ul class="lista" id="recentes"></ul></div>
+</main>
+
+<footer>
+  Ilha de mentira, moradores de verdade 😉<br>
+  Aparecem aqui só o nome, a profissão e o bairro que a pessoa comentou no Instagram.<br>
+  Quer sair da ilha ou mudar seus dados? Mande um direct para
+  <a href="https://www.instagram.com/ilhapixel/" target="_blank" rel="noopener">@ilhapixel</a>.
+</footer>
+
+<script>
+(async function () {
+  const dados = await fetch("dados.json", { cache: "no-store" }).then(r => r.json());
+  const M = dados.moradores;
+  const n = dados.moradores_total;
+  document.getElementById("total").textContent = n;
+  if (dados.teste) document.getElementById("aviso-teste").hidden = false;
+
+  // ---------- mapa: arrastar e aproximar ----------
+  const caixa = document.getElementById("caixa"), mapa = document.getElementById("mapa");
+  let esc = 1, tx = 0, ty = 0;
+  const W = dados.largura, H = dados.altura;
+  function limitar() {
+    const cw = caixa.clientWidth, ch = caixa.clientHeight;
+    const mw = W * esc, mh = H * esc;
+    tx = mw <= cw ? (cw - mw) / 2 : Math.min(0, Math.max(cw - mw, tx));
+    ty = mh <= ch ? (ch - mh) / 2 : Math.min(0, Math.max(ch - mh, ty));
+    mapa.style.transform = `translate(${tx}px, ${ty}px) scale(${esc})`;
+  }
+  function escMin() { return caixa.clientWidth / W; }
+  function zoom(novo, cx, cy) {
+    novo = Math.max(escMin(), Math.min(4, novo));
+    tx = cx - (cx - tx) * novo / esc; ty = cy - (cy - ty) * novo / esc; esc = novo; limitar();
+  }
+  function centrar(x, y, e) {
+    esc = Math.max(escMin(), e || esc);
+    tx = caixa.clientWidth / 2 - x * esc; ty = caixa.clientHeight / 2 - y * esc; limitar();
+  }
+  esc = escMin(); tx = 0; ty = 0; limitar();
+  window.addEventListener("resize", () => { if (esc < escMin()) esc = escMin(); limitar(); });
+
+  const toques = new Map(); let distIni = 0, escIni = 1;
+  caixa.addEventListener("pointerdown", e => { if (e.target.closest(".ctrl")) return; caixa.setPointerCapture(e.pointerId); toques.set(e.pointerId, [e.clientX, e.clientY]);
+    if (toques.size === 2) { const [a, b] = [...toques.values()]; distIni = Math.hypot(a[0] - b[0], a[1] - b[1]); escIni = esc; } });
+  caixa.addEventListener("pointermove", e => {
+    if (!toques.has(e.pointerId)) return;
+    const ant = toques.get(e.pointerId); toques.set(e.pointerId, [e.clientX, e.clientY]);
+    if (toques.size === 1) { tx += e.clientX - ant[0]; ty += e.clientY - ant[1]; limitar(); }
+    else if (toques.size === 2) {
+      const [a, b] = [...toques.values()], r = caixa.getBoundingClientRect();
+      zoom(escIni * Math.hypot(a[0] - b[0], a[1] - b[1]) / distIni, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top);
+    }
+  });
+  const soltar = e => toques.delete(e.pointerId);
+  caixa.addEventListener("pointerup", soltar); caixa.addEventListener("pointercancel", soltar);
+  caixa.addEventListener("wheel", e => { e.preventDefault(); const r = caixa.getBoundingClientRect();
+    zoom(esc * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  document.getElementById("mais").onclick = () => zoom(esc * 1.5, caixa.clientWidth / 2, caixa.clientHeight / 2);
+  document.getElementById("menos").onclick = () => zoom(esc / 1.5, caixa.clientWidth / 2, caixa.clientHeight / 2);
+
+  // ---------- marcar a casa de alguém ----------
+  let marca = null;
+  function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function mostrar(m) {
+    if (marca) marca.remove();
+    if (m.x == null) { alert(m.nome + " ainda está esperando um lote livre na ilha."); return; }
+    marca = el("div", "marca");
+    const eti = el("div", "eti", m.nome);
+    eti.appendChild(el("small", null, [m.profissao, m.bairro].filter(Boolean).join(" · ")));
+    marca.append(eti, el("div", "seta"), el("div", "anel"));
+    marca.style.left = m.x + "px"; marca.style.top = (m.y - 6) + "px";
+    marca.style.transform = `translate(-50%, -100%) scale(${1 / Math.max(1, esc / 1.5)})`;
+    mapa.appendChild(marca);
+    centrar(m.x, m.y, 2.2);
+    marca.style.transform = `translate(-50%, -100%) scale(${1 / (esc / 1.5)})`;
+    marca.style.transformOrigin = "50% 100%";
+    caixa.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  // ---------- busca ----------
+  const norm = s => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/^@/, "");
+  const q = document.getElementById("q"), res = document.getElementById("res");
+  function linha(m) {
+    const li = el("li"); li.tabIndex = 0;
+    li.append(el("div", null, m.nome + (m.insta ? "  " + m.insta : "")),
+              el("div", "p", [m.profissao, m.bairro, m.dia ? "chegou no dia " + m.dia : ""].filter(Boolean).join(" · ")));
+    li.onclick = () => { res.hidden = true; q.value = m.nome; mostrar(m); };
+    li.onkeydown = e => { if (e.key === "Enter") li.onclick(); };
+    return li;
+  }
+  q.addEventListener("input", () => {
+    const t = norm(q.value.trim());
+    res.replaceChildren();
+    if (!t) { res.hidden = true; return; }
+    const achados = M.filter(m => norm(m.nome).includes(t) || norm(m.insta).includes(t)).slice(0, 12);
+    if (!achados.length) {
+      const li = el("li", "vazio", n === 0
+        ? "A ilha ainda está vazia. Seja o primeiro morador: comente no @ilhapixel!"
+        : "Não achei ninguém com esse nome. Já comentou NOME + PROFISSÃO + BAIRRO num episódio?");
+      res.appendChild(li);
+    } else achados.forEach(m => res.appendChild(linha(m)));
+    res.hidden = false;
+  });
+  q.addEventListener("keydown", e => { if (e.key === "Enter") { const f = res.querySelector("li[tabindex]"); if (f) f.click(); } });
+
+  // ---------- metas ----------
+  const metas = document.getElementById("metas");
+  dados.metas.forEach(mt => {
+    const d = el("div", "meta" + (n >= mt.meta ? " ok" : ""));
+    const l = el("div", "l"); l.append(el("span", null, mt.nome), el("span", null, Math.min(n, mt.meta) + " / " + mt.meta));
+    const b = el("div", "barra"), i = el("i"); i.style.width = Math.min(100, 100 * n / mt.meta) + "%"; b.appendChild(i);
+    d.append(l, b); metas.appendChild(d);
+  });
+
+  // ---------- bairros ----------
+  const cont = {}; dados.bairros.forEach(b => cont[b] = 0); M.forEach(m => { if (m.bairro in cont) cont[m.bairro]++; });
+  const maior = Math.max(1, ...Object.values(cont));
+  const bx = document.getElementById("bairros");
+  Object.entries(cont).sort((a, b) => b[1] - a[1]).forEach(([b, c], k) => {
+    const d = el("div", "bairro");
+    const barra = el("div", "barra"), i = el("i"); i.style.width = (100 * c / maior) + "%"; barra.appendChild(i);
+    d.append(el("span", null, (k === 0 && c > 0 ? "🏆 " : "") + b), barra, el("span", "num", c));
+    bx.appendChild(d);
+  });
+
+  // ---------- recentes ----------
+  const rec = document.getElementById("recentes");
+  const ult = M.slice(-10).reverse();
+  if (!ult.length) rec.appendChild(el("li", "p", "Ninguém ainda. Que tal ser o primeiro? 🏝️"));
+  ult.forEach(m => { const li = el("li"); li.append(el("span", null, m.nome + " "), el("span", "p", "· " + [m.profissao, m.bairro].filter(Boolean).join(" · ")));
+    li.onclick = () => mostrar(m); rec.appendChild(li); });
+
+  const alvo = new URLSearchParams(location.search).get("q");
+  if (alvo) { q.value = alvo; q.dispatchEvent(new Event("input")); }
+})();
+</script>
+</body>
+</html>

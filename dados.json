@@ -1,0 +1,36 @@
+{
+ "moradores_total": 0,
+ "teste": false,
+ "largura": 810,
+ "altura": 2880,
+ "metas": [
+  {
+   "meta": 10,
+   "nome": "Padaria"
+  },
+  {
+   "meta": 25,
+   "nome": "Abre o Sul da Ilha"
+  },
+  {
+   "meta": 50,
+   "nome": "Hospital"
+  },
+  {
+   "meta": 100,
+   "nome": "Prefeitura"
+  },
+  {
+   "meta": 250,
+   "nome": "Abre o Aeroporto"
+  }
+ ],
+ "bairros": [
+  "CENTRO",
+  "CONTINENTE",
+  "LAGOA",
+  "PRAIA",
+  "SUL"
+ ],
+ "moradores": []
+}
