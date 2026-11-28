@@ -109,6 +109,9 @@
   <h2>BAIRROS</h2>
   <div class="cartao" id="bairros"></div>
 
+  <h2>🏛️ CÂMARA DA ILHA</h2>
+  <div class="cartao"><ul class="lista" id="camara"></ul></div>
+
   <h2>COMO VIRAR MORADOR</h2>
   <div class="cartao">
     <ol class="regras">
@@ -188,7 +191,7 @@
     if (m.x == null) { alert(m.nome + " ainda está esperando um lote livre na ilha."); return; }
     marca = el("div", "marca");
     const eti = el("div", "eti", m.nome);
-    eti.appendChild(el("small", null, [m.profissao, m.bairro].filter(Boolean).join(" · ")));
+    eti.appendChild(el("small", null, [m.cargo ? "🏛️ " + m.cargo : "", m.profissao, m.bairro].filter(Boolean).join(" · ")));
     marca.append(eti, el("div", "seta"), el("div", "anel"));
     marca.style.left = m.x + "px"; marca.style.top = (m.y - 6) + "px";
     marca.style.transform = `translate(-50%, -100%) scale(${1 / Math.max(1, esc / 1.5)})`;
@@ -205,7 +208,7 @@
   function linha(m) {
     const li = el("li"); li.tabIndex = 0;
     li.append(el("div", null, m.nome + (m.insta ? "  " + m.insta : "")),
-              el("div", "p", [m.profissao, m.bairro, m.dia ? "chegou no dia " + m.dia : ""].filter(Boolean).join(" · ")));
+              el("div", "p", [m.cargo ? "🏛️ " + m.cargo : "", m.profissao, m.bairro, m.dia ? "chegou no dia " + m.dia : ""].filter(Boolean).join(" · ")));
     li.onclick = () => { res.hidden = true; q.value = m.nome; mostrar(m); };
     li.onkeydown = e => { if (e.key === "Enter") li.onclick(); };
     return li;
@@ -244,6 +247,13 @@
     d.append(el("span", null, (k === 0 && c > 0 ? "🏆 " : "") + b), barra, el("span", "num", c));
     bx.appendChild(d);
   });
+
+  // ---------- câmara ----------
+  const cam = document.getElementById("camara");
+  const vere = M.filter(m => m.cargo);
+  if (!vere.length) cam.appendChild(el("li", "p", "As 15 cadeiras estão vazias. Os 15 primeiros moradores viram vereadores!"));
+  vere.forEach((m, k) => { const li = el("li"); li.append(el("span", null, (k + 1) + ". " + m.nome + " "), el("span", "p", "· " + [m.cargo, m.profissao, m.bairro].join(" · ")));
+    li.onclick = () => mostrar(m); cam.appendChild(li); });
 
   // ---------- recentes ----------
   const rec = document.getElementById("recentes");

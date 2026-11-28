@@ -1,5 +1,5 @@
 {
- "moradores_total": 0,
+ "moradores_total": 56,
  "teste": false,
  "largura": 810,
  "altura": 2880,
@@ -32,5 +32,566 @@
   "PRAIA",
   "SUL"
  ],
- "moradores": []
+ "moradores": [
+  {
+   "nome": "Asterino",
+   "profissao": "Professor de Geografia",
+   "bairro": "LAGOA",
+   "insta": "@luiz_souza_039",
+   "dia": 1,
+   "cargo": "Vereador",
+   "x": 228,
+   "y": 1041
+  },
+  {
+   "nome": "Juninho",
+   "profissao": "Vendedor de coco",
+   "bairro": "PRAIA",
+   "insta": "@_junin02_",
+   "dia": 1,
+   "cargo": "Vereador",
+   "x": 618,
+   "y": 627
+  },
+  {
+   "nome": "Nathan",
+   "profissao": "Empresário farmacêutico",
+   "bairro": "CENTRO",
+   "insta": "@cloverzin2209",
+   "dia": 1,
+   "cargo": "Vereador",
+   "x": 294,
+   "y": 795
+  },
+  {
+   "nome": "Antonio",
+   "profissao": "Médico",
+   "bairro": "LAGOA",
+   "insta": "@antonio_12as",
+   "dia": 1,
+   "cargo": "Vereador",
+   "x": 228,
+   "y": 1002
+  },
+  {
+   "nome": "Leandro",
+   "profissao": "Pescador",
+   "bairro": "PRAIA",
+   "insta": "@leandro_4q",
+   "dia": 1,
+   "cargo": "Vereador",
+   "x": 585,
+   "y": 627
+  },
+  {
+   "nome": "Maria Cecília",
+   "profissao": "Médica",
+   "bairro": "PRAIA",
+   "insta": "@mariacecilia5262",
+   "dia": 1,
+   "cargo": "Vereadora",
+   "x": 618,
+   "y": 666
+  },
+  {
+   "nome": "Isabela",
+   "profissao": "Professora",
+   "bairro": "PRAIA",
+   "insta": "@marcelotatakae",
+   "dia": 1,
+   "cargo": "Vereadora",
+   "x": 552,
+   "y": 627
+  },
+  {
+   "nome": "Laís",
+   "profissao": "Cabeleireira",
+   "bairro": "PRAIA",
+   "insta": "@lays_carvalhoo01",
+   "dia": 1,
+   "cargo": "Vereadora",
+   "x": 585,
+   "y": 666
+  },
+  {
+   "nome": "Everson",
+   "profissao": "Eletricista",
+   "bairro": "CENTRO",
+   "insta": "@everson_001s",
+   "dia": 1,
+   "cargo": "Vereador(a)",
+   "x": 294,
+   "y": 834
+  },
+  {
+   "nome": "Pedro",
+   "profissao": "Vendedor de peixes",
+   "bairro": "CENTRO",
+   "insta": "@pedromi_guel15",
+   "dia": 1,
+   "cargo": "Vereador",
+   "x": 261,
+   "y": 795
+  },
+  {
+   "nome": "Keoni",
+   "profissao": "Marceneiro",
+   "bairro": "PRAIA",
+   "insta": "@knsilvaa2",
+   "dia": 1,
+   "cargo": "Vereador",
+   "x": 618,
+   "y": 537
+  },
+  {
+   "nome": "Tokyo",
+   "profissao": "Tatuadora",
+   "bairro": "CENTRO",
+   "insta": "@o_tokyo__",
+   "dia": 1,
+   "cargo": "Vereadora",
+   "x": 261,
+   "y": 834
+  },
+  {
+   "nome": "Henrique",
+   "profissao": "Mecânico",
+   "bairro": "CONTINENTE",
+   "insta": "@maanape33_4",
+   "dia": 1,
+   "cargo": "Vereador",
+   "x": 369,
+   "y": 135
+  },
+  {
+   "nome": "Elias",
+   "profissao": "Investidor",
+   "bairro": "CENTRO",
+   "insta": "@elias.buhl",
+   "dia": 1,
+   "cargo": "Vereador",
+   "x": 228,
+   "y": 795
+  },
+  {
+   "nome": "Sábio",
+   "profissao": "Malandro da praia",
+   "bairro": "PRAIA",
+   "insta": "@eo_sabio_22",
+   "dia": 1,
+   "cargo": "Vereador",
+   "x": 585,
+   "y": 537
+  },
+  {
+   "nome": "Anthony",
+   "profissao": "Soldador",
+   "bairro": "CENTRO",
+   "insta": "@sul1no08",
+   "dia": 1,
+   "cargo": "",
+   "x": 294,
+   "y": 873
+  },
+  {
+   "nome": "Luana",
+   "profissao": "Médica",
+   "bairro": "CONTINENTE",
+   "insta": "@canalluanafantini",
+   "dia": 1,
+   "cargo": "",
+   "x": 369,
+   "y": 99
+  },
+  {
+   "nome": "Anthony",
+   "profissao": "Biólogo",
+   "bairro": "CONTINENTE",
+   "insta": "@anthony_puccinelli",
+   "dia": 1,
+   "cargo": "",
+   "x": 408,
+   "y": 135
+  },
+  {
+   "nome": "Pab",
+   "profissao": "Caçador de pombo",
+   "bairro": "CENTRO",
+   "insta": "@pab_presidente",
+   "dia": 1,
+   "cargo": "",
+   "x": 228,
+   "y": 834
+  },
+  {
+   "nome": "Pablo",
+   "profissao": "Programador",
+   "bairro": "CENTRO",
+   "insta": "@pblo_.rlk",
+   "dia": 1,
+   "cargo": "",
+   "x": 261,
+   "y": 873
+  },
+  {
+   "nome": "Marks",
+   "profissao": "Músico",
+   "bairro": "PRAIA",
+   "insta": "@markson.barbosa",
+   "dia": 1,
+   "cargo": "",
+   "x": 552,
+   "y": 666
+  },
+  {
+   "nome": "Miguel",
+   "profissao": "Massagista",
+   "bairro": "CENTRO",
+   "insta": "@_miguel.medeiros_",
+   "dia": 1,
+   "cargo": "",
+   "x": 390,
+   "y": 705
+  },
+  {
+   "nome": "Lorena",
+   "profissao": "Nova moradora",
+   "bairro": "CONTINENTE",
+   "insta": "@scaramussalorena",
+   "dia": 1,
+   "cargo": "",
+   "x": 369,
+   "y": 171
+  },
+  {
+   "nome": "Guilherme",
+   "profissao": "Músico",
+   "bairro": "LAGOA",
+   "insta": "@lks_garou",
+   "dia": 1,
+   "cargo": "",
+   "x": 132,
+   "y": 1041
+  },
+  {
+   "nome": "Ayessa",
+   "profissao": "Boxeadora",
+   "bairro": "PRAIA",
+   "insta": "@ayessaortiz",
+   "dia": 1,
+   "cargo": "",
+   "x": 552,
+   "y": 537
+  },
+  {
+   "nome": "Emilly",
+   "profissao": "Juíza",
+   "bairro": "CONTINENTE",
+   "insta": "@emilly_dfatima",
+   "dia": 1,
+   "cargo": "",
+   "x": 330,
+   "y": 135
+  },
+  {
+   "nome": "Felipe",
+   "profissao": "Empresário de petróleo",
+   "bairro": "CONTINENTE",
+   "insta": "@felipe.m.m.h",
+   "dia": 1,
+   "cargo": "",
+   "x": 408,
+   "y": 99
+  },
+  {
+   "nome": "Ste",
+   "profissao": "Psicóloga",
+   "bairro": "CENTRO",
+   "insta": "@bokkieuste",
+   "dia": 1,
+   "cargo": "",
+   "x": 228,
+   "y": 873
+  },
+  {
+   "nome": "Isaque",
+   "profissao": "Professor de educação física",
+   "bairro": "PRAIA",
+   "insta": "@mktsh__",
+   "dia": 1,
+   "cargo": "",
+   "x": 618,
+   "y": 705
+  },
+  {
+   "nome": "Snts",
+   "profissao": "Novo morador",
+   "bairro": "CONTINENTE",
+   "insta": "@snts_wzzzz",
+   "dia": 1,
+   "cargo": "",
+   "x": 330,
+   "y": 99
+  },
+  {
+   "nome": "Adson",
+   "profissao": "Vendedor de roupa",
+   "bairro": "CENTRO",
+   "insta": "@adson_levi.20",
+   "dia": 1,
+   "cargo": "",
+   "x": 423,
+   "y": 705
+  },
+  {
+   "nome": "Rafael",
+   "profissao": "O mais rico da ilha",
+   "bairro": "CONTINENTE",
+   "insta": "@rafael_c1_ls",
+   "dia": 1,
+   "cargo": "",
+   "x": 408,
+   "y": 171
+  },
+  {
+   "nome": "Alyce",
+   "profissao": "Perita",
+   "bairro": "CONTINENTE",
+   "insta": "@alyce_sofia_12",
+   "dia": 1,
+   "cargo": "",
+   "x": 330,
+   "y": 171
+  },
+  {
+   "nome": "Ary",
+   "profissao": "Professora",
+   "bairro": "PRAIA",
+   "insta": "@itsary.g",
+   "dia": 1,
+   "cargo": "",
+   "x": 585,
+   "y": 705
+  },
+  {
+   "nome": "Breno",
+   "profissao": "Novo morador",
+   "bairro": "PRAIA",
+   "insta": "@_breno22k",
+   "dia": 1,
+   "cargo": "",
+   "x": 618,
+   "y": 498
+  },
+  {
+   "nome": "Nicolas",
+   "profissao": "Jogado",
+   "bairro": "CONTINENTE",
+   "insta": "@nicolas.df78",
+   "dia": 1,
+   "cargo": "",
+   "x": 369,
+   "y": 63
+  },
+  {
+   "nome": "Moisés",
+   "profissao": "Novo morador",
+   "bairro": "CONTINENTE",
+   "insta": "@zeis_trg",
+   "dia": 1,
+   "cargo": "",
+   "x": 408,
+   "y": 63
+  },
+  {
+   "nome": "João Pedro",
+   "profissao": "Engenheiro",
+   "bairro": "PRAIA",
+   "insta": "@joaopedronm19",
+   "dia": 1,
+   "cargo": "",
+   "x": 552,
+   "y": 705
+  },
+  {
+   "nome": "Larissa",
+   "profissao": "Entregadora de comida",
+   "bairro": "LAGOA",
+   "insta": "@larissamanoela_cunha",
+   "dia": 1,
+   "cargo": "",
+   "x": 132,
+   "y": 1002
+  },
+  {
+   "nome": "Thuany",
+   "profissao": "Perita criminal",
+   "bairro": "PRAIA",
+   "insta": "@any._.xxy",
+   "dia": 1,
+   "cargo": "",
+   "x": 585,
+   "y": 498
+  },
+  {
+   "nome": "Ícaro",
+   "profissao": "Astrofísico",
+   "bairro": "LAGOA",
+   "insta": "@icky.py",
+   "dia": 1,
+   "cargo": "",
+   "x": 261,
+   "y": 1041
+  },
+  {
+   "nome": "Henrry",
+   "profissao": "Corretor de imóveis",
+   "bairro": "CENTRO",
+   "insta": "@manowrs_rsrs",
+   "dia": 1,
+   "cargo": "",
+   "x": 390,
+   "y": 666
+  },
+  {
+   "nome": "Maya",
+   "profissao": "Lutadora de jiu-jitsu",
+   "bairro": "CONTINENTE",
+   "insta": "@daily_da_casagrade",
+   "dia": 1,
+   "cargo": "",
+   "x": 447,
+   "y": 135
+  },
+  {
+   "nome": "Ana",
+   "profissao": "Astrônoma",
+   "bairro": "CENTRO",
+   "insta": "@ana_beatriz8337",
+   "dia": 1,
+   "cargo": "",
+   "x": 423,
+   "y": 666
+  },
+  {
+   "nome": "Júlio César",
+   "profissao": "Dono de pizzaria",
+   "bairro": "PRAIA",
+   "insta": "@juliosllv7",
+   "dia": 1,
+   "cargo": "",
+   "x": 552,
+   "y": 498
+  },
+  {
+   "nome": "Nicolas",
+   "profissao": "Técnico de enfermagem",
+   "bairro": "PRAIA",
+   "insta": "@callme_nic0z",
+   "dia": 1,
+   "cargo": "",
+   "x": 618,
+   "y": 459
+  },
+  {
+   "nome": "Wesley",
+   "profissao": "Construção civil",
+   "bairro": "PRAIA",
+   "insta": "@wesley_gomes___13",
+   "dia": 1,
+   "cargo": "",
+   "x": 585,
+   "y": 459
+  },
+  {
+   "nome": "Beatryz",
+   "profissao": "Nova moradora",
+   "bairro": "CONTINENTE",
+   "insta": "@lm0051364",
+   "dia": 1,
+   "cargo": "",
+   "x": 330,
+   "y": 63
+  },
+  {
+   "nome": "Gabriel",
+   "profissao": "Pescador",
+   "bairro": "LAGOA",
+   "insta": "@gabriel.masquei",
+   "dia": 1,
+   "cargo": "",
+   "x": 261,
+   "y": 1002
+  },
+  {
+   "nome": "Wanderley",
+   "profissao": "Segurança",
+   "bairro": "PRAIA",
+   "insta": "@wanderley___1",
+   "dia": 1,
+   "cargo": "",
+   "x": 552,
+   "y": 459
+  },
+  {
+   "nome": "Thomas",
+   "profissao": "Veterinário",
+   "bairro": "CENTRO",
+   "insta": "@tomath_radioackard",
+   "dia": 1,
+   "cargo": "",
+   "x": 456,
+   "y": 705
+  },
+  {
+   "nome": "Ely Junior",
+   "profissao": "Engenheiro civil",
+   "bairro": "CENTRO",
+   "insta": "@ely_junior2005",
+   "dia": 1,
+   "cargo": "",
+   "x": 390,
+   "y": 627
+  },
+  {
+   "nome": "Victor",
+   "profissao": "Maquinista",
+   "bairro": "CENTRO",
+   "insta": "@velamez17",
+   "dia": 1,
+   "cargo": "",
+   "x": 456,
+   "y": 666
+  },
+  {
+   "nome": "Rhian",
+   "profissao": "Médico",
+   "bairro": "CENTRO",
+   "insta": "@rhia_nss",
+   "dia": 1,
+   "cargo": "",
+   "x": 423,
+   "y": 627
+  },
+  {
+   "nome": "Dante",
+   "profissao": "Tatuador",
+   "bairro": "LAGOA",
+   "insta": "@dan.te0181",
+   "dia": 1,
+   "cargo": "",
+   "x": 228,
+   "y": 963
+  },
+  {
+   "nome": "Marcos",
+   "profissao": "Gari da praia",
+   "bairro": "PRAIA",
+   "insta": "@reidamidiawz",
+   "dia": 1,
+   "cargo": "",
+   "x": 618,
+   "y": 795
+  }
+ ]
 }
