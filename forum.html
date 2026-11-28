@@ -67,6 +67,7 @@
   <div class="cartao" id="caixa-entrar" hidden>
     <p style="margin:0 0 10px">Para escrever no fórum, entre com sua conta Google. Seu e-mail <b>não aparece</b> para ninguém.</p>
     <button class="btn btn-ouro" id="entrar">ENTRAR COM GOOGLE</button>
+    <div class="erro" id="erro-login"></div>
     <p class="fraco" style="margin:10px 0 0">Ao entrar você aceita as regras acima e a <a href="privacidade.html" style="color:var(--ouro)">Política de Privacidade</a>.</p>
   </div>
 
@@ -122,7 +123,10 @@
 (async function () {
   const URL_SB = "https://jzejikkxjgrjzijqvycg.supabase.co";
   const CHAVE = "sb_publishable_6tbWZtiXOW5ENWrURkn2WQ_40z2LzJ1";   // chave pública (feita para ficar no site)
-  const sb = window.supabase.createClient(URL_SB, CHAVE);
+  // erro vindo do login (Google/Supabase devolvem na URL)
+  const qs = new URLSearchParams(location.search), hs = new URLSearchParams(location.hash.slice(1));
+  const erroUrl = qs.get("error_description") || hs.get("error_description") || qs.get("error") || hs.get("error");
+  const sb = window.supabase.createClient(URL_SB, CHAVE, { auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true } });
   const $ = id => document.getElementById(id);
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   const POR_PAGINA = 60;
@@ -271,6 +275,12 @@
     await acao(() => sb.from("palavras_proibidas").insert({ palavra: w }));
   };
 
+  if (erroUrl) document.getElementById("erro-login").textContent = "Erro no login: " + erroUrl.replace(/\+/g, " ");
+  else if (qs.get("code")) {
+    const { error } = await sb.auth.exchangeCodeForSession(qs.get("code")).catch(e => ({ error: e }));
+    if (error && !(await sb.auth.getSession()).data.session) document.getElementById("erro-login").textContent = "Erro no login: " + (error.message || error);
+    history.replaceState(null, "", location.pathname);
+  }
   sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_IN" || ev === "SIGNED_OUT") carregarSessao().then(carregar); });
   await carregarSessao();
   await carregar();
