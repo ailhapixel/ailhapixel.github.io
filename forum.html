@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ilha Pixel · Fórum da Ilha</title>
+<meta name="description" content="O fórum dos moradores da Ilha Pixel. Converse com a ilha!">
+<meta property="og:title" content="Fórum da Ilha Pixel">
+<meta property="og:image" content="logo.png">
+<meta name="theme-color" content="#0e122c">
+<link rel="icon" href="icone.png">
+<style>
+  :root { --fundo:#0b0d1c; --painel:#14182e; --borda:#2a3058; --texto:#eef0ff; --fraco:#9aa0c8; --ouro:#ffcd50; --verde:#78dc78; --verm:#ff6b6b; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--fundo); color:var(--texto); font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace; }
+  img.px { image-rendering: pixelated; }
+  .topo { display:flex; align-items:center; gap:12px; padding:14px 16px 10px; max-width:760px; margin:0 auto; }
+  .topo img.logo { width:52px; height:52px; border-radius:50%; border:2px solid var(--ouro); }
+  .topo img.titulo { height:30px; display:block; }
+  .topo .sub { color:var(--fraco); font-size:13px; margin-top:4px; }
+  .topo a.voltar { margin-left:auto; color:var(--ouro); font-size:13px; text-decoration:none; border:2px solid var(--borda); padding:6px 8px; }
+  main { max-width:760px; margin:0 auto; padding:0 12px 40px; }
+  .cartao { background:var(--painel); border:2px solid var(--borda); padding:12px 14px; margin:10px 0; }
+  h2 { font-size:15px; color:var(--ouro); margin:20px 0 8px; letter-spacing:1px; }
+  button, .btn { font:inherit; cursor:pointer; border:0; padding:10px 14px; font-weight:bold; }
+  .btn-ouro { background:var(--ouro); color:#111; }
+  .btn-sec { background:#0a0a12; color:var(--texto); border:2px solid var(--borda); padding:6px 9px; font-weight:normal; font-size:12px; }
+  .btn-sec:hover { border-color:var(--ouro); }
+  input[type=text], textarea { width:100%; font:inherit; font-size:16px; padding:11px 12px; background:#fff; color:#111; border:3px solid var(--ouro); border-radius:0; outline:none; }
+  textarea { resize:vertical; min-height:80px; }
+  .linha { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .fraco { color:var(--fraco); font-size:13px; }
+  .erro { color:var(--verm); font-size:14px; margin-top:8px; min-height:1em; }
+  .ok { color:var(--verde); }
+  .msg { background:var(--painel); border:2px solid var(--borda); padding:10px 12px; margin:8px 0; }
+  .msg.fixada { border-color:var(--ouro); background:#1b1a2a; }
+  .msg.oculta { border-color:var(--verm); opacity:.8; }
+  .msg .cab { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; font-size:13px; }
+  .msg .quem { color:var(--ouro); font-weight:bold; }
+  .msg .quem.oficial { color:var(--verde); }
+  .msg .quando { color:var(--fraco); }
+  .msg .txt { margin-top:6px; white-space:pre-wrap; word-wrap:break-word; line-height:1.5; font-size:15px; }
+  .msg .acoes { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  .tag { font-size:11px; padding:1px 6px; border:1px solid currentColor; }
+  .admin { border-color:#7a5cff; }
+  .admin h3 { color:#b9a6ff; font-size:14px; margin:4px 0 8px; }
+  .lista li { margin:6px 0; font-size:13px; }
+  .cont { text-align:right; font-size:12px; color:var(--fraco); margin-top:4px; }
+  footer { color:var(--fraco); font-size:12px; text-align:center; padding:26px 12px 40px; line-height:1.6; }
+  footer a { color:var(--ouro); }
+</style>
+</head>
+<body>
+<header class="topo">
+  <img class="logo px" src="logo.png" alt="Logo da Ilha Pixel">
+  <div>
+    <img class="titulo px" src="titulo.png" alt="ILHA PIXEL">
+    <div class="sub">💬 Fórum da ilha</div>
+  </div>
+  <a class="voltar" href="./">🗺️ MAPA</a>
+</header>
+
+<main>
+  <div id="fixadas"></div>
+
+  <!-- entrar -->
+  <div class="cartao" id="caixa-entrar" hidden>
+    <p style="margin:0 0 10px">Para escrever no fórum, entre com sua conta Google. Seu e-mail <b>não aparece</b> para ninguém.</p>
+    <button class="btn btn-ouro" id="entrar">ENTRAR COM GOOGLE</button>
+    <p class="fraco" style="margin:10px 0 0">Ao entrar você aceita as regras acima e a <a href="privacidade.html" style="color:var(--ouro)">Política de Privacidade</a>.</p>
+  </div>
+
+  <!-- escolher apelido -->
+  <div class="cartao" id="caixa-perfil" hidden>
+    <p style="margin:0 0 10px"><b>Escolha seu apelido no fórum</b> (de 2 a 20 letras). Ele é o que os outros vão ver.</p>
+    <input type="text" id="apelido" maxlength="20" placeholder="Ex.: Ana da Lagoa" autocomplete="nickname">
+    <label class="fraco" style="display:block;margin:10px 0"><input type="checkbox" id="idade"> Tenho 13 anos ou mais e aceito as regras do fórum.</label>
+    <button class="btn btn-ouro" id="salvar-perfil">ENTRAR NO FÓRUM</button>
+    <div class="erro" id="erro-perfil"></div>
+  </div>
+
+  <!-- escrever -->
+  <div class="cartao" id="caixa-escrever" hidden>
+    <div class="linha" style="justify-content:space-between;margin-bottom:8px">
+      <span class="fraco">Você está como <b class="ok" id="eu"></b></span>
+      <button class="btn-sec" id="sair">sair</button>
+    </div>
+    <textarea id="texto" maxlength="500" placeholder="Escreva para a ilha... (sem xingamentos 😉)"></textarea>
+    <div class="cont"><span id="cont">0</span>/500</div>
+    <div class="linha"><button class="btn btn-ouro" id="enviar">ENVIAR</button></div>
+    <div class="erro" id="erro-envio"></div>
+  </div>
+
+  <div class="cartao" id="caixa-banido" hidden>
+    <b style="color:var(--verm)">🔨 Sua conta foi banida do fórum</b>
+    <p class="fraco">Por quebrar as regras, você não pode mais escrever aqui. Se acha que foi um engano, mande um direct para o @ilhapixel.</p>
+  </div>
+
+  <!-- painel do moderador -->
+  <div class="cartao admin" id="painel" hidden>
+    <h3>🛡️ PAINEL DO MODERADOR</h3>
+    <div id="p-denuncias"></div>
+    <h3 style="margin-top:14px">🔨 Banidos</h3>
+    <ul class="lista" id="p-banidos"></ul>
+    <h3 style="margin-top:14px">🚫 Palavras proibidas</h3>
+    <div class="linha"><input type="text" id="nova-palavra" placeholder="nova palavra (sem acento)" style="flex:1;min-width:160px"><button class="btn-sec" id="add-palavra">adicionar</button></div>
+    <div class="fraco" id="p-palavras" style="margin-top:8px;line-height:1.6"></div>
+  </div>
+
+  <h2>CONVERSA DA ILHA</h2>
+  <div id="mensagens"><p class="fraco">Carregando…</p></div>
+  <div class="linha" style="justify-content:center"><button class="btn-sec" id="mais" hidden>carregar mensagens antigas</button></div>
+</main>
+
+<footer>
+  Ilha de mentira, moradores de verdade 😉 · <a href="./">Mapa da ilha</a> · <a href="privacidade.html">Privacidade</a><br>
+  Problema no fórum? Direct para <a href="https://www.instagram.com/ilhapixel/" target="_blank" rel="noopener">@ilhapixel</a>.
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+(async function () {
+  const URL_SB = "https://jzejikkxjgrjzijqvycg.supabase.co";
+  const CHAVE = "sb_publishable_6tbWZtiXOW5ENWrURkn2WQ_40z2LzJ1";   // chave pública (feita para ficar no site)
+  const sb = window.supabase.createClient(URL_SB, CHAVE);
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const POR_PAGINA = 60;
+  let eu = null, perfil = null, souAdmin = false, banido = false, limite = POR_PAGINA;
+
+  const rtf = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
+  function quando(iso) {
+    const s = (new Date(iso) - Date.now()) / 1000;
+    for (const [u, n] of [["day", 86400], ["hour", 3600], ["minute", 60]]) if (Math.abs(s) >= n) return rtf.format(Math.round(s / n), u);
+    return "agora";
+  }
+  function erroAmigavel(e) {
+    const m = (e && (e.message || e.details)) || String(e);
+    if (m.includes("PALAVRAO")) return "🚫 " + m.split("PALAVRAO:")[1].trim();
+    if (m.includes("DEVAGAR")) return "⏱️ " + m.split("DEVAGAR:")[1].trim();
+    if (m.includes("BANIDO")) return "🔨 Sua conta foi banida do fórum.";
+    if (m.includes("duplicate") || m.includes("23505")) return "Esse apelido já existe. Escolha outro.";
+    return "Algo deu errado: " + m;
+  }
+
+  // ---------- sessão ----------
+  async function carregarSessao() {
+    const { data: { session } } = await sb.auth.getSession();
+    eu = session ? session.user : null;
+    perfil = null; souAdmin = false; banido = false;
+    if (eu) {
+      const [p, a, b] = await Promise.all([
+        sb.from("perfis").select("apelido").eq("id", eu.id).maybeSingle(),
+        sb.from("admins").select("user_id").eq("user_id", eu.id).maybeSingle(),
+        sb.from("banidos").select("user_id").eq("user_id", eu.id).maybeSingle(),
+      ]);
+      perfil = p.data; souAdmin = !!a.data; banido = !!b.data;
+    }
+    $("caixa-entrar").hidden = !!eu;
+    $("caixa-perfil").hidden = !(eu && !perfil && !banido);
+    $("caixa-escrever").hidden = !(eu && perfil && !banido);
+    $("caixa-banido").hidden = !banido;
+    $("painel").hidden = !souAdmin;
+    if (perfil) $("eu").textContent = perfil.apelido + (souAdmin ? " 🛡️" : "");
+  }
+
+  $("entrar").onclick = () => sb.auth.signInWithOAuth({ provider: "google",
+    options: { redirectTo: location.origin + location.pathname } });
+  $("sair").onclick = async () => { await sb.auth.signOut(); await carregarSessao(); await carregar(); };
+
+  $("salvar-perfil").onclick = async () => {
+    const ap = $("apelido").value.trim().replace(/\s+/g, " ");
+    $("erro-perfil").textContent = "";
+    if (ap.length < 2) return $("erro-perfil").textContent = "O apelido precisa ter pelo menos 2 letras.";
+    if (!$("idade").checked) return $("erro-perfil").textContent = "Marque a caixinha de idade e regras para continuar.";
+    const { error } = await sb.from("perfis").insert({ id: eu.id, apelido: ap });
+    if (error) return $("erro-perfil").textContent = erroAmigavel(error);
+    await carregarSessao();
+  };
+
+  $("texto").oninput = () => $("cont").textContent = $("texto").value.length;
+  $("enviar").onclick = async () => {
+    const t = $("texto").value.trim();
+    $("erro-envio").textContent = "";
+    if (!t) return;
+    $("enviar").disabled = true;
+    const { error } = await sb.from("mensagens").insert({ autor: eu.id, texto: t });
+    $("enviar").disabled = false;
+    if (error) { $("erro-envio").textContent = erroAmigavel(error); if (String(error.message).includes("BANIDO")) carregarSessao(); return; }
+    $("texto").value = ""; $("cont").textContent = "0";
+    await carregar();
+  };
+
+  // ---------- mensagens ----------
+  async function acao(fn, aviso) {
+    if (aviso && !confirm(aviso)) return;
+    const { error } = await fn();
+    if (error) alert(erroAmigavel(error));
+    await carregar();
+  }
+
+  function cartaoMsg(m, nDen) {
+    const d = el("div", "msg" + (m.fixada ? " fixada" : "") + (m.oculta ? " oculta" : ""));
+    const cab = el("div", "cab");
+    const oficial = !m.autor;
+    cab.append(el("span", "quem" + (oficial ? " oficial" : ""), oficial ? "🏝️ ILHA PIXEL" : (m.perfis ? m.perfis.apelido : "morador")));
+    if (m.fixada) cab.append(el("span", "tag", "📌 fixada"));
+    if (m.oculta) cab.append(el("span", "tag", "oculta" + (nDen ? ` · ${nDen} denúncias` : "")));
+    else if (souAdmin && nDen) cab.append(el("span", "tag", `🚩 ${nDen}`));
+    if (!m.fixada) cab.append(el("span", "quando", quando(m.criado_em)));
+    d.append(cab, el("div", "txt", m.texto));
+    const ac = el("div", "acoes");
+    const botao = (txt, fn, aviso) => { const b = el("button", "btn-sec", txt); b.onclick = () => acao(fn, aviso); ac.append(b); };
+    if (eu && perfil && !banido && m.autor && m.autor !== eu.id && !souAdmin)
+      botao("🚩 denunciar", () => sb.from("denuncias").insert({ mensagem_id: m.id }), "Denunciar esta mensagem para a moderação?");
+    if (eu && m.autor === eu.id) botao("apagar", () => sb.from("mensagens").delete().eq("id", m.id), "Apagar sua mensagem?");
+    if (souAdmin) {
+      botao(m.fixada ? "desafixar" : "📌 fixar", () => sb.from("mensagens").update({ fixada: !m.fixada }).eq("id", m.id));
+      botao(m.oculta ? "mostrar" : "ocultar", () => sb.from("mensagens").update({ oculta: !m.oculta }).eq("id", m.id));
+      if (m.autor !== eu.id) botao("🗑️ apagar", () => sb.from("mensagens").delete().eq("id", m.id), "Apagar esta mensagem de vez?");
+      if (m.autor && m.autor !== eu.id) botao("🔨 banir autor", async () => {
+        const motivo = prompt("Motivo do banimento (só você vê):", "quebrou as regras") ?? "";
+        return sb.from("banidos").insert({ user_id: m.autor, motivo });
+      }, `Banir ${m.perfis ? m.perfis.apelido : "este usuário"} do fórum?`);
+    }
+    if (ac.children.length) d.append(ac);
+    return d;
+  }
+
+  async function carregar() {
+    const [fix, msgs] = await Promise.all([
+      sb.from("mensagens").select("id,texto,fixada,oculta,criado_em,autor,perfis(apelido)").eq("fixada", true).order("id"),
+      sb.from("mensagens").select("id,texto,fixada,oculta,criado_em,autor,perfis(apelido)").eq("fixada", false)
+        .order("criado_em", { ascending: false }).limit(limite),
+    ]);
+    if (fix.error || msgs.error) { $("mensagens").replaceChildren(el("p", "erro", "Não consegui carregar o fórum. Tente recarregar a página.")); return; }
+    let den = {};
+    if (souAdmin) {
+      const r = await sb.from("denuncias").select("mensagem_id");
+      (r.data || []).forEach(x => den[x.mensagem_id] = (den[x.mensagem_id] || 0) + 1);
+    }
+    $("fixadas").replaceChildren(...fix.data.map(m => cartaoMsg(m, den[m.id])));
+    const lista = msgs.data.map(m => cartaoMsg(m, den[m.id]));
+    $("mensagens").replaceChildren(...(lista.length ? lista : [el("p", "fraco", "Ninguém escreveu ainda. Seja o primeiro morador a falar! 🏝️")]));
+    $("mais").hidden = msgs.data.length < limite;
+    if (souAdmin) await carregarPainel(den, msgs.data);
+  }
+  $("mais").onclick = () => { limite += POR_PAGINA; carregar(); };
+
+  async function carregarPainel(den, msgs) {
+    const denunciadas = Object.keys(den).length;
+    const ocultas = msgs.filter(m => m.oculta).length;
+    $("p-denuncias").replaceChildren(el("p", "fraco", `🚩 ${denunciadas} mensagens com denúncia · ${ocultas} ocultas (aparecem com borda vermelha na conversa).`));
+    const [b, p] = await Promise.all([
+      sb.from("banidos").select("user_id,motivo,em").order("em", { ascending: false }),
+      sb.from("palavras_proibidas").select("palavra").order("palavra"),
+    ]);
+    const ids = (b.data || []).map(x => x.user_id);
+    const nomes = {};
+    if (ids.length) { const r = await sb.from("perfis").select("id,apelido").in("id", ids); (r.data || []).forEach(x => nomes[x.id] = x.apelido); }
+    $("p-banidos").replaceChildren(...((b.data || []).length ? b.data.map(x => {
+      const li = el("li", null, `${nomes[x.user_id] || "sem apelido"} · ${x.motivo || ""} · ${new Date(x.em).toLocaleDateString("pt-BR")} `);
+      const bt = el("button", "btn-sec", "desbanir"); bt.onclick = () => acao(() => sb.from("banidos").delete().eq("user_id", x.user_id), "Tirar o banimento?");
+      li.append(bt); return li; }) : [el("li", "fraco", "Ninguém banido.")]));
+    $("p-palavras").textContent = (p.data || []).map(x => x.palavra).join(" · ");
+  }
+  $("add-palavra").onclick = async () => {
+    const w = $("nova-palavra").value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+    if (!w) return;
+    $("nova-palavra").value = "";
+    await acao(() => sb.from("palavras_proibidas").insert({ palavra: w }));
+  };
+
+  sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_IN" || ev === "SIGNED_OUT") carregarSessao().then(carregar); });
+  await carregarSessao();
+  await carregar();
+  setInterval(() => { if (!document.hidden) carregar(); }, 20000);
+})();
+</script>
+</body>
+</html>
