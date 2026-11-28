@@ -40,6 +40,7 @@
   .mapa-caixa { position: relative; margin-top: 12px; height: 62vh; min-height: 380px; overflow: hidden;
     border: 2px solid var(--borda); background: var(--mar); touch-action: none; cursor: grab; }
   .mapa-caixa:active { cursor: grabbing; }
+  .mapa img { cursor: pointer; }
   .mapa { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
   .mapa img { display: block; }
   .marca { position: absolute; transform: translate(-50%, -100%); pointer-events: none; text-align: center; }
@@ -101,7 +102,7 @@
       <button id="menos" aria-label="Afastar">−</button>
     </div>
   </div>
-  <p class="dica">Arraste para andar pela ilha · use + e − (ou dois dedos) para aproximar</p>
+  <p class="dica">👆 Toque numa casa para ver quem mora nela · arraste para andar · + e − (ou dois dedos) para aproximar</p>
 
   <h2>PRÓXIMAS METAS</h2>
   <div class="cartao" id="metas"></div>
@@ -137,6 +138,7 @@
 (async function () {
   const dados = await fetch("dados.json", { cache: "no-store" }).then(r => r.json());
   const M = dados.moradores;
+  let marca = null;
   const n = dados.moradores_total;
   document.getElementById("total").textContent = n;
   if (dados.teste) document.getElementById("aviso-teste").hidden = false;
@@ -151,6 +153,7 @@
     tx = mw <= cw ? (cw - mw) / 2 : Math.min(0, Math.max(cw - mw, tx));
     ty = mh <= ch ? (ch - mh) / 2 : Math.min(0, Math.max(ch - mh, ty));
     mapa.style.transform = `translate(${tx}px, ${ty}px) scale(${esc})`;
+    if (marca) marca.style.transform = `translate(-50%, -100%) scale(${1.5 / esc})`;
   }
   function escMin() { return caixa.clientWidth / W; }
   function zoom(novo, cx, cy) {
@@ -164,8 +167,9 @@
   esc = escMin(); tx = 0; ty = 0; limitar();
   window.addEventListener("resize", () => { if (esc < escMin()) esc = escMin(); limitar(); });
 
-  const toques = new Map(); let distIni = 0, escIni = 1;
+  const toques = new Map(); let distIni = 0, escIni = 1, toqueIni = null, foiPinca = false;
   caixa.addEventListener("pointerdown", e => { if (e.target.closest(".ctrl")) return; caixa.setPointerCapture(e.pointerId); toques.set(e.pointerId, [e.clientX, e.clientY]);
+    if (toques.size === 1) { toqueIni = [e.clientX, e.clientY]; foiPinca = false; } else foiPinca = true;
     if (toques.size === 2) { const [a, b] = [...toques.values()]; distIni = Math.hypot(a[0] - b[0], a[1] - b[1]); escIni = esc; } });
   caixa.addEventListener("pointermove", e => {
     if (!toques.has(e.pointerId)) return;
@@ -177,28 +181,37 @@
     }
   });
   const soltar = e => toques.delete(e.pointerId);
-  caixa.addEventListener("pointerup", soltar); caixa.addEventListener("pointercancel", soltar);
+  caixa.addEventListener("pointerup", e => {
+    const era = toques.has(e.pointerId) && toques.size === 1;
+    soltar(e);
+    if (!era || foiPinca || !toqueIni || Math.hypot(e.clientX - toqueIni[0], e.clientY - toqueIni[1]) > 8) return;
+    const r = caixa.getBoundingClientRect();
+    const mx = (e.clientX - r.left - tx) / esc, my = (e.clientY - r.top - ty) / esc;
+    let melhor = null, dist = 1e9;
+    M.forEach(m => { if (m.x == null) return; const dx = Math.abs(m.x - mx), dy = Math.abs(m.y - my);
+      if (dx <= 14 && dy <= 13 && dx + dy < dist) { dist = dx + dy; melhor = m; } });
+    if (melhor) mostrar(melhor, true); else if (marca) { marca.remove(); marca = null; }
+  }); caixa.addEventListener("pointercancel", soltar);
   caixa.addEventListener("wheel", e => { e.preventDefault(); const r = caixa.getBoundingClientRect();
     zoom(esc * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   document.getElementById("mais").onclick = () => zoom(esc * 1.5, caixa.clientWidth / 2, caixa.clientHeight / 2);
   document.getElementById("menos").onclick = () => zoom(esc / 1.5, caixa.clientWidth / 2, caixa.clientHeight / 2);
 
   // ---------- marcar a casa de alguém ----------
-  let marca = null;
   function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
-  function mostrar(m) {
+  function mostrar(m, porToque) {
     if (marca) marca.remove();
     if (m.x == null) { alert(m.nome + " ainda está esperando um lote livre na ilha."); return; }
     marca = el("div", "marca");
     const eti = el("div", "eti", m.nome);
-    eti.appendChild(el("small", null, [m.cargo ? "🏛️ " + m.cargo : "", m.profissao, m.bairro].filter(Boolean).join(" · ")));
+    if (m.cargo) eti.appendChild(el("small", null, "🏛️ " + m.cargo));
+    eti.appendChild(el("small", null, [m.profissao, m.bairro].filter(Boolean).join(" · ")));
     marca.append(eti, el("div", "seta"), el("div", "anel"));
     marca.style.left = m.x + "px"; marca.style.top = (m.y - 6) + "px";
-    marca.style.transform = `translate(-50%, -100%) scale(${1 / Math.max(1, esc / 1.5)})`;
-    mapa.appendChild(marca);
-    centrar(m.x, m.y, 2.2);
-    marca.style.transform = `translate(-50%, -100%) scale(${1 / (esc / 1.5)})`;
     marca.style.transformOrigin = "50% 100%";
+    mapa.appendChild(marca);
+    if (porToque) { centrar(m.x, m.y, esc); return; }
+    centrar(m.x, m.y, 2.2);
     caixa.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
