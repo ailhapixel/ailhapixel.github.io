@@ -104,7 +104,7 @@
       <button id="menos" aria-label="Afastar">−</button>
     </div>
   </div>
-  <p class="dica">👆 Toque numa casa para ver quem mora nela · arraste para andar · + e − (ou dois dedos) para aproximar</p>
+  <p class="dica">👆 Toque numa casa ou num prédio para ver o que é · arraste para andar · + e − (ou dois dedos) para aproximar</p>
 
   <h2>PRÓXIMAS METAS</h2>
   <div class="cartao" id="metas"></div>
@@ -193,6 +193,13 @@
     let melhor = null, dist = 1e9;
     M.forEach(m => { if (m.x == null) return; const dx = Math.abs(m.x - mx), dy = Math.abs(m.y - my);
       if (dx <= 14 && dy <= 13 && dx + dy < dist) { dist = dx + dy; melhor = m; } });
+    if (!melhor || melhor.prioridade === undefined) {
+      const L = (dados.lugares || []).filter(l => mx >= l.x0 && mx <= l.x1 && my >= l.y0 && my <= l.y1)
+        .sort((a, b) => (b.prioridade - a.prioridade) || ((a.x1 - a.x0) * (a.y1 - a.y0) - (b.x1 - b.x0) * (b.y1 - b.y0)));
+      const l = L[0];
+      if (l && (l.prioridade || !melhor)) melhor = { nome: "📍 " + l.nome, profissao: l.desc, bairro: "", prioridade: 1,
+        x: Math.round((l.x0 + l.x1) / 2), y: Math.round(l.prioridade ? (l.y0 + l.y1) / 2 : l.y0 + Math.min(40, (l.y1 - l.y0) / 2)) };
+    }
     if (melhor) mostrar(melhor, true); else if (marca) { marca.remove(); marca = null; }
   }); caixa.addEventListener("pointercancel", soltar);
   caixa.addEventListener("wheel", e => { e.preventDefault(); const r = caixa.getBoundingClientRect();

@@ -593,5 +593,115 @@
    "x": 618,
    "y": 795
   }
+ ],
+ "lugares": [
+  {
+   "nome": "Ponte da Ilha",
+   "desc": "Liga a ilha ao Continente",
+   "prioridade": 0,
+   "x0": 351,
+   "y0": 192,
+   "x1": 387,
+   "y1": 378
+  },
+  {
+   "nome": "Praça da Figueira",
+   "desc": "A figueira centenária do Centro",
+   "prioridade": 0,
+   "x0": 204,
+   "y0": 438,
+   "x1": 345,
+   "y1": 585
+  },
+  {
+   "nome": "Mercado Público",
+   "desc": "O mercado do Centro",
+   "prioridade": 0,
+   "x0": 366,
+   "y0": 438,
+   "x1": 507,
+   "y1": 585
+  },
+  {
+   "nome": "Catedral",
+   "desc": "A igreja do Centro",
+   "prioridade": 0,
+   "x0": 204,
+   "y0": 606,
+   "x1": 345,
+   "y1": 753
+  },
+  {
+   "nome": "Lagoa",
+   "desc": "O bairro da Lagoa fica em volta",
+   "prioridade": 0,
+   "x0": 48,
+   "y0": 1116,
+   "x1": 342,
+   "y1": 1428
+  },
+  {
+   "nome": "Escola da Ilha",
+   "desc": "Escola e quadra de esportes",
+   "prioridade": 0,
+   "x0": 42,
+   "y0": 1446,
+   "x1": 183,
+   "y1": 1593
+  },
+  {
+   "nome": "Praia",
+   "desc": "A orla da ilha",
+   "prioridade": 0,
+   "x0": 666,
+   "y0": 372,
+   "x1": 714,
+   "y1": 2880
+  },
+  {
+   "nome": "Padaria",
+   "desc": "Inaugurada com 10 moradores",
+   "prioridade": 0,
+   "x0": 366,
+   "y0": 774,
+   "x1": 507,
+   "y1": 921
+  },
+  {
+   "nome": "Hospital",
+   "desc": "Inaugurado com 50 moradores",
+   "prioridade": 0,
+   "x0": 366,
+   "y0": 1110,
+   "x1": 507,
+   "y1": 1257
+  },
+  {
+   "nome": "Terreno da Prefeitura",
+   "desc": "Abre com 100 moradores",
+   "prioridade": 0,
+   "x0": 42,
+   "y0": 774,
+   "x1": 183,
+   "y1": 921
+  },
+  {
+   "nome": "Aeroporto",
+   "desc": "Abre com 250 moradores",
+   "prioridade": 0,
+   "x0": 0,
+   "y0": 2268,
+   "x1": 660,
+   "y1": 2880
+  },
+  {
+   "nome": "Bella Pizza",
+   "desc": "Dono de pizzaria: Júlio César",
+   "prioridade": 1,
+   "x0": 537,
+   "y0": 486,
+   "x1": 564,
+   "y1": 513
+  }
  ]
 }
