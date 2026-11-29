@@ -25,6 +25,60 @@
    "nome": "Abre o Aeroporto"
   }
  ],
+ "animais": [
+  {
+   "nome": "Caramelo",
+   "tipo": "cachorro",
+   "area": [
+    216,
+    1152,
+    333,
+    1245
+   ]
+  },
+  {
+   "nome": "Mimi",
+   "tipo": "gato",
+   "art": "na",
+   "area": [
+    216,
+    1320,
+    333,
+    1413
+   ]
+  },
+  {
+   "nome": "Capi",
+   "tipo": "capivara",
+   "area": [
+    54,
+    1320,
+    171,
+    1413
+   ]
+  },
+  {
+   "nome": "Paçoca",
+   "tipo": "cachorro2",
+   "area": [
+    54,
+    1320,
+    171,
+    1413
+   ]
+  },
+  {
+   "nome": "Patinho",
+   "tipo": "pato",
+   "agua": true,
+   "area": [
+    81,
+    1149,
+    144,
+    1218
+   ]
+  }
+ ],
  "bairros": [
   "CENTRO",
   "CONTINENTE",
@@ -635,10 +689,28 @@
    "nome": "Lagoa",
    "desc": "O bairro da Lagoa fica em volta",
    "prioridade": 0,
-   "x0": 48,
-   "y0": 1116,
-   "x1": 342,
-   "y1": 1428
+   "x0": 42,
+   "y0": 1110,
+   "x1": 183,
+   "y1": 1257
+  },
+  {
+   "nome": "Parque da Lagoa",
+   "desc": "Tem bichinhos passeando: faça carinho!",
+   "prioridade": 0,
+   "x0": 204,
+   "y0": 1110,
+   "x1": 345,
+   "y1": 1425
+  },
+  {
+   "nome": "Parque da Lagoa",
+   "desc": "Tem bichinhos passeando: faça carinho!",
+   "prioridade": 0,
+   "x0": 42,
+   "y0": 1278,
+   "x1": 183,
+   "y1": 1425
   },
   {
    "nome": "Escola da Ilha",

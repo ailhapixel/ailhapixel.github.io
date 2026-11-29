@@ -39,6 +39,7 @@
   .janela .fechar { position: absolute; right: 8px; top: 8px; padding: 4px 9px; }
   .codigo { font-size: 30px; color: var(--ouro); font-weight: bold; letter-spacing: 2px; text-align: center; margin: 8px 0; -webkit-user-select: text; user-select: text; }
   .erro, .aviso { color: #ff7a7a; } .mini { color: var(--fraco); font-size: 11px; margin-top: 12px; }
+  #carinho { position: fixed; left: 50%; transform: translateX(-50%); bottom: 270px; z-index: 2; font-size: 15px; padding: 10px 16px; border-color: #ff7aa0; color: #ff9ab8; }
 </style>
 </head>
 <body>
@@ -81,6 +82,7 @@
   </div>
 </div>
 <button class="bt" id="acao" hidden></button>
+<button class="bt" id="carinho" hidden></button>
 <div class="dpad">
   <button data-d="0,-1" style="left:50px;top:0">▲</button>
   <button data-d="-1,0" style="left:0;top:50px">◀</button>
@@ -94,6 +96,6 @@
   <button class="bt" id="visual" style="font-size:12px;padding:5px 8px">🎲 trocar visual</button>
 </div>
 <script src="js/supabase-2.119.2.js"></script>
-<script src="js/passeio.js?v=5"></script>
+<script src="js/passeio.js?v=8"></script>
 </body>
 </html>

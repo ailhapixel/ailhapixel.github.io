@@ -170,6 +170,59 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     ctx.fillStyle = "#eef0ff"; ctx.textAlign = "center"; ctx.fillText(txt, sx, sy - 5);
   }
 
+  // ---------- bichinhos do Parque da Lagoa (andam sozinhos; dá para fazer carinho) ----------
+  const SPR = {   // desenhos virados para a direita; # corpo, e orelha/detalhe, o olho/nariz, b bico, l pata
+    cachorro: { cor: "#d29a4a", esc: "#8a5a22", px: ["......e.", "#....##o", ".######.", ".######.", ".l.l..l."] },
+    cachorro2: { cor: "#3a3030", esc: "#f0f0f0", px: ["......e.", "#....##o", ".######.", ".#eeee#.", ".l.l..l."] },
+    gato: { cor: "#9a9aa8", esc: "#5a5a68", px: ["#....e.e", "#....###", ".#####o#", ".#####..", ".l.l.l.."] },
+    capivara: { cor: "#8a5a32", esc: "#5a3a1e", px: ["......ee.", "..######o", ".#######.", ".#######.", "..l.l.l.."] },
+    pato: { cor: "#f4f4f4", esc: "#3a8a4a", px: ["...ee", "...#ob", "####.", ".###."] },
+  };
+  const bichos = (dados.animais || []).map((a, k) => { const ar = a.area.map(v => v / ESC);
+    return { ...a, ar, x: (ar[0] + ar[2]) / 2 + k, y: (ar[1] + ar[3]) / 2, alvo: null, espera: Math.random() * 2, lado: 1, carinho: 0, passo: 0 }; });
+  const EMOJI = { cachorro: "🐕", cachorro2: "🐕", gato: "🐈", capivara: "🦫", pato: "🦆" };
+  let carinhos = +(localStorage.getItem("ilha_carinhos") || 0), pertoBicho = null;
+  function moverBichos(dt) {
+    for (const b of bichos) {
+      if (b.carinho > 0) { b.carinho -= dt; continue; }
+      if (b.espera > 0) { b.espera -= dt; b.passo = 0; continue; }
+      if (!b.alvo) b.alvo = { x: b.ar[0] + Math.random() * (b.ar[2] - b.ar[0]), y: b.ar[1] + Math.random() * (b.ar[3] - b.ar[1]) };
+      const dx = b.alvo.x - b.x, dy = b.alvo.y - b.y, d = Math.hypot(dx, dy), v = b.tipo === "capivara" ? 4 : 7;
+      if (d < 0.5) { b.alvo = null; b.espera = 1 + Math.random() * 3; continue; }
+      const nx = b.x + dx / d * v * dt, ny = b.y + dy / d * v * dt;
+      if (b.agua || chao(nx, ny) === 1) { b.x = nx; b.y = ny; b.passo += dt * 6; } else { b.alvo = null; b.espera = 0.5; }
+      if (Math.abs(dx) > 0.2) b.lado = dx > 0 ? 1 : -1;
+    }
+  }
+  function desenharBicho(b, agora) {
+    const s = SPR[b.tipo], c = Math.max(2, Math.round(F * (b.tipo === "pato" ? 0.6 : 0.75))), w = s.px[0].length, h = s.px.length;
+    const pula = b.carinho > 0 ? Math.abs(Math.sin(agora / 90)) * c * 1.5 : 0;
+    const bx = Math.round((b.x - camX) * F), by = Math.round((b.y - camY) * F - pula);
+    const pernaAlt = (b.passo | 0) % 2;
+    for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) {
+      let ch = s.px[r][q]; if (ch === ".") continue;
+      if (ch === "l" && pernaAlt && q % 2 === 0) continue;
+      ctx.fillStyle = ch === "#" || ch === "l" ? s.cor : ch === "e" ? s.esc : ch === "b" ? "#f0a030" : "#141414";
+      const qq = b.lado > 0 ? q : w - 1 - q;
+      ctx.fillRect(bx + (qq - w / 2) * c, by + (r - h) * c, c, c);
+    }
+    if (b.carinho > 0) {          // coraçõezinhos subindo
+      ctx.font = `${Math.max(14, F * 3)}px sans-serif`; ctx.textAlign = "center";
+      for (let k = 0; k < 3; k++) { const t = (1.6 - b.carinho + k * 0.4) % 1.6;
+        ctx.globalAlpha = Math.max(0, 1 - t / 1.6); ctx.fillText("❤️", bx + (k - 1) * F * 2.5, by - h * c - t * F * 8); }
+      ctx.globalAlpha = 1;
+    }
+    return { bx, by: by - h * c };
+  }
+  $("carinho").onclick = () => {
+    if (!pertoBicho) return;
+    pertoBicho.carinho = 1.6; pertoBicho.alvo = null; pertoBicho.espera = 1.5;
+    carinhos++; localStorage.setItem("ilha_carinhos", carinhos);
+    $("info").textContent = `${EMOJI[pertoBicho.tipo]} ${pertoBicho.nome} adorou o carinho! ❤️ (você já fez ${carinhos} carinho${carinhos > 1 ? "s" : ""})`;
+    ultimaInfo = $("info").textContent; infoAte = performance.now() + 2500;
+  };
+  let infoAte = 0;
+
   // ---------- laço do jogo ----------
   let antes = performance.now(), guardado = 0, ultimaInfo = "";
   function quadro(agora) {
@@ -198,7 +251,14 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     destinoAcao = barco ? pertoDe(1, 8) : pertoDe(2, 14);
     $("acao").hidden = !destinoAcao;
     if (destinoAcao) $("acao").textContent = barco ? "🏝️ Descer em terra" : "⛵ Entrar no barquinho";
-    const inf = infoPerto(); if (inf !== ultimaInfo) { $("info").textContent = inf; ultimaInfo = inf; }
+    moverBichos(dt);
+    pertoBicho = null; let dB = Infinity;
+    if (!barco) for (const b of bichos) { const d = Math.hypot(b.x - pos.x, b.y - pos.y);
+      if (d < (b.agua ? 22 : 7) && d < dB) { dB = d; pertoBicho = b; } }
+    $("carinho").hidden = !pertoBicho;
+    if (pertoBicho) $("carinho").textContent = `❤️ Fazer carinho ${pertoBicho.art || "no"} ${pertoBicho.nome}`;
+    const inf = pertoBicho && agora > infoAte ? `${EMOJI[pertoBicho.tipo]} ${pertoBicho.nome} · morador do Parque da Lagoa` : infoPerto();
+    if (agora > infoAte && inf !== ultimaInfo) { $("info").textContent = inf; ultimaInfo = inf; }
 
     // câmera
     camX = Math.max(0, Math.min(W - tela.width / F, pos.x - tela.width / F / 2));
@@ -208,9 +268,12 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const sx = Math.round((pos.x - camX) * F), sy = Math.round((pos.y - camY) * F);
     const c = Math.max(2, Math.round(F * 0.6));
     if (alvo) { ctx.strokeStyle = "#ffcd50"; ctx.lineWidth = 2; ctx.strokeRect((alvo.x - camX) * F - 4, (alvo.y - camY) * F - 4, 8, 8); }
+    const naTela = bichos.filter(b => Math.abs(b.x - pos.x) < tela.width / F && Math.abs(b.y - pos.y) < tela.height / F);
+    naTela.filter(b => b.y <= pos.y).forEach(b => desenharBicho(b, agora));
     let topo = sy - 9 * c;
     if (barco) { const b = desenharBarco(sx, sy, agora / 1000); boneco(sx - 1.5 * F, sy - F + b, c); topo = sy - 9 * F + b; }
     else { ctx.fillStyle = "#0006"; ctx.fillRect(sx - 2 * c, sy - c * 0.3, 4 * c, c * 0.6); boneco(sx, sy, c); }
+    naTela.filter(b => b.y > pos.y).forEach(b => desenharBicho(b, agora));
     etiqueta(sx, topo - 4, nome);
     if (cargo) etiqueta(sx, topo - 22, cargo);
 
