@@ -26,7 +26,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     vis.cabelo = (vis.cabelo + 1 + (Math.random() * 4 | 0)) % CABELOS.length; salvarVis(); };
 
   // ---------- nome: apelido do fórum ou, com boneco aprovado, o nome do morador ----------
-  let nome = "Visitante", cargo = "", profissao = "", minhaCasa = null, sb = null, eu = null, apelido = null, vinc = null;
+  let nome = "Visitante", cargo = "", profissao = "", profChave = "", minhaCasa = null, sb = null, eu = null, apelido = null, vinc = null;
   const porInsta = {}; dados.moradores.forEach(m => { if (m.insta) porInsta[m.insta.toLowerCase()] = m; });
   try {
     sb = window.supabase.createClient("https://jzejikkxjgrjzijqvycg.supabase.co", "sb_publishable_6tbWZtiXOW5ENWrURkn2WQ_40z2LzJ1",
@@ -37,7 +37,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
   const mostrar = id => ["b-entrar", "b-pedir", "b-pendente", "b-ok"].forEach(k => $(k).hidden = k !== id);
   async function atualizarConta() {
-    nome = "Visitante"; cargo = ""; profissao = ""; minhaCasa = null; apelido = null; vinc = null;
+    nome = "Visitante"; cargo = ""; profissao = ""; profChave = ""; minhaCasa = null; apelido = null; vinc = null;
     if (eu) {
       const [p, v] = await Promise.all([sb.from("perfis").select("apelido").eq("id", eu.id).maybeSingle(),
         sb.from("vinculos").select("insta,codigo,status").eq("user_id", eu.id).maybeSingle()]);
@@ -45,7 +45,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (apelido) nome = apelido;
     }
     const mor = vinc && vinc.status === "aprovado" && porInsta[vinc.insta];
-    if (mor) { nome = mor.nome; cargo = mor.cargo || mor.profissao || ""; profissao = mor.profissao || "";
+    if (mor) { nome = mor.nome; cargo = mor.cargo || mor.profissao || ""; profissao = mor.profissao || ""; profChave = mor.prof || "";
       if (mor.x != null) minhaCasa = { x: mor.x / ESC, y: mor.y / ESC }; }
     $("eu").textContent = mor ? "✅ " + nome : apelido ? "🚶 " + apelido : "🚶 Visitante";
     if (!eu || !apelido) mostrar("b-entrar");
@@ -59,7 +59,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   if (demo && ["localhost", "127.0.0.1"].includes(location.hostname)) {
     [nome, cargo = "", profissao = ""] = demo.split("|"); $("eu").textContent = "✅ " + nome; }
   $("meu").onclick = async () => { $("janela").hidden = false; await atualizarConta(); const t = meuTrabalho();
-    $("ok-trab").textContent = t ? `${t.emoji} Seu trabalho: ${t.acao} (${t.nome}). Vá até lá e toque em Trabalhar: 10 🪙 a cada 1 minuto.` : ""; lerMoedas(); };
+    $("ok-trab").textContent = t ? `${t.emoji} Seu trabalho: ${t.acao} (${t.nome}). Vá até lá e toque em Trabalhar: ${t.salario} 🪙 a cada 1 minuto.` : ""; lerMoedas(); };
   $("fechar").onclick = () => $("janela").hidden = true;
   $("pedir").onclick = async () => {
     let i = $("insta").value.trim().toLowerCase().replace(/\s/g, "");
@@ -243,28 +243,15 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
   // ---------- trabalho: cada profissão trabalha num lugar da ilha ----------
   const sem = t => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-  const TRAB = [
-    [/medic|enferm/, "Hospital", "🩺", "atendendo pacientes"],
-    [/professor/, "Escola da Ilha", "📚", "dando aula"],
-    [/pizza/, "Bella Pizza", "🍕", "assando pizzas"],
-    [/entregador/, "Bella Pizza", "🛵", "fazendo entregas"],
-    [/pescador|maquinista/, "Ponte da Ilha", "🎣", "trabalhando na ponte"],
-    [/peixe|roupa|corretor|empresari|investidor|rico/, "Mercado Público", "💼", "fazendo negócios no Mercado"],
-    [/coco/, "Praia", "🥥", "vendendo coco"],
-    [/gari/, "Praia", "🧹", "limpando a praia"],
-    [/malandro/, "Praia", "😎", "fazendo uns corres na praia"],
-    [/astro/, "Praia", "🔭", "observando o céu"],
-    [/veterin|biolog/, "Parque da Lagoa", "🐾", "cuidando dos bichinhos"],
-    [/jiu|boxe|educacao fisica|seguranca/, "Praça da Figueira", "🥋", "treinando na praça"],
-    [/music/, "Praça da Figueira", "🎸", "tocando na praça"],
-    [/constru|engenheir|eletric|solda|marceneir/, "Prefeitura", "🔨", "trabalhando na obra da Prefeitura"],
-  ];
   function meuTrabalho() {
     if (!profissao) return null;
-    const t = TRAB.find(([re]) => re.test(sem(profissao)));
-    if (t) { const ls = lugares.filter(l => l.nome.includes(t[1])); if (ls.length) return { onde: ls, nome: ls[0].nome, emoji: t[2], acao: t[3] }; }
-    if (minhaCasa) return { onde: [{ x0: minhaCasa.x - 7, y0: minhaCasa.y - 7, x1: minhaCasa.x + 7, y1: minhaCasa.y + 7 }],
-      nome: "sua casa", emoji: "💼", acao: "trabalhando em casa como " + profissao };
+    const P = dados.profissoes || [];
+    const pr = P.find(x => x.chave === profChave) || P.find(x => x.padrao && new RegExp(x.padrao).test(sem(profissao)))
+      || P.find(x => x.chave === "outros");
+    if (!pr) return null;
+    const base = { emoji: pr.emoji, acao: pr.acao, salario: pr.salario, profNome: pr.nome };
+    if (pr.lugar !== "casa") { const ls = lugares.filter(l => l.nome.includes(pr.lugar)); if (ls.length) return { ...base, onde: ls, nome: ls[0].nome }; }
+    if (minhaCasa) return { ...base, onde: [{ x0: minhaCasa.x - 7, y0: minhaCasa.y - 7, x1: minhaCasa.x + 7, y1: minhaCasa.y + 7 }], nome: "sua casa" };
     return null;
   }
   const dentro = ls => ls.some(l => pos.x >= l.x0 - 3 && pos.x <= l.x1 + 3 && pos.y >= l.y0 - 3 && pos.y <= l.y1 + 3);
@@ -278,16 +265,17 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const info = meuTrabalho(); if (!info || !dentro(info.onde)) return;
     if (online) { const { error } = await sb.rpc("comecar_trabalho"); if (error) return avisar("⚠️ " + erroTrab(error)); }
     trab = { t0: performance.now(), info }; alvo = null;
-    avisar(`${info.emoji} Trabalhando! A cada 1 minuto aqui você ganha 10 🪙`);
+    avisar(`${info.emoji} Trabalhando! Salário de ${info.profNome}: ${info.salario} 🪙 a cada 1 minuto`);
   };
   async function pagar() {
     if (pagando || !trab) return; pagando = true;
     try {
+      const antes = moedas;
       if (online) { const { data, error } = await sb.rpc("trabalhar");
         if (error) { trab = null; return avisar("⚠️ " + erroTrab(error)); }
         moedas = data; }
-      else { moedas += 10; localStorage.setItem("ilha_moedas_demo", moedas); }
-      if (trab) { trab.t0 = performance.now(); hud(); avisar(`${trab.info.emoji} +10 🪙 por 1 minuto ${trab.info.acao}! Você tem ${moedas} 🪙`, 4000);
+      else { moedas += trab.info.salario; localStorage.setItem("ilha_moedas_demo", moedas); }
+      if (trab) { trab.t0 = performance.now(); hud(); avisar(`${trab.info.emoji} +${moedas - antes} 🪙 por 1 minuto ${trab.info.acao}! Você tem ${moedas} 🪙`, 4000);
         if (/bichinhos/.test(trab.info.acao)) bichos.forEach(b => { if (Math.hypot(b.x - pos.x, b.y - pos.y) < 25) b.carinho = 1.6; }); }
     } finally { pagando = false; }
   }
@@ -407,7 +395,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
   async function abrirLoja(id) {
     const ps = (await lerProdutos()).filter(p => p.loja === id); await lerMochila();
-    j2(LOJAS[id].titulo, "Preços da ilha: 1 minuto de trabalho = 10 🪙. O que você compra vai para a mochila 🎒");
+    j2(LOJAS[id].titulo, "Cada profissão ganha um salário por minuto de trabalho. O que você compra vai para a mochila 🎒");
     const ul = $("j2-lista"); ul.replaceChildren();
     if (!ps.length) { ul.append(linha("A loja abre em breve!", [])); return; }
     for (const p of ps) ul.append(linha(`${p.emoji} ${p.nome} · ${p.preco} 🪙`, [["Comprar", async () => {
@@ -462,8 +450,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const infoT = !barco && !pesca ? meuTrabalho() : null;
     $("trabalhar").hidden = !(trab || (infoT && dentro(infoT.onde)));
     if (trab) { const seg = Math.max(0, Math.ceil((MINUTO - (performance.now() - trab.t0)) / 1000));
-      $("trabalhar").textContent = `⏹ Parar · +10 🪙 em ${seg}s`; }
-    else if (infoT) $("trabalhar").textContent = `${infoT.emoji} Trabalhar: ${infoT.acao}`;
+      $("trabalhar").textContent = `⏹ Parar · +${trab.info.salario} 🪙 em ${seg}s`; }
+    else if (infoT) $("trabalhar").textContent = `${infoT.emoji} Trabalhar: ${infoT.acao} (${infoT.salario} 🪙/min)`;
     if (pertoBicho) $("carinho").textContent = `❤️ Fazer carinho ${pertoBicho.art || "no"} ${pertoBicho.nome}`;
     const inf = pertoBicho && agora > infoAte ? `${EMOJI[pertoBicho.tipo]} ${pertoBicho.nome} · morador do Parque da Lagoa` : infoPerto();
     if (agora > infoAte && inf !== ultimaInfo) { $("info").textContent = inf; ultimaInfo = inf; }

@@ -25,6 +25,350 @@
    "nome": "Abre o Aeroporto"
   }
  ],
+ "profissoes": [
+  {
+   "chave": "medico",
+   "nome": "Médico(a)",
+   "padrao": "medic",
+   "salario": 18,
+   "lugar": "Hospital",
+   "emoji": "🩺",
+   "acao": "atendendo pacientes"
+  },
+  {
+   "chave": "enfermagem",
+   "nome": "Enfermagem",
+   "padrao": "enferm",
+   "salario": 13,
+   "lugar": "Hospital",
+   "emoji": "💉",
+   "acao": "cuidando dos pacientes"
+  },
+  {
+   "chave": "psicologo",
+   "nome": "Psicólogo(a)",
+   "padrao": "psicolog",
+   "salario": 14,
+   "lugar": "casa",
+   "emoji": "🧠",
+   "acao": "atendendo no consultório"
+  },
+  {
+   "chave": "veterinario",
+   "nome": "Veterinário(a)",
+   "padrao": "veterin",
+   "salario": 14,
+   "lugar": "Parque da Lagoa",
+   "emoji": "🐾",
+   "acao": "cuidando dos bichinhos"
+  },
+  {
+   "chave": "massagista",
+   "nome": "Massagista",
+   "padrao": "massag",
+   "salario": 9,
+   "lugar": "casa",
+   "emoji": "💆",
+   "acao": "fazendo massagens"
+  },
+  {
+   "chave": "professor",
+   "nome": "Professor(a)",
+   "padrao": "professor",
+   "salario": 12,
+   "lugar": "Escola da Ilha",
+   "emoji": "📚",
+   "acao": "dando aula"
+  },
+  {
+   "chave": "biologo",
+   "nome": "Biólogo(a)",
+   "padrao": "biolog",
+   "salario": 12,
+   "lugar": "Parque da Lagoa",
+   "emoji": "🔬",
+   "acao": "estudando a natureza"
+  },
+  {
+   "chave": "astronomo",
+   "nome": "Astrônomo(a) / Astrofísico",
+   "padrao": "astro",
+   "salario": 14,
+   "lugar": "Praia",
+   "emoji": "🔭",
+   "acao": "observando o céu"
+  },
+  {
+   "chave": "juiz",
+   "nome": "Juiz(a)",
+   "padrao": "juiz|juiza",
+   "salario": 20,
+   "lugar": "casa",
+   "emoji": "⚖️",
+   "acao": "julgando processos"
+  },
+  {
+   "chave": "perito",
+   "nome": "Perito(a)",
+   "padrao": "perit",
+   "salario": 15,
+   "lugar": "casa",
+   "emoji": "🔎",
+   "acao": "investigando casos"
+  },
+  {
+   "chave": "seguranca",
+   "nome": "Segurança",
+   "padrao": "seguranc",
+   "salario": 10,
+   "lugar": "Praça da Figueira",
+   "emoji": "🛡️",
+   "acao": "fazendo a ronda"
+  },
+  {
+   "chave": "engenheiro",
+   "nome": "Engenheiro(a)",
+   "padrao": "engenheir",
+   "salario": 15,
+   "lugar": "Prefeitura",
+   "emoji": "📐",
+   "acao": "planejando a obra da Prefeitura"
+  },
+  {
+   "chave": "construcao",
+   "nome": "Construção civil",
+   "padrao": "constru",
+   "salario": 10,
+   "lugar": "Prefeitura",
+   "emoji": "🔨",
+   "acao": "trabalhando na obra da Prefeitura"
+  },
+  {
+   "chave": "eletricista",
+   "nome": "Eletricista",
+   "padrao": "eletric",
+   "salario": 11,
+   "lugar": "Prefeitura",
+   "emoji": "💡",
+   "acao": "ligando a luz da obra"
+  },
+  {
+   "chave": "soldador",
+   "nome": "Soldador",
+   "padrao": "solda",
+   "salario": 11,
+   "lugar": "Prefeitura",
+   "emoji": "🔥",
+   "acao": "soldando na obra"
+  },
+  {
+   "chave": "marceneiro",
+   "nome": "Marceneiro",
+   "padrao": "marcen",
+   "salario": 10,
+   "lugar": "casa",
+   "emoji": "🪚",
+   "acao": "fazendo móveis"
+  },
+  {
+   "chave": "mecanico",
+   "nome": "Mecânico",
+   "padrao": "mecanic",
+   "salario": 11,
+   "lugar": "casa",
+   "emoji": "🔧",
+   "acao": "consertando carros"
+  },
+  {
+   "chave": "maquinista",
+   "nome": "Maquinista",
+   "padrao": "maquinist",
+   "salario": 12,
+   "lugar": "Ponte da Ilha",
+   "emoji": "🚂",
+   "acao": "cuidando dos trilhos da ponte"
+  },
+  {
+   "chave": "programador",
+   "nome": "Programador(a)",
+   "padrao": "programad",
+   "salario": 15,
+   "lugar": "casa",
+   "emoji": "💻",
+   "acao": "programando"
+  },
+  {
+   "chave": "rico",
+   "nome": "O mais rico da ilha",
+   "padrao": "mais rico",
+   "salario": 20,
+   "lugar": "Mercado Público",
+   "emoji": "💰",
+   "acao": "contando dinheiro"
+  },
+  {
+   "chave": "empresario",
+   "nome": "Empresário(a) / Investidor",
+   "padrao": "empresari|investidor",
+   "salario": 16,
+   "lugar": "Mercado Público",
+   "emoji": "💼",
+   "acao": "fazendo negócios no Mercado"
+  },
+  {
+   "chave": "corretor",
+   "nome": "Corretor(a) de imóveis",
+   "padrao": "corretor",
+   "salario": 12,
+   "lugar": "Mercado Público",
+   "emoji": "🏠",
+   "acao": "vendendo casas da ilha"
+  },
+  {
+   "chave": "pizzaiolo",
+   "nome": "Dono de pizzaria",
+   "padrao": "pizza",
+   "salario": 13,
+   "lugar": "Bella Pizza",
+   "emoji": "🍕",
+   "acao": "assando pizzas"
+  },
+  {
+   "chave": "entregador",
+   "nome": "Entregador(a)",
+   "padrao": "entregador",
+   "salario": 8,
+   "lugar": "Bella Pizza",
+   "emoji": "🛵",
+   "acao": "fazendo entregas"
+  },
+  {
+   "chave": "vendedor_peixe",
+   "nome": "Vendedor de peixes",
+   "padrao": "peixe",
+   "salario": 9,
+   "lugar": "Mercado Público",
+   "emoji": "🐟",
+   "acao": "vendendo peixe no Mercado"
+  },
+  {
+   "chave": "vendedor_roupa",
+   "nome": "Vendedor de roupa",
+   "padrao": "roupa",
+   "salario": 9,
+   "lugar": "Mercado Público",
+   "emoji": "👕",
+   "acao": "vendendo roupas"
+  },
+  {
+   "chave": "vendedor_coco",
+   "nome": "Vendedor de coco",
+   "padrao": "coco",
+   "salario": 7,
+   "lugar": "Praia",
+   "emoji": "🥥",
+   "acao": "vendendo coco"
+  },
+  {
+   "chave": "cabeleireiro",
+   "nome": "Cabeleireiro(a)",
+   "padrao": "cabelei",
+   "salario": 9,
+   "lugar": "casa",
+   "emoji": "💇",
+   "acao": "cortando cabelo"
+  },
+  {
+   "chave": "tatuador",
+   "nome": "Tatuador(a)",
+   "padrao": "tatuad",
+   "salario": 10,
+   "lugar": "casa",
+   "emoji": "🖋️",
+   "acao": "fazendo tatuagens"
+  },
+  {
+   "chave": "gari",
+   "nome": "Gari da praia",
+   "padrao": "gari",
+   "salario": 8,
+   "lugar": "Praia",
+   "emoji": "🧹",
+   "acao": "limpando a praia"
+  },
+  {
+   "chave": "pescador",
+   "nome": "Pescador",
+   "padrao": "pescador",
+   "salario": 9,
+   "lugar": "Ponte da Ilha",
+   "emoji": "🎣",
+   "acao": "pescando na ponte"
+  },
+  {
+   "chave": "atleta",
+   "nome": "Lutador(a) / Atleta",
+   "padrao": "jiu|boxe|lutador",
+   "salario": 10,
+   "lugar": "Praça da Figueira",
+   "emoji": "🥋",
+   "acao": "treinando na praça"
+  },
+  {
+   "chave": "jogador",
+   "nome": "Jogador",
+   "padrao": "jogad",
+   "salario": 12,
+   "lugar": "Praça da Figueira",
+   "emoji": "⚽",
+   "acao": "treinando"
+  },
+  {
+   "chave": "musico",
+   "nome": "Músico",
+   "padrao": "music",
+   "salario": 9,
+   "lugar": "Praça da Figueira",
+   "emoji": "🎸",
+   "acao": "tocando na praça"
+  },
+  {
+   "chave": "malandro",
+   "nome": "Malandro da praia",
+   "padrao": "malandro",
+   "salario": 5,
+   "lugar": "Praia",
+   "emoji": "😎",
+   "acao": "fazendo uns corres na praia"
+  },
+  {
+   "chave": "cacador_pombo",
+   "nome": "Caçador de pombo",
+   "padrao": "pombo",
+   "salario": 5,
+   "lugar": "Praça da Figueira",
+   "emoji": "🐦",
+   "acao": "caçando pombos na praça"
+  },
+  {
+   "chave": "novo",
+   "nome": "Novo(a) morador(a)",
+   "padrao": "novo morador|nova moradora",
+   "salario": 6,
+   "lugar": "casa",
+   "emoji": "📦",
+   "acao": "arrumando a mudança"
+  },
+  {
+   "chave": "outros",
+   "nome": "Outras",
+   "padrao": "",
+   "salario": 8,
+   "lugar": "casa",
+   "emoji": "💼",
+   "acao": "trabalhando"
+  }
+ ],
  "animais": [
   {
    "nome": "Caramelo",
@@ -94,6 +438,7 @@
    "insta": "@luiz_souza_039",
    "dia": 1,
    "cargo": "Vereador",
+   "prof": "professor",
    "x": 228,
    "y": 1041
   },
@@ -104,6 +449,7 @@
    "insta": "@_junin02_",
    "dia": 1,
    "cargo": "Vereador",
+   "prof": "vendedor_coco",
    "x": 618,
    "y": 627
   },
@@ -114,6 +460,7 @@
    "insta": "@cloverzin2209",
    "dia": 1,
    "cargo": "Vereador",
+   "prof": "empresario",
    "x": 294,
    "y": 795
   },
@@ -124,6 +471,7 @@
    "insta": "@antonio_12as",
    "dia": 1,
    "cargo": "Vereador",
+   "prof": "medico",
    "x": 228,
    "y": 1002
   },
@@ -134,6 +482,7 @@
    "insta": "@leandro_4q",
    "dia": 1,
    "cargo": "Vereador",
+   "prof": "pescador",
    "x": 585,
    "y": 627
   },
@@ -144,6 +493,7 @@
    "insta": "@mariacecilia5262",
    "dia": 1,
    "cargo": "Vereadora",
+   "prof": "medico",
    "x": 618,
    "y": 666
   },
@@ -154,6 +504,7 @@
    "insta": "@marcelotatakae",
    "dia": 1,
    "cargo": "Vereadora",
+   "prof": "professor",
    "x": 552,
    "y": 627
   },
@@ -164,6 +515,7 @@
    "insta": "@lays_carvalhoo01",
    "dia": 1,
    "cargo": "Vereadora",
+   "prof": "cabeleireiro",
    "x": 585,
    "y": 666
   },
@@ -174,6 +526,7 @@
    "insta": "@everson_001s",
    "dia": 1,
    "cargo": "Vereador(a)",
+   "prof": "eletricista",
    "x": 294,
    "y": 834
   },
@@ -184,6 +537,7 @@
    "insta": "@pedromi_guel15",
    "dia": 1,
    "cargo": "Vereador",
+   "prof": "vendedor_peixe",
    "x": 261,
    "y": 795
   },
@@ -194,6 +548,7 @@
    "insta": "@knsilvaa2",
    "dia": 1,
    "cargo": "Vereador",
+   "prof": "marceneiro",
    "x": 618,
    "y": 537
   },
@@ -204,6 +559,7 @@
    "insta": "@o_tokyo__",
    "dia": 1,
    "cargo": "Vereadora",
+   "prof": "tatuador",
    "x": 261,
    "y": 834
   },
@@ -214,6 +570,7 @@
    "insta": "@maanape33_4",
    "dia": 1,
    "cargo": "Vereador",
+   "prof": "mecanico",
    "x": 369,
    "y": 135
   },
@@ -224,6 +581,7 @@
    "insta": "@elias.buhl",
    "dia": 1,
    "cargo": "Vereador",
+   "prof": "empresario",
    "x": 228,
    "y": 795
   },
@@ -234,6 +592,7 @@
    "insta": "@eo_sabio_22",
    "dia": 1,
    "cargo": "Vereador",
+   "prof": "malandro",
    "x": 585,
    "y": 537
   },
@@ -244,6 +603,7 @@
    "insta": "@sul1no08",
    "dia": 1,
    "cargo": "",
+   "prof": "soldador",
    "x": 294,
    "y": 873
   },
@@ -254,6 +614,7 @@
    "insta": "@canalluanafantini",
    "dia": 1,
    "cargo": "",
+   "prof": "medico",
    "x": 369,
    "y": 99
   },
@@ -264,6 +625,7 @@
    "insta": "@anthony_puccinelli",
    "dia": 1,
    "cargo": "",
+   "prof": "biologo",
    "x": 408,
    "y": 135
   },
@@ -274,6 +636,7 @@
    "insta": "@pab_presidente",
    "dia": 1,
    "cargo": "",
+   "prof": "cacador_pombo",
    "x": 228,
    "y": 834
   },
@@ -284,6 +647,7 @@
    "insta": "@pblo_.rlk",
    "dia": 1,
    "cargo": "",
+   "prof": "programador",
    "x": 261,
    "y": 873
   },
@@ -294,6 +658,7 @@
    "insta": "@markson.barbosa",
    "dia": 1,
    "cargo": "",
+   "prof": "musico",
    "x": 552,
    "y": 666
   },
@@ -304,6 +669,7 @@
    "insta": "@_miguel.medeiros_",
    "dia": 1,
    "cargo": "",
+   "prof": "massagista",
    "x": 390,
    "y": 705
   },
@@ -314,6 +680,7 @@
    "insta": "@scaramussalorena",
    "dia": 1,
    "cargo": "",
+   "prof": "novo",
    "x": 369,
    "y": 171
   },
@@ -324,6 +691,7 @@
    "insta": "@lks_garou",
    "dia": 1,
    "cargo": "",
+   "prof": "musico",
    "x": 132,
    "y": 1041
   },
@@ -334,6 +702,7 @@
    "insta": "@ayessaortiz",
    "dia": 1,
    "cargo": "",
+   "prof": "atleta",
    "x": 552,
    "y": 537
   },
@@ -344,6 +713,7 @@
    "insta": "@emilly_dfatima",
    "dia": 1,
    "cargo": "",
+   "prof": "juiz",
    "x": 330,
    "y": 135
   },
@@ -354,6 +724,7 @@
    "insta": "@felipe.m.m.h",
    "dia": 1,
    "cargo": "",
+   "prof": "empresario",
    "x": 408,
    "y": 99
   },
@@ -364,6 +735,7 @@
    "insta": "@bokkieuste",
    "dia": 1,
    "cargo": "",
+   "prof": "psicologo",
    "x": 228,
    "y": 873
   },
@@ -374,6 +746,7 @@
    "insta": "@mktsh__",
    "dia": 1,
    "cargo": "",
+   "prof": "professor",
    "x": 618,
    "y": 705
   },
@@ -384,6 +757,7 @@
    "insta": "@snts_wzzzz",
    "dia": 1,
    "cargo": "",
+   "prof": "novo",
    "x": 330,
    "y": 99
   },
@@ -394,6 +768,7 @@
    "insta": "@adson_levi.20",
    "dia": 1,
    "cargo": "",
+   "prof": "vendedor_roupa",
    "x": 423,
    "y": 705
   },
@@ -404,6 +779,7 @@
    "insta": "@rafael_c1_ls",
    "dia": 1,
    "cargo": "",
+   "prof": "rico",
    "x": 408,
    "y": 171
   },
@@ -414,6 +790,7 @@
    "insta": "@alyce_sofia_12",
    "dia": 1,
    "cargo": "",
+   "prof": "perito",
    "x": 330,
    "y": 171
   },
@@ -424,6 +801,7 @@
    "insta": "@itsary.g",
    "dia": 1,
    "cargo": "",
+   "prof": "professor",
    "x": 585,
    "y": 705
   },
@@ -434,6 +812,7 @@
    "insta": "@_breno22k",
    "dia": 1,
    "cargo": "",
+   "prof": "novo",
    "x": 618,
    "y": 498
   },
@@ -444,6 +823,7 @@
    "insta": "@nicolas.df78",
    "dia": 1,
    "cargo": "",
+   "prof": "jogador",
    "x": 369,
    "y": 63
   },
@@ -454,6 +834,7 @@
    "insta": "@zeis_trg",
    "dia": 1,
    "cargo": "",
+   "prof": "veterinario",
    "x": 408,
    "y": 63
   },
@@ -464,6 +845,7 @@
    "insta": "@joaopedronm19",
    "dia": 1,
    "cargo": "",
+   "prof": "engenheiro",
    "x": 552,
    "y": 705
   },
@@ -474,6 +856,7 @@
    "insta": "@larissamanoela_cunha",
    "dia": 1,
    "cargo": "",
+   "prof": "entregador",
    "x": 132,
    "y": 1002
   },
@@ -484,6 +867,7 @@
    "insta": "@any._.xxy",
    "dia": 1,
    "cargo": "",
+   "prof": "perito",
    "x": 585,
    "y": 498
   },
@@ -494,6 +878,7 @@
    "insta": "@icky.py",
    "dia": 1,
    "cargo": "",
+   "prof": "astronomo",
    "x": 261,
    "y": 1041
   },
@@ -504,6 +889,7 @@
    "insta": "@manowrs_rsrs",
    "dia": 1,
    "cargo": "",
+   "prof": "corretor",
    "x": 390,
    "y": 666
   },
@@ -514,6 +900,7 @@
    "insta": "@daily_da_casagrade",
    "dia": 1,
    "cargo": "",
+   "prof": "atleta",
    "x": 447,
    "y": 135
   },
@@ -524,6 +911,7 @@
    "insta": "@ana_beatriz8337",
    "dia": 1,
    "cargo": "",
+   "prof": "astronomo",
    "x": 423,
    "y": 666
   },
@@ -534,6 +922,7 @@
    "insta": "@juliosllv7",
    "dia": 1,
    "cargo": "",
+   "prof": "pizzaiolo",
    "x": 552,
    "y": 498
   },
@@ -544,6 +933,7 @@
    "insta": "@callme_nic0z",
    "dia": 1,
    "cargo": "",
+   "prof": "enfermagem",
    "x": 618,
    "y": 459
   },
@@ -554,6 +944,7 @@
    "insta": "@wesley_gomes___13",
    "dia": 1,
    "cargo": "",
+   "prof": "construcao",
    "x": 585,
    "y": 459
   },
@@ -564,6 +955,7 @@
    "insta": "@lm0051364",
    "dia": 1,
    "cargo": "",
+   "prof": "novo",
    "x": 330,
    "y": 63
   },
@@ -574,6 +966,7 @@
    "insta": "@gabriel.masquei",
    "dia": 1,
    "cargo": "",
+   "prof": "pescador",
    "x": 261,
    "y": 1002
   },
@@ -584,6 +977,7 @@
    "insta": "@wanderley___1",
    "dia": 1,
    "cargo": "",
+   "prof": "seguranca",
    "x": 552,
    "y": 459
   },
@@ -594,6 +988,7 @@
    "insta": "@tomath_radioackard",
    "dia": 1,
    "cargo": "",
+   "prof": "veterinario",
    "x": 456,
    "y": 705
   },
@@ -604,6 +999,7 @@
    "insta": "@ely_junior2005",
    "dia": 1,
    "cargo": "",
+   "prof": "engenheiro",
    "x": 390,
    "y": 627
   },
@@ -614,6 +1010,7 @@
    "insta": "@velamez17",
    "dia": 1,
    "cargo": "",
+   "prof": "maquinista",
    "x": 456,
    "y": 666
   },
@@ -624,6 +1021,7 @@
    "insta": "@rhia_nss",
    "dia": 1,
    "cargo": "",
+   "prof": "medico",
    "x": 423,
    "y": 627
   },
@@ -634,6 +1032,7 @@
    "insta": "@dan.te0181",
    "dia": 1,
    "cargo": "",
+   "prof": "tatuador",
    "x": 228,
    "y": 963
   },
@@ -644,6 +1043,7 @@
    "insta": "@reidamidiawz",
    "dia": 1,
    "cargo": "",
+   "prof": "gari",
    "x": 618,
    "y": 795
   }
