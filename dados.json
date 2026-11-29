@@ -369,6 +369,92 @@
    "acao": "trabalhando"
   }
  ],
+ "arvores": [
+  {
+   "id": "p25_0",
+   "x": 77,
+   "y": 379,
+   "fruta": "Manga",
+   "emoji": "🥭"
+  },
+  {
+   "id": "p25_1",
+   "x": 106,
+   "y": 380,
+   "fruta": "Banana",
+   "emoji": "🍌"
+  },
+  {
+   "id": "p25_2",
+   "x": 78,
+   "y": 410,
+   "fruta": "Laranja",
+   "emoji": "🍊"
+  },
+  {
+   "id": "p25_3",
+   "x": 105,
+   "y": 409,
+   "fruta": "Abacate",
+   "emoji": "🥑"
+  },
+  {
+   "id": "p16_0",
+   "x": 23,
+   "y": 435,
+   "fruta": "Manga",
+   "emoji": "🥭"
+  },
+  {
+   "id": "p16_1",
+   "x": 52,
+   "y": 436,
+   "fruta": "Banana",
+   "emoji": "🍌"
+  },
+  {
+   "id": "p16_2",
+   "x": 24,
+   "y": 466,
+   "fruta": "Laranja",
+   "emoji": "🍊"
+  },
+  {
+   "id": "p16_3",
+   "x": 51,
+   "y": 465,
+   "fruta": "Abacate",
+   "emoji": "🥑"
+  },
+  {
+   "id": "p26_0",
+   "x": 77,
+   "y": 435,
+   "fruta": "Manga",
+   "emoji": "🥭"
+  },
+  {
+   "id": "p26_1",
+   "x": 106,
+   "y": 436,
+   "fruta": "Banana",
+   "emoji": "🍌"
+  },
+  {
+   "id": "p26_2",
+   "x": 78,
+   "y": 466,
+   "fruta": "Laranja",
+   "emoji": "🍊"
+  },
+  {
+   "id": "p26_3",
+   "x": 105,
+   "y": 465,
+   "fruta": "Abacate",
+   "emoji": "🥑"
+  }
+ ],
  "animais": [
   {
    "nome": "Caramelo",
