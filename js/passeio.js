@@ -53,6 +53,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     else { mostrar("b-pedir"); $("recusado").hidden = !(vinc && vinc.status === "recusado"); }
   }
   await atualizarConta();
+  // demonstração para gravar tutoriais (só funciona no PC, em localhost)
+  const demo = new URLSearchParams(location.search).get("demo");
+  if (demo && ["localhost", "127.0.0.1"].includes(location.hostname)) {
+    [nome, cargo = ""] = demo.split("|"); $("eu").textContent = "✅ " + nome; }
   $("meu").onclick = () => { $("janela").hidden = false; atualizarConta(); };
   $("fechar").onclick = () => $("janela").hidden = true;
   $("pedir").onclick = async () => {
