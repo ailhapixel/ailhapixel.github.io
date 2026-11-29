@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://jzejikkxjgrjzijqvycg.supabase.co; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Ilha Pixel · Passeio pela ilha</title>
+<link rel="icon" href="icone.png">
+<style>
+  :root { --fundo: #0b0d1c; --painel: #14182ee6; --borda: #2a3058; --texto: #eef0ff; --fraco: #9aa0c8; --ouro: #ffcd50; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--fundo); color: var(--texto);
+    font-family: ui-monospace, Consolas, "Courier New", monospace; touch-action: none; -webkit-user-select: none; user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; image-rendering: pixelated; display: block; }
+  .barra { position: fixed; left: 8px; right: 8px; top: 8px; display: flex; gap: 6px; align-items: center; z-index: 2; }
+  .barra a, .bt { background: var(--painel); color: var(--ouro); border: 2px solid var(--ouro); padding: 7px 10px;
+    font: inherit; font-size: 13px; font-weight: bold; text-decoration: none; cursor: pointer; }
+  .barra .eu { margin-left: auto; background: var(--painel); border: 2px solid var(--borda); padding: 7px 10px; font-size: 12px; max-width: 45vw;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #info { position: fixed; left: 50%; transform: translateX(-50%); top: 52px; background: var(--painel); border: 2px solid var(--ouro);
+    padding: 7px 12px; font-size: 13px; text-align: center; z-index: 2; max-width: 86vw; }
+  #info:empty { display: none; }
+  #acao { position: fixed; left: 50%; transform: translateX(-50%); bottom: 215px; z-index: 2; font-size: 15px; padding: 10px 16px; }
+  .dpad { position: fixed; left: 14px; bottom: 18px; width: 150px; height: 150px; z-index: 2; }
+  .dpad button { position: absolute; width: 50px; height: 50px; background: var(--painel); color: var(--texto); border: 2px solid var(--borda);
+    font-size: 20px; touch-action: none; }
+  .dpad button:active, .dpad button.on { border-color: var(--ouro); color: var(--ouro); }
+  .cores { position: fixed; right: 12px; bottom: 18px; z-index: 2; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .cores .linha { display: flex; gap: 5px; flex-wrap: wrap; max-width: 130px; justify-content: flex-end; }
+  .cores .c { width: 26px; height: 26px; border: 2px solid var(--borda); cursor: pointer; padding: 0; }
+  .dica { position: fixed; right: 12px; bottom: 165px; z-index: 2; color: var(--fraco); font-size: 11px; text-align: right; max-width: 46vw; }
+</style>
+</head>
+<body>
+<canvas id="tela"></canvas>
+<div class="barra">
+  <a href="./">🗺️ MAPA</a><a href="forum.html">💬 FÓRUM</a>
+  <div class="eu" id="eu">🚶 Visitante</div>
+</div>
+<div id="info"></div>
+<button class="bt" id="acao" hidden></button>
+<div class="dpad">
+  <button data-d="0,-1" style="left:50px;top:0">▲</button>
+  <button data-d="-1,0" style="left:0;top:50px">◀</button>
+  <button data-d="1,0" style="left:100px;top:50px">▶</button>
+  <button data-d="0,1" style="left:50px;top:100px">▼</button>
+</div>
+<div class="dica">Toque no mapa para andar até lá · ⛵ barquinho na praia</div>
+<div class="cores">
+  <div class="fraco" style="font-size:11px;color:var(--fraco)">roupa</div>
+  <div class="linha" id="cores"></div>
+  <button class="bt" id="visual" style="font-size:12px;padding:5px 8px">🎲 trocar visual</button>
+</div>
+<script src="js/supabase-2.119.2.js"></script>
+<script src="js/passeio.js?v=3"></script>
+</body>
+</html>
