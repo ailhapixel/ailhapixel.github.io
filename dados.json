@@ -76,7 +76,7 @@
    "nome": "Professor(a)",
    "padrao": "professor",
    "salario": 12,
-   "lugar": "Escola da Ilha",
+   "lugar": "Escola",
    "emoji": "📚",
    "acao": "dando aula"
   },
@@ -1602,6 +1602,15 @@
    "y0": 1446,
    "x1": 183,
    "y1": 1593
+  },
+  {
+   "nome": "Escola Central",
+   "desc": "A segunda escola da ilha, entre o Centro e a Lagoa",
+   "prioridade": 0,
+   "x0": 366,
+   "y0": 942,
+   "x1": 507,
+   "y1": 1089
   },
   {
    "nome": "Quartel dos Bombeiros",
