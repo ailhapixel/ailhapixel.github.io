@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://jzejikkxjgrjzijqvycg.supabase.co; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://jzejikkxjgrjzijqvycg.supabase.co wss://jzejikkxjgrjzijqvycg.supabase.co; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Ilha Pixel · Passeio pela ilha</title>
@@ -48,6 +48,9 @@
   .itens .bts { display: flex; gap: 4px; flex-shrink: 0; }
   .mini-bt { font-size: 12px !important; padding: 5px 8px !important; }
   #loja { border-color: #ffb050; color: #ffc878; } #vender { border-color: #6ec8ff; color: #9ad8ff; }
+  .emos { position: fixed; left: 14px; bottom: 206px; z-index: 2; display: flex; gap: 4px; }
+  .emos[hidden] { display: none; }
+  .emos .emo { font-size: 16px; padding: 3px 6px; border-color: var(--borda); }
 </style>
 </head>
 <body>
@@ -99,6 +102,7 @@
   <button class="bt" id="acao" hidden></button>
 </div>
 <div id="hud"></div>
+<div class="emos" id="emos" hidden></div>
 <div class="janela" id="janela2" hidden>
   <div class="caixa">
     <button class="bt fechar" id="fechar2">✕</button>
@@ -122,6 +126,6 @@
   <button class="bt" id="visual" style="font-size:12px;padding:5px 8px">🎲 trocar visual</button>
 </div>
 <script src="js/supabase-2.119.2.js"></script>
-<script src="js/passeio.js?v=18"></script>
+<script src="js/passeio.js?v=19"></script>
 </body>
 </html>

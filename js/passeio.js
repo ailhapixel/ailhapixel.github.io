@@ -143,18 +143,19 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   };
 
   // ---------- desenho do boneco (5 x 9 quadradinhos) ----------
-  function boneco(sx, sy, c) {       // sx, sy = pés na tela
+  function boneco(sx, sy, c, o) {    // sx, sy = pés na tela; o = estado de outro jogador (opcional)
+    o = o || { v: vis, ol: olhando, b: barco, ps: passo, an: !!(dir.x || dir.y) };
     const p = (a, b, cor) => { ctx.fillStyle = cor; ctx.fillRect(sx + (a - 2.5) * c, sy + (b - 9) * c, c, c); };
-    const pele = PELES[vis.pele], cab = CABELOS[vis.cabelo], roupa = ROUPAS[vis.roupa], calca = "#28325a";
+    const pele = PELES[o.v.pele], cab = CABELOS[o.v.cabelo], roupa = ROUPAS[o.v.roupa], calca = "#28325a";
     for (let a = 1; a < 4; a++) { p(a, 0, cab); p(a, 1, pele); p(a, 2, pele); }
-    p(olhando > 0 ? 1 : 3, 1, cab);
+    p(o.ol > 0 ? 1 : 3, 1, cab);
     for (let a = 0; a < 5; a++) { p(a, 3, roupa); p(a, 4, roupa); }
     p(0, 5, pele); p(4, 5, pele); for (let a = 1; a < 4; a++) p(a, 5, roupa);
-    if (barco) return;
+    if (o.b) return;
     p(1, 6, calca); p(2, 6, calca); p(3, 6, calca);
-    const perna = (passo | 0) % 2;
+    const perna = (o.ps | 0) % 2;
     p(1, 7 + (perna ? 0 : 0), calca); p(3, 7, calca);
-    p(perna ? 1 : 3, 8, "#1e1414"); p(perna ? 3 : 1, 8, (passo > 0 && dir.x | dir.y) ? calca : "#1e1414");
+    p(perna ? 1 : 3, 8, "#1e1414"); p(perna ? 3 : 1, 8, (o.ps > 0 && o.an) ? calca : "#1e1414");
   }
   function desenharBarco(sx, sy, t) {
     const b = Math.sin(t * 3) * F * 0.3;
@@ -240,7 +241,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const hud = () => { const n = (typeof itens !== "undefined" ? itens : []).reduce((a, x) => a + x.qtd, 0);
     const v = vitAgora(), alerta = x => x < 20 ? "⚠️" : "";
     $("hud").textContent = (v ? `🍗 ${alerta(v.fome)}${v.fome} 💧 ${alerta(v.sede)}${v.sede} · ` : "")
-      + (logado() || modoDemo() ? `🎒 ${n}` : `🐟 ${peixes}`) + (profissao || moedas ? ` · 🪙 ${fmt(moedas)}` : "");
+      + (logado() || modoDemo() ? `🎒 ${n}` : `🐟 ${peixes}`) + (profissao || moedas ? ` · 🪙 ${fmt(moedas)}` : "")
+      + (nOnline() ? ` · 👥 ${nOnline() + (souId() ? 1 : 0)} online` : "");
     if (v && (v.fome === 0 || v.sede === 0) && !avisouFome) { avisouFome = true;
       setTimeout(() => avisar(`${v.fome === 0 ? "🍗 Você está com fome" : "💧 Você está com sede"}! Passe na Padaria ou na Bella Pizza. Assim você trabalha pela metade do salário.`, 6000), 1500); }
     if (v && v.fome > 0 && v.sede > 0) avisouFome = false; };
@@ -465,6 +467,104 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   $("vender").onclick = () => { if (naBarraca()) abrirBarraca(); };
   $("b-mochila").onclick = abrirMochila;
   $("loja").onclick = () => { const id = lojaAqui(); if (id) abrirLoja(id); };
+
+  // ---------- outros moradores online (Supabase Realtime, canal de broadcast) ----------
+  // Para gastar poucas mensagens: cada um avisa só quando muda de direção/destino (e um "estou aqui" de vez em quando);
+  // a tela de quem assiste completa o movimento sozinha.
+  const TESTE = modoDemo();
+  const EMOS = ["👋", "😂", "❤️", "🎣", "🍕", "😎"];
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  const outros = new Map(), nomesOn = {};
+  let banidos = new Set(), canal = null, conectado = false, ultimoEnvio = 0, ultimoEstado = "", forcar = false, meuEmo = null;
+  const souId = () => (eu && apelido) ? eu.id
+    : TESTE ? (sessionStorage.getItem("ilha_teste_id") || (sessionStorage.setItem("ilha_teste_id", "teste-" + Math.random().toString(36).slice(2, 8)), sessionStorage.getItem("ilha_teste_id"))) : null;
+  async function resolverNome(id, m) {
+    if (id in nomesOn) return;
+    nomesOn[id] = null;                                          // buscando
+    if (TESTE && id.startsWith("teste-")) { nomesOn[id] = { nome: String(m.n || "Teste").slice(0, 20), cargo: String(m.c || "").slice(0, 30) }; return; }
+    const [p, v] = await Promise.all([sb.from("perfis").select("apelido").eq("id", id).maybeSingle(),
+      sb.from("vinculos").select("insta").eq("user_id", id).eq("status", "aprovado").maybeSingle()]);
+    if (!p.data) { nomesOn[id] = false; return; }                // não é do fórum: não aparece
+    const mor = v.data && porInsta[v.data.insta];
+    nomesOn[id] = mor ? { nome: mor.nome, cargo: mor.cargo || mor.profissao || "" } : { nome: p.data.apelido, cargo: "" };
+  }
+  function receber(m) {
+    if (!m || typeof m.id !== "string" || !(TESTE ? m.id.startsWith("teste-") || UUID.test(m.id) : UUID.test(m.id))) return;
+    if (m.id === souId() || banidos.has(m.id)) return;
+    const num = (v, a, b) => typeof v === "number" && isFinite(v) && v >= a && v <= b;
+    if (!num(m.x, 0, W) || !num(m.y, 0, H)) return;
+    resolverNome(m.id, m);
+    const o = outros.get(m.id) || { rx: m.x, ry: m.y, passo: 0 };
+    Object.assign(o, { id: m.id, x: m.x, y: m.y, vx: num(m.vx, -1, 1) ? m.vx : 0, vy: num(m.vy, -1, 1) ? m.vy : 0,
+      ax: num(m.ax, 0, W) ? m.ax : null, ay: num(m.ay, 0, H) ? m.ay : null, b: !!m.b, p: !!m.p,
+      t: typeof m.t === "string" ? m.t.slice(0, 4) : "", ol: m.ol === -1 ? -1 : 1,
+      v: Array.isArray(m.v) ? { pele: (m.v[0] | 0) % PELES.length, cabelo: (m.v[1] | 0) % CABELOS.length, roupa: (m.v[2] | 0) % ROUPAS.length } : { pele: 0, cabelo: 0, roupa: 1 },
+      ts: performance.now() });
+    outros.set(m.id, o);
+  }
+  if (sb) {
+    sb.rpc("ids_banidos").then(r => { if (!r.error && Array.isArray(r.data)) banidos = new Set(r.data.map(x => x.ids_banidos || x)); });
+    canal = sb.channel(TESTE ? "ilha-passeio-teste" : "ilha-passeio", { config: { broadcast: { self: false } } });
+    canal.on("broadcast", { event: "pos" }, ({ payload }) => receber(payload))
+      .on("broadcast", { event: "emo" }, ({ payload: m }) => { const o = m && outros.get(m.id);
+        if (o && EMOS.includes(m.e)) { o.emo = m.e; o.emoAte = performance.now() + 3500; } })
+      .on("broadcast", { event: "sai" }, ({ payload: m }) => { if (m && typeof m.id === "string") outros.delete(m.id); })
+      .on("broadcast", { event: "oi" }, () => { forcar = true; })      // alguém chegou: todo mundo se apresenta
+      .subscribe(st => { if (st === "SUBSCRIBED") { conectado = true; forcar = true; canal.send({ type: "broadcast", event: "oi", payload: {} }); } });
+    addEventListener("pagehide", () => { const id = souId(); if (conectado && id) canal.send({ type: "broadcast", event: "sai", payload: { id } }); });
+  }
+  function enviarPosicao(agora) {
+    const id = souId(); if (!canal || !conectado || !id) return;
+    const andando = !!(dir.x || dir.y);
+    const est = [Math.round(dir.x * 4), Math.round(dir.y * 4), alvo ? Math.round(alvo.x) + "," + Math.round(alvo.y) : "",
+      barco, !!pesca, trab ? trab.info.emoji : "", vis.pele, vis.cabelo, vis.roupa, nome, cargo].join("|");
+    if (agora - ultimoEnvio < 300) return;                                    // no máximo ~3 por segundo
+    if (!forcar && est === ultimoEstado && agora - ultimoEnvio < (andando ? 3000 : 20000)) return;
+    forcar = false; ultimoEstado = est; ultimoEnvio = agora;
+    const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
+    const m = { id, x: r1(pos.x), y: r1(pos.y), vx: r2(dir.x), vy: r2(dir.y), ax: alvo ? r1(alvo.x) : null, ay: alvo ? r1(alvo.y) : null,
+      b: barco ? 1 : 0, p: pesca ? 1 : 0, t: trab ? trab.info.emoji : "", v: [vis.pele, vis.cabelo, vis.roupa], ol: olhando };
+    if (TESTE) { m.n = nome; m.c = cargo; }
+    canal.send({ type: "broadcast", event: "pos", payload: m });
+  }
+  function moverOutros(dt, agora) {
+    for (const [id, o] of outros) {
+      if (agora - o.ts > 30000) { outros.delete(id); continue; }
+      let vx = o.vx, vy = o.vy;
+      if (o.ax !== null) { const dx = o.ax - o.x, dy = o.ay - o.y, d = Math.hypot(dx, dy); if (d < 1) { o.ax = null; vx = vy = 0; } else { vx = dx / d; vy = dy / d; } }
+      else if (agora - o.ts > 4000) vx = vy = 0;                             // sem notícia: para
+      if (o.p) vx = vy = 0;
+      const ok2 = v => o.b ? (v === 2 || v === 3) : (v === 1 || v === 3);
+      const pode = (x, y) => ok2(chao(x - 1, y)) && ok2(chao(x + 1, y)) && ok2(chao(x, y - 1));
+      if (vx || vy) { const nx = o.x + vx * VEL * dt, ny = o.y + vy * VEL * dt;
+        if (pode(nx, ny)) { o.x = nx; o.y = ny; } else if (vx && pode(nx, o.y)) o.x = nx; else if (vy && pode(o.x, ny)) o.y = ny; else o.ax = null;
+        if (vx) o.ol = vx > 0 ? 1 : -1; o.passo += dt * 7; } else o.passo = 0;
+      const k = Math.min(1, dt * 8); o.rx += (o.x - o.rx) * k; o.ry += (o.y - o.ry) * k;
+      if (Math.hypot(o.x - o.rx, o.y - o.ry) > 30) { o.rx = o.x; o.ry = o.y; }
+    }
+  }
+  function desenharOutros(agora, c, filtro) {
+    for (const o of outros.values()) {
+      const nm = nomesOn[o.id]; if (!nm || !filtro(o)) continue;
+      if (Math.abs(o.rx - pos.x) > tela.width / F || Math.abs(o.ry - pos.y) > tela.height / F) continue;
+      const sx = Math.round((o.rx - camX) * F), sy = Math.round((o.ry - camY) * F);
+      const est = { v: o.v, ol: o.ol, b: o.b, ps: o.passo, an: o.passo > 0 };
+      let topo = sy - 9 * c;
+      if (o.b) { const b = desenharBarco(sx, sy, agora / 1000 + 1.3); boneco(sx - 1.5 * F, sy - F + b, c, est); topo = sy - 9 * F + b; }
+      else { ctx.fillStyle = "#0006"; ctx.fillRect(sx - 2 * c, sy - c * 0.3, 4 * c, c * 0.6); boneco(sx, sy, c, est); }
+      const icone = o.emo && agora < o.emoAte ? o.emo : o.p ? "🎣" : o.t;
+      if (icone) { ctx.font = `${Math.max(16, F * 3.5)}px sans-serif`; ctx.textAlign = "center";
+        ctx.fillText(icone, sx, topo - 26 - (nm.cargo ? 18 : 0) - Math.abs(Math.sin(agora / 250)) * F * 1.5); }
+      etiqueta(sx, topo - 4, nm.nome);
+      if (nm.cargo) etiqueta(sx, topo - 22, nm.cargo);
+    }
+  }
+  const nOnline = () => [...outros.values()].filter(o => nomesOn[o.id]).length;
+  // emojis prontos (sem chat aberto)
+  EMOS.forEach(e => { const b = document.createElement("button"); b.className = "bt emo"; b.textContent = e;
+    b.onclick = () => { const id = souId(), agora = performance.now(); if (!id || (meuEmo && agora - meuEmo.t < 2000)) return;
+      meuEmo = { e, t: agora }; if (conectado) canal.send({ type: "broadcast", event: "emo", payload: { id, e } }); };
+    $("emos").appendChild(b); });
   lerProdutos().then(lerMochila); lerMoedas();
 
   // ---------- laço do jogo ----------
@@ -498,7 +598,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     destinoAcao = barco ? pertoDe(1, 8) : pertoDe(2, 14);
     $("acao").hidden = !destinoAcao || !!pesca;
     if (destinoAcao) $("acao").textContent = barco ? "🏝️ Descer em terra" : "⛵ Entrar no barquinho";
-    moverBichos(dt);
+    moverBichos(dt); moverOutros(dt, agora); enviarPosicao(agora);
     pertoBicho = null; let dB = Infinity;
     if (!barco) for (const b of bichos) { const d = Math.hypot(b.x - pos.x, b.y - pos.y);
       if (d < (b.agua ? 22 : 12) && d < dB) { dB = d; pertoBicho = b; } }
@@ -527,6 +627,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (alvo) { ctx.strokeStyle = "#ffcd50"; ctx.lineWidth = 2; ctx.strokeRect((alvo.x - camX) * F - 4, (alvo.y - camY) * F - 4, 8, 8); }
     const naTela = bichos.filter(b => Math.abs(b.x - pos.x) < tela.width / F && Math.abs(b.y - pos.y) < tela.height / F);
     naTela.filter(b => b.y <= pos.y).forEach(b => desenharBicho(b, agora));
+    desenharOutros(agora, c, () => true);
     let topo = sy - 9 * c;
     if (barco) { const b = desenharBarco(sx, sy, agora / 1000); boneco(sx - 1.5 * F, sy - F + b, c); topo = sy - 9 * F + b; }
     else { ctx.fillStyle = "#0006"; ctx.fillRect(sx - 2 * c, sy - c * 0.3, 4 * c, c * 0.6); boneco(sx, sy, c); }
@@ -534,8 +635,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (pesca) barco ? desenharPesca(Math.round(sx - 1.5 * F), sy - F, c, agora) : desenharPesca(sx, sy, c, agora);
     if (trab) { ctx.font = `${Math.max(16, F * 3.5)}px sans-serif`; ctx.textAlign = "center";
       ctx.fillText(trab.info.emoji, sx, topo - 26 - Math.abs(Math.sin(agora / 250)) * F * 2 - (cargo ? 18 : 0)); }
+    if (meuEmo && agora - meuEmo.t < 3500) { ctx.font = `${Math.max(16, F * 3.5)}px sans-serif`; ctx.textAlign = "center";
+      ctx.fillText(meuEmo.e, sx, topo - 26 - (cargo ? 18 : 0) - (trab ? 24 : 0) - Math.abs(Math.sin(agora / 250)) * F * 1.5); }
     etiqueta(sx, topo - 4, nome);
     if (cargo) etiqueta(sx, topo - 22, cargo);
+    $("emos").hidden = !souId();
 
     if (agora - guardado > 2000 && !barco) { localStorage.setItem("ilha_pos", JSON.stringify(pos)); guardado = agora; }
     requestAnimationFrame(quadro);
