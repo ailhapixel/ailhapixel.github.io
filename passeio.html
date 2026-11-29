@@ -15,7 +15,7 @@
   .barra { position: fixed; left: 8px; right: 8px; top: 8px; display: flex; gap: 6px; align-items: center; z-index: 2; }
   .barra a, .bt { background: var(--painel); color: var(--ouro); border: 2px solid var(--ouro); padding: 7px 10px;
     font: inherit; font-size: 13px; font-weight: bold; text-decoration: none; cursor: pointer; }
-  .barra .eu { margin-left: auto; background: var(--painel); border: 2px solid var(--borda); padding: 7px 10px; font-size: 12px; max-width: 45vw;
+  .barra .eu { color: var(--texto); font: inherit; font-size: 12px; cursor: pointer; margin-left: auto; background: var(--painel); border: 2px solid var(--borda); padding: 7px 10px; font-size: 12px; max-width: 45vw;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #info { position: fixed; left: 50%; transform: translateX(-50%); top: 52px; background: var(--painel); border: 2px solid var(--ouro);
     padding: 7px 12px; font-size: 13px; text-align: center; z-index: 2; max-width: 86vw; }
@@ -29,15 +29,58 @@
   .cores .linha { display: flex; gap: 5px; flex-wrap: wrap; max-width: 130px; justify-content: flex-end; }
   .cores .c { width: 26px; height: 26px; border: 2px solid var(--borda); cursor: pointer; padding: 0; }
   .dica { position: fixed; right: 12px; bottom: 165px; z-index: 2; color: var(--fraco); font-size: 11px; text-align: right; max-width: 46vw; }
+  .janela { position: fixed; inset: 0; background: #000a; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 12px; }
+  .janela[hidden] { display: none; }
+  .janela .caixa { position: relative; background: #14182e; border: 3px solid var(--ouro); padding: 16px; max-width: 420px; width: 100%; font-size: 14px; line-height: 1.5; max-height: 90vh; overflow: auto; }
+  .janela h2 { color: var(--ouro); font-size: 17px; margin: 0 0 8px; }
+  .janela input { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; font-size: 16px; background: #0b0d1c; color: var(--texto); border: 2px solid var(--borda); margin: 4px 0 10px; }
+  .janela .bt { display: inline-block; margin: 4px 0; }
+  .janela .sec { color: var(--fraco); border-color: var(--borda); }
+  .janela .fechar { position: absolute; right: 8px; top: 8px; padding: 4px 9px; }
+  .codigo { font-size: 30px; color: var(--ouro); font-weight: bold; letter-spacing: 2px; text-align: center; margin: 8px 0; -webkit-user-select: text; user-select: text; }
+  .erro, .aviso { color: #ff7a7a; } .mini { color: var(--fraco); font-size: 11px; margin-top: 12px; }
 </style>
 </head>
 <body>
 <canvas id="tela"></canvas>
 <div class="barra">
   <a href="./">🗺️ MAPA</a><a href="forum.html">💬 FÓRUM</a>
-  <div class="eu" id="eu">🚶 Visitante</div>
+  <button class="eu" id="meu"><span id="eu">🚶 Visitante</span> · 🔗</button>
 </div>
 <div id="info"></div>
+<div class="janela" id="janela" hidden>
+  <div class="caixa">
+    <button class="bt fechar" id="fechar">✕</button>
+    <h2>🔗 MEU BONECO</h2>
+    <div id="b-entrar">
+      <p>Para andar com o <b>seu boneco de morador</b> (com seu nome em cima), entre primeiro no fórum com sua conta Google e escolha um apelido.</p>
+      <a class="bt" href="forum.html">💬 ENTRAR NO FÓRUM</a>
+    </div>
+    <div id="b-pedir" hidden>
+      <p id="recusado" class="aviso" hidden>Seu último pedido foi recusado. Confira o @ e tente de novo.</p>
+      <p>Qual é o seu <b>@ do Instagram</b>? (o mesmo que comentou no @ilhapixel)</p>
+      <input id="insta" placeholder="@seu_instagram" autocomplete="off" autocapitalize="off">
+      <button class="bt" id="pedir">PEDIR MEU BONECO</button>
+      <p class="erro" id="erro-pedido"></p>
+    </div>
+    <div id="b-pendente" hidden>
+      <p>Pedido feito para <b id="pend-insta"></b>. Seu código é:</p>
+      <div class="codigo" id="codigo"></div>
+      <button class="bt" id="copiar">📋 copiar código</button>
+      <ol>
+        <li>Coloque esse código na <b>bio do seu Instagram</b>.</li>
+        <li>Avise no <b>grupo do WhatsApp</b> da ilha (link na bio do @ilhapixel).</li>
+        <li>A moderação confere e aprova. Aí seu boneco aparece com seu nome!</li>
+        <li>Depois de aprovado, pode tirar o código da bio.</li>
+      </ol>
+      <button class="bt sec" id="cancelar">cancelar pedido</button>
+    </div>
+    <div id="b-ok" hidden>
+      <p>✅ Boneco ligado a <b id="ok-insta"></b>. Agora você passeia com seu nome de morador!</p>
+    </div>
+    <p class="mini">Só o dono do @ consegue colocar o código na própria bio. É assim que ninguém pega o boneco dos outros.</p>
+  </div>
+</div>
 <button class="bt" id="acao" hidden></button>
 <div class="dpad">
   <button data-d="0,-1" style="left:50px;top:0">▲</button>
@@ -45,13 +88,13 @@
   <button data-d="1,0" style="left:100px;top:50px">▶</button>
   <button data-d="0,1" style="left:50px;top:100px">▼</button>
 </div>
-<div class="dica">Toque no mapa para andar até lá · ⛵ barquinho na praia</div>
+<div class="dica">Toque no mapa para andar até lá · ⛵ barquinho na praia e no canal da ponte</div>
 <div class="cores">
   <div class="fraco" style="font-size:11px;color:var(--fraco)">roupa</div>
   <div class="linha" id="cores"></div>
   <button class="bt" id="visual" style="font-size:12px;padding:5px 8px">🎲 trocar visual</button>
 </div>
 <script src="js/supabase-2.119.2.js"></script>
-<script src="js/passeio.js?v=3"></script>
+<script src="js/passeio.js?v=5"></script>
 </body>
 </html>

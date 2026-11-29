@@ -147,6 +147,19 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       const bt = el("button", "btn-sec", "desbanir"); bt.onclick = () => acao(() => sb.from("banidos").delete().eq("user_id", x.user_id), "Tirar o banimento?");
       li.append(bt); return li; }) : [el("li", "fraco", "Ninguém banido.")]));
     $("p-palavras").textContent = (p.data || []).map(x => x.palavra).join(" · ");
+    // pedidos de boneco (tabela vinculos; se ainda não foi criada, mostra aviso)
+    const v = await sb.from("vinculos").select("user_id,insta,codigo,status,criado_em").eq("status", "pendente").order("criado_em");
+    if (v.error) { $("p-bonecos").replaceChildren(el("li", "fraco", "Tabela de bonecos ainda não criada (rodar bonecos.sql).")); return; }
+    const vids = (v.data || []).map(x => x.user_id); const vn = {};
+    if (vids.length) { const r = await sb.from("perfis").select("id,apelido").in("id", vids); (r.data || []).forEach(x => vn[x.id] = x.apelido); }
+    $("p-bonecos").replaceChildren(...((v.data || []).length ? v.data.map(x => {
+      const li = el("li", null, `${vn[x.user_id] || "sem apelido"} quer ser ${x.insta} · código `);
+      li.append(el("b", null, x.codigo), " ");
+      const a = el("a", "btn-sec", "abrir Instagram"); a.href = "https://www.instagram.com/" + encodeURIComponent(x.insta.slice(1)) + "/";
+      a.target = "_blank"; a.rel = "noopener";
+      const ok = el("button", "btn-sec", "✅ aprovar"); ok.onclick = () => acao(() => sb.from("vinculos").update({ status: "aprovado" }).eq("user_id", x.user_id), `Aprovar ${x.insta}? Confira se o código ${x.codigo} está na bio.`);
+      const no = el("button", "btn-sec", "❌ recusar"); no.onclick = () => acao(() => sb.from("vinculos").update({ status: "recusado" }).eq("user_id", x.user_id), "Recusar este pedido?");
+      li.append(a, " ", ok, " ", no); return li; }) : [el("li", "fraco", "Nenhum pedido esperando.")]));
   }
   $("add-palavra").onclick = async () => {
     const w = $("nova-palavra").value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");

@@ -13,7 +13,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const cc = document.createElement("canvas"); cc.width = W; cc.height = H;
   const cx2 = cc.getContext("2d"); cx2.drawImage(col, 0, 0);
   const px = cx2.getImageData(0, 0, W, H).data;
-  const chao = (x, y) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return 0; return Math.round(px[(y * W + x) * 4] / 100); };
+  const chao = (x, y) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return 0; return Math.round(px[(y * W + x) * 4] / 80); };
 
   // ---------- visual do boneco (fica guardado no aparelho) ----------
   const PELES = ["#f0c8a0", "#d2a078", "#aa7850", "#785037"], CABELOS = ["#281e14", "#5a3c1e", "#c8aa5a", "#141414", "#8c3c1e"];
@@ -25,30 +25,65 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   $("visual").onclick = () => { vis.pele = (vis.pele + 1 + (Math.random() * 3 | 0)) % PELES.length;
     vis.cabelo = (vis.cabelo + 1 + (Math.random() * 4 | 0)) % CABELOS.length; salvarVis(); };
 
-  // ---------- nome: apelido do fórum, se a pessoa estiver logada ----------
-  let nome = "Visitante";
+  // ---------- nome: apelido do fórum ou, com boneco aprovado, o nome do morador ----------
+  let nome = "Visitante", cargo = "", sb = null, eu = null, apelido = null, vinc = null;
+  const porInsta = {}; dados.moradores.forEach(m => { if (m.insta) porInsta[m.insta.toLowerCase()] = m; });
   try {
-    const sb = window.supabase.createClient("https://jzejikkxjgrjzijqvycg.supabase.co", "sb_publishable_6tbWZtiXOW5ENWrURkn2WQ_40z2LzJ1",
+    sb = window.supabase.createClient("https://jzejikkxjgrjzijqvycg.supabase.co", "sb_publishable_6tbWZtiXOW5ENWrURkn2WQ_40z2LzJ1",
       { auth: { flowType: "pkce", detectSessionInUrl: false, persistSession: true } });
     const s = (await sb.auth.getSession()).data.session;
-    if (s) { const r = await sb.from("perfis").select("apelido").eq("id", s.user.id).maybeSingle();
-      if (r.data) { nome = r.data.apelido; $("eu").textContent = "🚶 " + nome; } }
+    if (s) eu = s.user;
   } catch (e) { /* sem login: segue como visitante */ }
-  if (nome === "Visitante") $("eu").textContent = "🚶 Visitante · entre no fórum para usar seu apelido";
+
+  const mostrar = id => ["b-entrar", "b-pedir", "b-pendente", "b-ok"].forEach(k => $(k).hidden = k !== id);
+  async function atualizarConta() {
+    nome = "Visitante"; cargo = ""; apelido = null; vinc = null;
+    if (eu) {
+      const [p, v] = await Promise.all([sb.from("perfis").select("apelido").eq("id", eu.id).maybeSingle(),
+        sb.from("vinculos").select("insta,codigo,status").eq("user_id", eu.id).maybeSingle()]);
+      apelido = p.data && p.data.apelido; vinc = v.data;
+      if (apelido) nome = apelido;
+    }
+    const mor = vinc && vinc.status === "aprovado" && porInsta[vinc.insta];
+    if (mor) { nome = mor.nome; cargo = mor.cargo || mor.profissao || ""; }
+    $("eu").textContent = mor ? "✅ " + nome : apelido ? "🚶 " + apelido : "🚶 Visitante";
+    if (!eu || !apelido) mostrar("b-entrar");
+    else if (mor) { mostrar("b-ok"); $("ok-insta").textContent = vinc.insta; }
+    else if (vinc && vinc.status === "pendente") { mostrar("b-pendente"); $("codigo").textContent = vinc.codigo; $("pend-insta").textContent = vinc.insta; }
+    else { mostrar("b-pedir"); $("recusado").hidden = !(vinc && vinc.status === "recusado"); }
+  }
+  await atualizarConta();
+  $("meu").onclick = () => { $("janela").hidden = false; atualizarConta(); };
+  $("fechar").onclick = () => $("janela").hidden = true;
+  $("pedir").onclick = async () => {
+    let i = $("insta").value.trim().toLowerCase().replace(/\s/g, "");
+    if (i && !i.startsWith("@")) i = "@" + i;
+    $("erro-pedido").textContent = "";
+    if (!porInsta[i]) return $("erro-pedido").textContent = "Não achei esse @ entre os moradores. Primeiro comente NOME + PROFISSÃO + BAIRRO num episódio e espere aparecer no mapa.";
+    if (vinc) await sb.from("vinculos").delete().eq("user_id", eu.id);
+    const { error } = await sb.from("vinculos").insert({ insta: i });
+    if (error) return $("erro-pedido").textContent = String(error.message).includes("JA_TEM_DONO")
+      ? "Esse boneco já está ligado a outra conta. Fale com a moderação." : "Não deu certo: " + error.message;
+    atualizarConta();
+  };
+  $("cancelar").onclick = async () => { if (!confirm("Cancelar o pedido do boneco?")) return;
+    await sb.from("vinculos").delete().eq("user_id", eu.id); atualizarConta(); };
+  $("copiar").onclick = () => navigator.clipboard && navigator.clipboard.writeText($("codigo").textContent).then(() => $("copiar").textContent = "✔ copiado");
 
   // ---------- estado do jogador ----------
   const inicio = { x: 123, y: 132 };                 // saída da ponte, na ilha
   let pos = JSON.parse(localStorage.getItem("ilha_pos") || "null");
   let barco = false;
   if (!pos || chao(pos.x, pos.y) !== 1) pos = { ...inicio };
-  const anda = (x, y) => { const t = barco ? 2 : 1; return chao(x - 1, y) === t && chao(x + 1, y) === t && chao(x, y - 1) === t; };
+  const ok = v => barco ? (v === 2 || v === 3) : (v === 1 || v === 3);
+  const anda = (x, y) => ok(chao(x - 1, y)) && ok(chao(x + 1, y)) && ok(chao(x, y - 1));
   let dir = { x: 0, y: 0 }, alvo = null, passo = 0, olhando = 1;
   const VEL = 26;                                     // pixels do mundo por segundo
 
   // teclado
   const teclas = {};
   const T = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
-  addEventListener("keydown", e => { if (T[e.key]) { teclas[e.key] = 1; alvo = null; e.preventDefault(); } });
+  addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; if (T[e.key]) { teclas[e.key] = 1; alvo = null; e.preventDefault(); } });
   addEventListener("keyup", e => { delete teclas[e.key]; });
   // setas na tela (segurar = continuar andando)
   const botoes = {};
@@ -156,9 +191,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     } else passo = 0;
 
     // botão do barco
-    destinoAcao = barco ? pertoDe(1, 8) : (pos.x > 205 ? pertoDe(2, 14) : null);
+    destinoAcao = barco ? pertoDe(1, 8) : pertoDe(2, 14);
     $("acao").hidden = !destinoAcao;
-    if (destinoAcao) $("acao").textContent = barco ? "🏖️ Descer na praia" : "⛵ Entrar no barquinho";
+    if (destinoAcao) $("acao").textContent = barco ? "🏝️ Descer em terra" : "⛵ Entrar no barquinho";
     const inf = infoPerto(); if (inf !== ultimaInfo) { $("info").textContent = inf; ultimaInfo = inf; }
 
     // câmera
@@ -173,6 +208,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (barco) { const b = desenharBarco(sx, sy, agora / 1000); boneco(sx - 1.5 * F, sy - F + b, c); topo = sy - 9 * F + b; }
     else { ctx.fillStyle = "#0006"; ctx.fillRect(sx - 2 * c, sy - c * 0.3, 4 * c, c * 0.6); boneco(sx, sy, c); }
     etiqueta(sx, topo - 4, nome);
+    if (cargo) etiqueta(sx, topo - 22, cargo);
 
     if (agora - guardado > 2000 && !barco) { localStorage.setItem("ilha_pos", JSON.stringify(pos)); guardado = agora; }
     requestAnimationFrame(quadro);
