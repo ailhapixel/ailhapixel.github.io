@@ -442,7 +442,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     moverBichos(dt);
     pertoBicho = null; let dB = Infinity;
     if (!barco) for (const b of bichos) { const d = Math.hypot(b.x - pos.x, b.y - pos.y);
-      if (d < (b.agua ? 22 : 7) && d < dB) { dB = d; pertoBicho = b; } }
+      if (d < (b.agua ? 22 : 12) && d < dB) { dB = d; pertoBicho = b; } }
     $("carinho").hidden = !pertoBicho || !!pesca || !!trab;
     $("pescar").hidden = !!pesca || !lugarPesca();
     const lj = lojaAqui(); $("loja").hidden = !lj;
