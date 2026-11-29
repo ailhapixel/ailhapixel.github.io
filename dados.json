@@ -1,5 +1,5 @@
 {
- "moradores_total": 79,
+ "moradores_total": 80,
  "teste": false,
  "largura": 810,
  "altura": 2880,
@@ -1517,6 +1517,17 @@
    "prof": "veterinario",
    "x": 390,
    "y": 1635
+  },
+  {
+   "nome": "Karla",
+   "profissao": "Professora",
+   "bairro": "LAGOA",
+   "insta": "@karla.a0",
+   "dia": 4,
+   "cargo": "",
+   "prof": "professor",
+   "x": 99,
+   "y": 1002
   }
  ],
  "lugares": [
