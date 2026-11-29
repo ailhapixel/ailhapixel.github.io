@@ -309,14 +309,19 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (trab) return null;
     if (barco) return { tipo: pos.y < 124 ? "mar" : "altomar", bx: pos.x + 9 * olhando, by: pos.y + 1 };
     if (chao(pos.x, pos.y) === 3) return { tipo: "mar", bx: pos.x + 8 * olhando, by: pos.y + 2 };
-    for (let r = 2; r <= 7; r++) for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r]])
-      if (chao(pos.x + dx, pos.y + dy) === 4) return { tipo: "lagoa", bx: pos.x + dx * 1.7, by: pos.y + dy * 1.7 };
+    // qualquer beira de água: lagoa (4), mar da praia e canal (2)
+    for (let r = 2; r <= 8; r++) for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r]]) {
+      const v = chao(pos.x + dx, pos.y + dy);
+      if (v === 4 || v === 2) return { tipo: v === 4 ? "lagoa" : "mar",
+        bx: pos.x + Math.sign(dx) * (r + 3), by: pos.y + Math.sign(dy) * (r + 3) + (dy ? 0 : 1) };
+    }
     return null;
   }
   $("pescar").onclick = () => {
     const l = lugarPesca(); if (!l || pesca) return;
-    olhando = l.bx < pos.x ? -1 : 1; alvo = null;
-    pesca = { ...l, t0: performance.now() }; avisar("🎣 Jogou a linha... espera o peixe morder!", 3000);
+    if (l.bx !== pos.x) olhando = l.bx < pos.x ? -1 : 1; alvo = null;
+    pesca = { ...l, t0: performance.now() };
+    avisar(l.tipo === "altomar" ? "🎣 Pescando em alto mar! Mais chance de peixe raro ✨" : "🎣 Jogou a linha... espera o peixe morder!", 3000);
   };
   async function terminarPesca() {
     const p = pesca; pesca = null;
@@ -328,10 +333,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       return avisar(lixo ? `${data.emoji} Puxou: ${data.nome}! Foi para a mochila (dá para descartar) 😅`
         : `${data.emoji} Você pescou: ${data.nome}! Está na sua mochila 🎒`, 4500);
     }
-    const r = Math.random(), lixo = r < 0.08;
-    const nomeP = lixo ? LIXO[p.tipo] : r < 0.15 ? RARO[p.tipo] : PEIXES[p.tipo][Math.random() * 5 | 0];
+    const alto = p.tipo === "altomar";            // bônus do alto mar: menos lixo e mais peixe raro
+    const r = Math.random(), lixo = r < (alto ? 0.05 : 0.08), raro = !lixo && r < (alto ? 0.20 : 0.15);
+    const nomeP = lixo ? LIXO[p.tipo] : raro ? RARO[p.tipo] : PEIXES[p.tipo][Math.random() * 5 | 0];
     const limpo = lixo ? LIXO_ITEM[p.tipo][0] : nomeP.replace(" ✨", "");
-    if (modoDemo()) { try { demoDar(limpo, lixo ? LIXO_ITEM[p.tipo][1] : r < 0.15 ? "🐠" : limpo === "Polvo" ? "🐙" : "🐟"); } catch (e) { return avisar("⚠️ " + erroLoja(e)); } await lerMochila(); }
+    if (modoDemo()) { try { demoDar(limpo, lixo ? LIXO_ITEM[p.tipo][1] : raro ? "🐠" : limpo === "Polvo" ? "🐙" : "🐟"); } catch (e) { return avisar("⚠️ " + erroLoja(e)); } await lerMochila(); }
     else if (!lixo) { peixes++; localStorage.setItem("ilha_peixes", peixes); hud(); }
     avisar(lixo ? `Puxou ${nomeP}! Não foi dessa vez 😅` : `🐟 Você pescou: ${nomeP}!` + (modoDemo() ? " Está na mochila 🎒" : " (entre no fórum para guardar na mochila)"), 4500);
   }
