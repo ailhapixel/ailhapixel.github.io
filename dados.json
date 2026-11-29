@@ -1,5 +1,5 @@
 {
- "moradores_total": 78,
+ "moradores_total": 79,
  "teste": false,
  "largura": 810,
  "altura": 2880,
@@ -1464,6 +1464,17 @@
    "prof": "empresario",
    "x": 66,
    "y": 627
+  },
+  {
+   "nome": "Soph",
+   "profissao": "Veterinária",
+   "bairro": "SUL",
+   "insta": "@sophsz13",
+   "dia": 4,
+   "cargo": "",
+   "prof": "veterinario",
+   "x": 390,
+   "y": 1635
   }
  ],
  "lugares": [
