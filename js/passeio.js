@@ -530,6 +530,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       .on("broadcast", { event: "emo" }, ({ payload: m }) => { const o = m && outros.get(m.id);
         if (o && EMOS.includes(m.e)) { o.emo = m.e; o.emoAte = performance.now() + 3500; } })
       .on("broadcast", { event: "fruta" }, ({ payload: m }) => aoReceberFruta(m))
+      .on("broadcast", { event: "pombo" }, ({ payload: m }) => aoReceberPombo(m))
       .on("broadcast", { event: "sai" }, ({ payload: m }) => { if (m && typeof m.id === "string") outros.delete(m.id); })
       .on("broadcast", { event: "oi" }, () => { forcar = true; })      // alguém chegou: todo mundo se apresenta
       .subscribe(st => { if (st === "SUBSCRIBED") { conectado = true; forcar = true; canal.send({ type: "broadcast", event: "oi", payload: {} }); } });
@@ -652,6 +653,67 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     }
   }
 
+  // ---------- pombos da Praça: capturar e entregar na Prefeitura (limpeza da cidade) ----------
+  const POMBOS = (dados.pombos || []).map((p, k) => ({ ...p, fase: k * 1.7 }));
+  let pombosLivres = {};
+  async function lerPombos() {
+    if (sb) { const r = await sb.rpc("pombos_agora");
+      if (!r.error && Array.isArray(r.data)) { const n = {}; r.data.forEach(x => n[x.id] = x.livre); pombosLivres = n; return; } }
+    if (modoDemo()) { const d = JSON.parse(localStorage.getItem("ilha_pombos_demo") || "{}"), n = {};
+      POMBOS.forEach(p => n[p.id] = !(d[p.id] && Date.now() < d[p.id])); pombosLivres = n; }
+  }
+  function aoReceberPombo(m) { if (m && typeof m.id === "string" && POMBOS.some(p => p.id === m.id)) pombosLivres[m.id] = false; }
+  lerPombos(); setInterval(lerPombos, 45000);
+  const posPombo = (p, agora) => ({ x: p.x + Math.sin(agora / 1300 + p.fase) * 2.5, y: p.y + Math.cos(agora / 1700 + p.fase) * 1.5 });
+  function pomboPerto() {
+    if (barco || pesca || trab) return null;
+    const agora = performance.now(); let m = null, dm = 7;
+    for (const p of POMBOS) { if (!pombosLivres[p.id]) continue; const q = posPombo(p, agora), d = Math.hypot(q.x - pos.x, q.y - pos.y); if (d < dm) { dm = d; m = p; } }
+    return m;
+  }
+  const qtdPombos = () => (itens.find(x => x.item === "Pombo") || { qtd: 0 }).qtd;
+  function naPrefeitura() { if (barco || pesca || trab) return false; const ls = lugares.filter(l => l.nome.includes("Prefeitura")); return ls.length && dentro(ls); }
+  $("pombo").onclick = async () => {
+    const p = pomboPerto(); if (!p || acaoEmAndamento) return; acaoEmAndamento = true;
+    try {
+      if (logado()) { const { error } = await sb.rpc("capturar_pombo", { p_id: p.id }); if (error) throw error; }
+      else if (modoDemo()) { demoDar("Pombo", "🐦"); const d = JSON.parse(localStorage.getItem("ilha_pombos_demo") || "{}");
+        d[p.id] = Date.now() + (10 + Math.random() * 5) * 60000; localStorage.setItem("ilha_pombos_demo", JSON.stringify(d)); }
+      else return avisar("Entre no fórum com o Google para ajudar na limpeza da cidade 🐦", 4000);
+      pombosLivres[p.id] = false; await lerMochila();
+      if (conectado) canal.send({ type: "broadcast", event: "pombo", payload: { id: p.id } });
+      avisar(`🐦 Pombo capturado! Leve até a Prefeitura para receber pela limpeza da cidade (${qtdPombos()} na mochila)`, 4500);
+    } catch (e) { const m = String(e.message || e);
+      if (m.includes("SEM_POMBO")) { pombosLivres[p.id] = false; avisar("🐦 Alguém capturou esse pombo antes de você!", 3500); }
+      else avisar("⚠️ " + erroLoja(e), 4000);
+    } finally { acaoEmAndamento = false; }
+  };
+  $("entregar").onclick = async () => {
+    if (!naPrefeitura() || acaoEmAndamento) return; const q = qtdPombos(); if (!q) return; acaoEmAndamento = true;
+    try {
+      let ganho;
+      if (logado()) { const { data, error } = await sb.rpc("entregar_pombos"); if (error) throw error; ganho = Number(data.ganho); moedas = Number(data.moedas); }
+      else { const pr = /pombo/i.test(profissao) ? 0.4 : 0.2; ganho = q * pr; salvarDemo(demoMochila().filter(x => x.item !== "Pombo"));
+        moedas = Math.round((moedas + ganho) * 100) / 100; localStorage.setItem("ilha_moedas_demo", moedas); }
+      await lerMochila();
+      avisar(`🏛️ A Prefeitura agradece a limpeza! ${q} pombo${q > 1 ? "s" : ""} = +${fmt(ganho)} 🪙 · Você tem ${fmt(moedas)} 🪙`, 5000);
+    } catch (e) { if (!String(e.message || e).includes("SEM_ITEM")) avisar("⚠️ " + erroLoja(e), 4000); await lerMochila(); }
+    finally { acaoEmAndamento = false; }
+  };
+  function desenharPombos(agora) {
+    const c = Math.max(2, Math.round(F * 0.45));
+    for (const p of POMBOS) {
+      if (!pombosLivres[p.id]) continue;
+      const q = posPombo(p, agora), sx = (q.x - camX) * F, sy = (q.y - camY) * F;
+      if (sx < -20 || sy < -20 || sx > tela.width + 20 || sy > tela.height + 20) continue;
+      const pulo = Math.abs(Math.sin(agora / 180 + p.fase)) * c * 0.8, lado = Math.cos(agora / 1300 + p.fase) > 0 ? 1 : -1;
+      const px = (a, b, cor) => { ctx.fillStyle = cor; ctx.fillRect(sx + (lado > 0 ? a : 3 - a) * c - 2 * c, sy - pulo + b * c - 3 * c, c, c); };
+      px(3, 0, "#8a8a98"); px(4, 0, "#e0a040");                        // cabeça e bico
+      px(0, 1, "#8a8a98"); px(1, 1, "#a0a0b0"); px(2, 1, "#a0a0b0"); px(3, 1, "#7a9a8a");
+      px(1, 2, "#8a8a98"); px(2, 2, "#8a8a98");
+    }
+  }
+
   // ---------- laço do jogo ----------
   let antes = performance.now(), guardado = 0, ultimaInfo = "";
   function quadro(agora) {
@@ -691,6 +753,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     $("pescar").hidden = !!pesca || !lugarPesca();
     const lj = lojaAqui(); $("loja").hidden = !lj;
     $("vender").hidden = !naBarraca();
+    $("pombo").hidden = !pomboPerto();
+    $("entregar").hidden = !(naPrefeitura() && qtdPombos() > 0);
+    if (!$("entregar").hidden) $("entregar").textContent = `🏛️ Entregar ${qtdPombos()} pombo${qtdPombos() > 1 ? "s" : ""} na Prefeitura`;
     const arv = arvorePerto(); $("colher").hidden = !arv;
     if (arv) $("colher").textContent = frutasN[arv.id] > 0 ? `${arv.emoji} Colher ${arv.fruta.toLowerCase()} (${frutasN[arv.id]})` : "🌱 Árvore sem frutas";
     if (Math.floor(agora / 1000) !== Math.floor((agora - 17) / 1000)) hud();
@@ -714,7 +779,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (alvo) { ctx.strokeStyle = "#ffcd50"; ctx.lineWidth = 2; ctx.strokeRect((alvo.x - camX) * F - 4, (alvo.y - camY) * F - 4, 8, 8); }
     const naTela = bichos.filter(b => Math.abs(b.x - pos.x) < tela.width / F && Math.abs(b.y - pos.y) < tela.height / F);
     naTela.filter(b => b.y <= pos.y).forEach(b => desenharBicho(b, agora));
-    desenharFrutas();
+    desenharFrutas(); desenharPombos(agora);
     desenharOutros(agora, c, () => true);
     let topo = sy - 9 * c;
     if (barco) { const b = desenharBarco(sx, sy, agora / 1000); boneco(sx - 1.5 * F, sy - F + b, c); topo = sy - 9 * F + b; }

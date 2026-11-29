@@ -310,9 +310,9 @@
    "nome": "Lutador(a) / Atleta",
    "padrao": "jiu|boxe|lutador",
    "salario": 10,
-   "lugar": "Praça da Figueira",
+   "lugar": "Academia de Jiu-Jitsu",
    "emoji": "🥋",
-   "acao": "treinando na praça"
+   "acao": "dando aula de jiu-jitsu"
   },
   {
    "chave": "jogador",
@@ -337,7 +337,7 @@
    "nome": "Bombeiro(a)",
    "padrao": "bombeir",
    "salario": 13,
-   "lugar": "Praça da Figueira",
+   "lugar": "Quartel dos Bombeiros",
    "emoji": "🚒",
    "acao": "de plantão no quartel"
   },
@@ -543,6 +543,48 @@
    "y": 465,
    "fruta": "Abacate",
    "emoji": "🥑"
+  }
+ ],
+ "pombos": [
+  {
+   "id": "pombo_0",
+   "x": 74,
+   "y": 152
+  },
+  {
+   "id": "pombo_1",
+   "x": 109,
+   "y": 152
+  },
+  {
+   "id": "pombo_2",
+   "x": 74,
+   "y": 189
+  },
+  {
+   "id": "pombo_3",
+   "x": 109,
+   "y": 189
+  },
+  {
+   "id": "pombo_4",
+   "x": 91,
+   "y": 151
+  },
+  {
+   "id": "pombo_5",
+   "x": 73,
+   "y": 170
+  },
+  {
+   "id": "pombo_6",
+   "x": 110,
+   "y": 170
+  },
+  {
+   "id": "pombo_7",
+   "x": 91,
+   "y": 190
   }
  ],
  "animais": [
@@ -1549,6 +1591,24 @@
    "y0": 1446,
    "x1": 183,
    "y1": 1593
+  },
+  {
+   "nome": "Quartel dos Bombeiros",
+   "desc": "Os bombeiros de plantão da ilha",
+   "prioridade": 0,
+   "x0": 42,
+   "y0": 1614,
+   "x1": 183,
+   "y1": 1761
+  },
+  {
+   "nome": "Academia de Jiu-Jitsu",
+   "desc": "Aulas de jiu-jitsu no tatame",
+   "prioridade": 0,
+   "x0": 204,
+   "y0": 1614,
+   "x1": 345,
+   "y1": 1761
   },
   {
    "nome": "Praia",
