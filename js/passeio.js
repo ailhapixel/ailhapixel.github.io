@@ -230,16 +230,16 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
   // ---------- moedas e peixes ----------
   let moedas = 0, online = false, peixes = +(localStorage.getItem("ilha_peixes") || 0);
-  const hud = () => { $("hud").textContent = `🐟 ${peixes}` + (profissao ? ` · 🪙 ${moedas}` : ""); };
+  const hud = () => { const n = (typeof itens !== "undefined" ? itens : []).reduce((a, x) => a + x.qtd, 0);
+    $("hud").textContent = (logado() || modoDemo() ? `🎒 ${n}` : `🐟 ${peixes}`) + (profissao || moedas ? ` · 🪙 ${moedas}` : ""); };
   async function lerMoedas() {
     online = false;
-    if (sb && eu && vinc && vinc.status === "aprovado") {
+    if (sb && eu && apelido) {
       const r = await sb.from("carteiras").select("moedas").eq("user_id", eu.id).maybeSingle();
       if (!r.error) { online = true; moedas = r.data ? r.data.moedas : 0; }
     } else moedas = +(localStorage.getItem("ilha_moedas_demo") || 0);
     hud();
   }
-  lerMoedas();
 
   // ---------- trabalho: cada profissão trabalha num lugar da ilha ----------
   const sem = t => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -308,12 +308,22 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     olhando = l.bx < pos.x ? -1 : 1; alvo = null;
     pesca = { ...l, t0: performance.now() }; avisar("🎣 Jogou a linha... espera o peixe morder!", 3000);
   };
-  function terminarPesca() {
-    const r = Math.random(); let msg;
-    if (r < 0.08) msg = `Puxou ${LIXO[pesca.tipo]}! Não foi dessa vez 😅`;
-    else { const nomeP = r < 0.15 ? RARO[pesca.tipo] : PEIXES[pesca.tipo][Math.random() * 5 | 0];
-      peixes++; localStorage.setItem("ilha_peixes", peixes); hud(); msg = `🐟 Você pescou: ${nomeP}! (já são ${peixes} peixes)`; }
-    pesca = null; avisar(msg, 4000);
+  async function terminarPesca() {
+    const p = pesca; pesca = null;
+    if (p.req) {                                   // logado: o banco sorteia e guarda na mochila
+      const { data, error } = await p.req;
+      if (error) return avisar("⚠️ " + erroLoja(error), 4000);
+      await lerMochila();
+      const lixo = /Bota|Chinelo/.test(data.nome);
+      return avisar(lixo ? `${data.emoji} Puxou: ${data.nome}! Foi para a mochila (dá para descartar) 😅`
+        : `${data.emoji} Você pescou: ${data.nome}! Está na sua mochila 🎒`, 4500);
+    }
+    const r = Math.random(), lixo = r < 0.08;
+    const nomeP = lixo ? LIXO[p.tipo] : r < 0.15 ? RARO[p.tipo] : PEIXES[p.tipo][Math.random() * 5 | 0];
+    const limpo = lixo ? (p.tipo === "lagoa" ? "Bota velha" : "Chinelo perdido") : nomeP.replace(" ✨", "");
+    if (modoDemo()) { try { demoDar(limpo, lixo ? (p.tipo === "lagoa" ? "👢" : "🩴") : r < 0.15 ? "🐠" : "🐟"); } catch (e) { return avisar("⚠️ " + erroLoja(e)); } await lerMochila(); }
+    else if (!lixo) { peixes++; localStorage.setItem("ilha_peixes", peixes); hud(); }
+    avisar(lixo ? `Puxou ${nomeP}! Não foi dessa vez 😅` : `🐟 Você pescou: ${nomeP}!` + (modoDemo() ? " Está na mochila 🎒" : " (entre no fórum para guardar na mochila)"), 4500);
   }
   function desenharPesca(sx, sy, c, agora) {
     const el = agora - pesca.t0, bx = (pesca.bx - camX) * F, by = (pesca.by - camY) * F;
@@ -329,8 +339,86 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       ctx.fillStyle = "#fff"; ctx.fillRect(boia.x - c / 2, boia.y, c, c * 0.5); }
     else { ctx.font = `${Math.max(16, F * 3.5)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText("🐟", boia.x, boia.y);
       ctx.fillStyle = "#ffcd50"; ctx.font = `bold ${Math.max(14, F * 3)}px monospace`; ctx.fillText("!", sx, sy - 14 * c); }
+    if (el > 3000 && pesca.req === undefined) pesca.req = logado() ? sb.rpc("pescar", { p_local: pesca.tipo }) : null;
     if (el > 3800) terminarPesca();
   }
+
+  // ---------- mochila e lojas (no servidor; em localhost com ?demo= guarda só no aparelho, para testes) ----------
+  const logado = () => !!(sb && eu && apelido);
+  const modoDemo = () => !!demo && ["localhost", "127.0.0.1"].includes(location.hostname);
+  let itens = [], produtos = null;
+  const demoMochila = () => JSON.parse(localStorage.getItem("ilha_mochila_demo") || "[]");
+  const salvarDemo = l => localStorage.setItem("ilha_mochila_demo", JSON.stringify(l));
+  function demoDar(item, emoji) { const l = demoMochila(), i = l.find(x => x.item === item);
+    if (l.reduce((a, x) => a + x.qtd, 0) >= 60) throw new Error("MOCHILA_CHEIA");
+    if (i) i.qtd++; else l.push({ item, emoji, qtd: 1 }); salvarDemo(l); }
+  const erroLoja = e => { const m = String(e && e.message || e);
+    return m.includes("SEM_MOEDAS") ? "Moedas insuficientes. Trabalhe mais um pouco! 💼" : m.includes("MOCHILA_CHEIA") ? "Sua mochila está cheia (60 itens). Descarte alguma coisa 🎒"
+      : m.includes("ENTRE") ? "Entre no fórum primeiro." : m.includes("CEDO") ? "Calma, o peixe ainda não mordeu." : m.includes("function") || m.includes("relation") ? "A loja ainda não está ligada no servidor." : m; };
+  async function lerMochila() {
+    if (logado()) { const r = await sb.from("inventario").select("item,emoji,qtd").order("item"); itens = r.error ? [] : r.data; }
+    else if (modoDemo()) itens = demoMochila();
+    else itens = [];
+    hud();
+  }
+  async function lerProdutos() {
+    if (produtos) return produtos;
+    const r = await sb.from("produtos").select("id,loja,nome,emoji,preco").order("ordem");
+    produtos = !r.error ? r.data : modoDemo() ? [        // só para testar no PC antes de rodar o SQL
+      { id: "pao_frances", loja: "padaria", nome: "Pão francês", emoji: "🥖", preco: 2 }, { id: "sonho", loja: "padaria", nome: "Sonho", emoji: "🍩", preco: 5 },
+      { id: "fatia_pizza", loja: "pizzaria", nome: "Fatia de pizza", emoji: "🍕", preco: 6 }, { id: "grande_calabresa", loja: "pizzaria", nome: "Pizza grande de calabresa", emoji: "🍕", preco: 40 }] : [];
+    return produtos;
+  }
+  const comidas = () => new Set((produtos || []).map(p => p.nome));
+  const LOJAS = { padaria: { lugar: "Padaria", titulo: "🥖 Padaria da Ilha" }, pizzaria: { lugar: "Bella Pizza", titulo: "🍕 Bella Pizza do Júlio" } };
+  function lojaAqui() {
+    if (barco || pesca || trab) return null;
+    for (const [id, L] of Object.entries(LOJAS)) { const ls = lugares.filter(l => l.nome === L.lugar); if (ls.length && dentro(ls)) return id; }
+    return null;
+  }
+  const j2 = (titulo, rodape) => { $("j2-titulo").textContent = titulo; $("j2-erro").textContent = ""; $("j2-rodape").textContent = rodape || "";
+    $("j2-moedas").textContent = (logado() || modoDemo()) ? `Você tem ${moedas} 🪙 · mochila ${itens.reduce((a, x) => a + x.qtd, 0)}/60` : ""; $("janela2").hidden = false; };
+  $("fechar2").onclick = () => $("janela2").hidden = true;
+  function linha(rotulo, botoes) {
+    const li = document.createElement("li"); const s = document.createElement("span"); s.textContent = rotulo; li.append(s);
+    const d = document.createElement("div"); d.className = "bts";
+    for (const [txt, fn] of botoes) { const b = document.createElement("button"); b.className = "bt mini-bt"; b.textContent = txt;
+      b.onclick = async () => { b.disabled = true; try { await fn(); } catch (e) { $("j2-erro").textContent = erroLoja(e); } b.disabled = false; }; d.append(b); }
+    li.append(d); return li;
+  }
+  async function abrirMochila() {
+    await lerProdutos(); await lerMochila();
+    j2("🎒 Minha mochila", "Cabem até 60 itens. Peixes vêm da pesca; comidas, da Padaria e da Bella Pizza.");
+    const ul = $("j2-lista"); ul.replaceChildren();
+    if (!logado() && !modoDemo()) { ul.append(linha("Entre no fórum com o Google para ter sua mochila.", [["💬 Entrar", () => location.href = "forum.html"]])); return; }
+    if (!itens.length) { ul.append(linha("Mochila vazia. Vá pescar ou passe na Padaria! 🎣🥖", [])); return; }
+    const com = comidas();
+    for (const it of itens) {
+      const bt = [];
+      if (com.has(it.item)) bt.push(["🍽️ Comer", async () => { await tirar(it.item); avisar(`${it.emoji} Que delícia! Você comeu: ${it.item}`); }]);
+      bt.push(["🗑️ Descartar", async () => { if (!confirm(`Descartar 1 ${it.item}?`)) return; await tirar(it.item); avisar(`🗑️ Você descartou: ${it.item}`); }]);
+      ul.append(linha(`${it.emoji} ${it.item} ×${it.qtd}`, bt));
+    }
+  }
+  async function tirar(item) {
+    if (logado()) { const { error } = await sb.rpc("descartar", { p_item: item, p_qtd: 1 }); if (error) throw error; }
+    else { const l = demoMochila(), i = l.find(x => x.item === item); if (i && --i.qtd <= 0) l.splice(l.indexOf(i), 1); salvarDemo(l); }
+    await abrirMochila();
+  }
+  async function abrirLoja(id) {
+    const ps = (await lerProdutos()).filter(p => p.loja === id); await lerMochila();
+    j2(LOJAS[id].titulo, "Preços da ilha: 1 minuto de trabalho = 10 🪙. O que você compra vai para a mochila 🎒");
+    const ul = $("j2-lista"); ul.replaceChildren();
+    if (!ps.length) { ul.append(linha("A loja abre em breve!", [])); return; }
+    for (const p of ps) ul.append(linha(`${p.emoji} ${p.nome} · ${p.preco} 🪙`, [["Comprar", async () => {
+      if (logado()) { const { data, error } = await sb.rpc("comprar", { p_id: p.id }); if (error) throw error; moedas = data; }
+      else if (modoDemo()) { if (moedas < p.preco) throw new Error("SEM_MOEDAS"); demoDar(p.nome, p.emoji); moedas -= p.preco; localStorage.setItem("ilha_moedas_demo", moedas); }
+      else throw new Error("ENTRE");
+      avisar(`🛍️ Você comprou: ${p.emoji} ${p.nome}! Está na sua mochila 🎒`); await abrirLoja(id); }]]));
+  }
+  $("b-mochila").onclick = abrirMochila;
+  $("loja").onclick = () => { const id = lojaAqui(); if (id) abrirLoja(id); };
+  lerProdutos().then(lerMochila); lerMoedas();
 
   // ---------- laço do jogo ----------
   let antes = performance.now(), guardado = 0, ultimaInfo = "";
@@ -369,6 +457,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (d < (b.agua ? 22 : 7) && d < dB) { dB = d; pertoBicho = b; } }
     $("carinho").hidden = !pertoBicho || !!pesca || !!trab;
     $("pescar").hidden = !!pesca || !lugarPesca();
+    const lj = lojaAqui(); $("loja").hidden = !lj;
+    if (lj) $("loja").textContent = lj === "padaria" ? "🛒 Cardápio da Padaria" : "🛒 Cardápio da Bella Pizza";
     const infoT = !barco && !pesca ? meuTrabalho() : null;
     $("trabalhar").hidden = !(trab || (infoT && dentro(infoT.onde)));
     if (trab) { const seg = Math.max(0, Math.ceil((MINUTO - (performance.now() - trab.t0)) / 1000));

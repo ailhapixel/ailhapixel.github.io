@@ -43,12 +43,17 @@
   .codigo { font-size: 30px; color: var(--ouro); font-weight: bold; letter-spacing: 2px; text-align: center; margin: 8px 0; -webkit-user-select: text; user-select: text; }
   .erro, .aviso { color: #ff7a7a; } .mini { color: var(--fraco); font-size: 11px; margin-top: 12px; }
   #carinho { border-color: #ff7aa0; color: #ff9ab8; }
+  .itens { list-style: none; padding: 0; margin: 0; }
+  .itens li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--borda); }
+  .itens .bts { display: flex; gap: 4px; flex-shrink: 0; }
+  .mini-bt { font-size: 12px !important; padding: 5px 8px !important; }
+  #loja { border-color: #ffb050; color: #ffc878; }
 </style>
 </head>
 <body>
 <canvas id="tela"></canvas>
 <div class="barra">
-  <a href="./">🗺️ MAPA</a><a href="forum.html">💬 FÓRUM</a>
+  <a href="./">🗺️ MAPA</a><a href="forum.html">💬 FÓRUM</a><button class="bt" id="b-mochila" title="Mochila">🎒</button>
   <button class="eu" id="meu"><span id="eu">🚶 Visitante</span> · 🔗</button>
 </div>
 <div id="info"></div>
@@ -88,10 +93,21 @@
 <div class="acoes">
   <button class="bt" id="trabalhar" hidden></button>
   <button class="bt" id="pescar" hidden>🎣 Pescar</button>
+  <button class="bt" id="loja" hidden></button>
   <button class="bt" id="carinho" hidden></button>
   <button class="bt" id="acao" hidden></button>
 </div>
 <div id="hud"></div>
+<div class="janela" id="janela2" hidden>
+  <div class="caixa">
+    <button class="bt fechar" id="fechar2">✕</button>
+    <h2 id="j2-titulo"></h2>
+    <div class="mini" id="j2-moedas" style="margin:0 0 8px"></div>
+    <ul class="itens" id="j2-lista"></ul>
+    <p class="erro" id="j2-erro"></p>
+    <p class="mini" id="j2-rodape"></p>
+  </div>
+</div>
 <div class="dpad">
   <button data-d="0,-1" style="left:50px;top:0">▲</button>
   <button data-d="-1,0" style="left:0;top:50px">◀</button>
@@ -105,6 +121,6 @@
   <button class="bt" id="visual" style="font-size:12px;padding:5px 8px">🎲 trocar visual</button>
 </div>
 <script src="js/supabase-2.119.2.js"></script>
-<script src="js/passeio.js?v=10"></script>
+<script src="js/passeio.js?v=11"></script>
 </body>
 </html>
