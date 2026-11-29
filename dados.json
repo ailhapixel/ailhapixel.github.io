@@ -1,5 +1,5 @@
 {
- "moradores_total": 56,
+ "moradores_total": 78,
  "teste": false,
  "largura": 810,
  "altura": 2880,
@@ -271,8 +271,8 @@
   },
   {
    "chave": "cabeleireiro",
-   "nome": "Cabeleireiro(a)",
-   "padrao": "cabelei",
+   "nome": "Cabeleireiro(a) / Barbeiro",
+   "padrao": "cabelei|barbeir",
    "salario": 9,
    "lugar": "casa",
    "emoji": "💇",
@@ -331,6 +331,96 @@
    "lugar": "Praça da Figueira",
    "emoji": "🎸",
    "acao": "tocando na praça"
+  },
+  {
+   "chave": "bombeiro",
+   "nome": "Bombeiro(a)",
+   "padrao": "bombeir",
+   "salario": 13,
+   "lugar": "Praça da Figueira",
+   "emoji": "🚒",
+   "acao": "de plantão no quartel"
+  },
+  {
+   "chave": "policial",
+   "nome": "Policial",
+   "padrao": "polici",
+   "salario": 13,
+   "lugar": "Praça da Figueira",
+   "emoji": "🚓",
+   "acao": "fazendo a patrulha"
+  },
+  {
+   "chave": "cientista",
+   "nome": "Cientista",
+   "padrao": "cientist",
+   "salario": 15,
+   "lugar": "Escola da Ilha",
+   "emoji": "🧪",
+   "acao": "fazendo experiências"
+  },
+  {
+   "chave": "padeiro",
+   "nome": "Padeiro(a) / Confeiteiro(a)",
+   "padrao": "padeir|confeit",
+   "salario": 10,
+   "lugar": "Padaria",
+   "emoji": "🥐",
+   "acao": "fazendo pães e doces"
+  },
+  {
+   "chave": "gerente_mercado",
+   "nome": "Gerente do mercado",
+   "padrao": "gerente",
+   "salario": 13,
+   "lugar": "Mercado Público",
+   "emoji": "🏪",
+   "acao": "cuidando do Mercado"
+  },
+  {
+   "chave": "agente_secreto",
+   "nome": "Agente secreto",
+   "padrao": "secret",
+   "salario": 15,
+   "lugar": "casa",
+   "emoji": "🕶️",
+   "acao": "em missão secreta"
+  },
+  {
+   "chave": "presidente_clube",
+   "nome": "Presidente de clube",
+   "padrao": "presidente d",
+   "salario": 16,
+   "lugar": "Praça da Figueira",
+   "emoji": "⚽",
+   "acao": "cuidando do time"
+  },
+  {
+   "chave": "influencer",
+   "nome": "Influencer / Blogueira",
+   "padrao": "influenc|blogueir",
+   "salario": 9,
+   "lugar": "Praia",
+   "emoji": "🤳",
+   "acao": "gravando conteúdo"
+  },
+  {
+   "chave": "idolo",
+   "nome": "Ídolo da ilha",
+   "padrao": "idolo",
+   "salario": 10,
+   "lugar": "Praça da Figueira",
+   "emoji": "🌟",
+   "acao": "dando autógrafos"
+  },
+  {
+   "chave": "vendedor",
+   "nome": "Vendedor(a)",
+   "padrao": "vendedor",
+   "salario": 8,
+   "lugar": "Mercado Público",
+   "emoji": "🛍️",
+   "acao": "vendendo no Mercado"
   },
   {
    "chave": "malandro",
@@ -904,7 +994,7 @@
   },
   {
    "nome": "Nicolas",
-   "profissao": "Jogado",
+   "profissao": "Jogador",
    "bairro": "CONTINENTE",
    "insta": "@nicolas.df78",
    "dia": 1,
@@ -1132,6 +1222,248 @@
    "prof": "gari",
    "x": 618,
    "y": 795
+  },
+  {
+   "nome": "Eddie",
+   "profissao": "Bombeiro",
+   "bairro": "LAGOA",
+   "insta": "@eddienw_",
+   "dia": 3,
+   "cargo": "",
+   "prof": "bombeiro",
+   "x": 132,
+   "y": 963
+  },
+  {
+   "nome": "Leonardo Bryan",
+   "profissao": "Barbeiro",
+   "bairro": "PRAIA",
+   "insta": "@mnrbn51_",
+   "dia": 3,
+   "cargo": "",
+   "prof": "cabeleireiro",
+   "x": 585,
+   "y": 795
+  },
+  {
+   "nome": "Daniel",
+   "profissao": "Jogador",
+   "bairro": "CENTRO",
+   "insta": "@danielaraujoleopoldino",
+   "dia": 3,
+   "cargo": "",
+   "prof": "jogador",
+   "x": 132,
+   "y": 705
+  },
+  {
+   "nome": "Lucas",
+   "profissao": "Policial",
+   "bairro": "PRAIA",
+   "insta": "@bocaaberta19",
+   "dia": 3,
+   "cargo": "",
+   "prof": "policial",
+   "x": 552,
+   "y": 795
+  },
+  {
+   "nome": "Allan",
+   "profissao": "Malandro do Centro",
+   "bairro": "CENTRO",
+   "insta": "@alds.xit2.0",
+   "dia": 3,
+   "cargo": "",
+   "prof": "malandro",
+   "x": 456,
+   "y": 627
+  },
+  {
+   "nome": "Camilly",
+   "profissao": "Blogueira",
+   "bairro": "CENTRO",
+   "insta": "@camilly_victoria1311",
+   "dia": 3,
+   "cargo": "",
+   "prof": "influencer",
+   "x": 132,
+   "y": 666
+  },
+  {
+   "nome": "Ninha",
+   "profissao": "Enfermeira",
+   "bairro": "CENTRO",
+   "insta": "@dixxninha._",
+   "dia": 3,
+   "cargo": "",
+   "prof": "enfermagem",
+   "x": 99,
+   "y": 705
+  },
+  {
+   "nome": "Ana Luiza",
+   "profissao": "Nova moradora",
+   "bairro": "PRAIA",
+   "insta": "@_ana_luiza125__18",
+   "dia": 3,
+   "cargo": "",
+   "prof": "novo",
+   "x": 618,
+   "y": 834
+  },
+  {
+   "nome": "José Carlos",
+   "profissao": "Lutador de jiu-jitsu",
+   "bairro": "PRAIA",
+   "insta": "@j.carlos7536",
+   "dia": 3,
+   "cargo": "",
+   "prof": "atleta",
+   "x": 585,
+   "y": 834
+  },
+  {
+   "nome": "Klebe",
+   "profissao": "Entregador",
+   "bairro": "SUL",
+   "insta": "@vargas_fleitas",
+   "dia": 3,
+   "cargo": "",
+   "prof": "entregador",
+   "x": 390,
+   "y": 1545
+  },
+  {
+   "nome": "Carlos",
+   "profissao": "Agente do serviço secreto",
+   "bairro": "SUL",
+   "insta": "@vo1d_hunt3r",
+   "dia": 3,
+   "cargo": "",
+   "prof": "agente_secreto",
+   "x": 423,
+   "y": 1545
+  },
+  {
+   "nome": "Lorenzo",
+   "profissao": "Cientista",
+   "bairro": "PRAIA",
+   "insta": "@loromessias",
+   "dia": 3,
+   "cargo": "",
+   "prof": "cientista",
+   "x": 552,
+   "y": 834
+  },
+  {
+   "nome": "Thaylla",
+   "profissao": "Padeira",
+   "bairro": "CENTRO",
+   "insta": "@ceefi.da.thayllaoo",
+   "dia": 3,
+   "cargo": "",
+   "prof": "padeiro",
+   "x": 132,
+   "y": 627
+  },
+  {
+   "nome": "Ricardo",
+   "profissao": "Vendedor",
+   "bairro": "PRAIA",
+   "insta": "@ricardopompeu59",
+   "dia": 3,
+   "cargo": "",
+   "prof": "vendedor",
+   "x": 618,
+   "y": 873
+  },
+  {
+   "nome": "Daniel",
+   "profissao": "Gerente do mercado",
+   "bairro": "CENTRO",
+   "insta": "@um_estranhu",
+   "dia": 3,
+   "cargo": "",
+   "prof": "gerente_mercado",
+   "x": 99,
+   "y": 666
+  },
+  {
+   "nome": "Mariana",
+   "profissao": "Influencer",
+   "bairro": "CENTRO",
+   "insta": "@marianacalixtoe",
+   "dia": 3,
+   "cargo": "",
+   "prof": "influencer",
+   "x": 66,
+   "y": 705
+  },
+  {
+   "nome": "Caroline",
+   "profissao": "Confeiteira",
+   "bairro": "CENTRO",
+   "insta": "@linemartins_souza",
+   "dia": 3,
+   "cargo": "",
+   "prof": "padeiro",
+   "x": 99,
+   "y": 627
+  },
+  {
+   "nome": "Nicolas",
+   "profissao": "Ídolo da ilha",
+   "bairro": "LAGOA",
+   "insta": "@dailydenick",
+   "dia": 3,
+   "cargo": "",
+   "prof": "idolo",
+   "x": 99,
+   "y": 1041
+  },
+  {
+   "nome": "Vinícius",
+   "profissao": "Psicólogo",
+   "bairro": "LAGOA",
+   "insta": "@viniciusscandelai",
+   "dia": 3,
+   "cargo": "",
+   "prof": "psicologo",
+   "x": 261,
+   "y": 963
+  },
+  {
+   "nome": "João",
+   "profissao": "Professor",
+   "bairro": "CENTRO",
+   "insta": "@joao_hrq123",
+   "dia": 3,
+   "cargo": "",
+   "prof": "professor",
+   "x": 66,
+   "y": 666
+  },
+  {
+   "nome": "Caio",
+   "profissao": "Presidente do Avaí",
+   "bairro": "SUL",
+   "insta": "@caioandradesilva",
+   "dia": 3,
+   "cargo": "",
+   "prof": "presidente_clube",
+   "x": 390,
+   "y": 1506
+  },
+  {
+   "nome": "Victor",
+   "profissao": "Investidor milionário",
+   "bairro": "CENTRO",
+   "insta": "@victor_dzzt7",
+   "dia": 3,
+   "cargo": "",
+   "prof": "empresario",
+   "x": 66,
+   "y": 627
   }
  ],
  "lugares": [
