@@ -157,7 +157,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       li.append(el("b", null, x.codigo), " ");
       const a = el("a", "btn-sec", "abrir Instagram"); a.href = "https://www.instagram.com/" + encodeURIComponent(x.insta.slice(1)) + "/";
       a.target = "_blank"; a.rel = "noopener";
-      const ok = el("button", "btn-sec", "✅ aprovar"); ok.onclick = () => acao(() => sb.from("vinculos").update({ status: "aprovado" }).eq("user_id", x.user_id), `Aprovar ${x.insta}? Confira se o código ${x.codigo} está na bio.`);
+      const ok = el("button", "btn-sec", "✅ aprovar"); ok.onclick = () => acao(() => sb.from("vinculos").update({ status: "aprovado" }).eq("user_id", x.user_id), `Aprovar ${x.insta}? Confira se o código ${x.codigo} está na bio ou foi mandado no grupo.`);
       const no = el("button", "btn-sec", "❌ recusar"); no.onclick = () => acao(() => sb.from("vinculos").update({ status: "recusado" }).eq("user_id", x.user_id), "Recusar este pedido?");
       li.append(a, " ", ok, " ", no); return li; }) : [el("li", "fraco", "Nenhum pedido esperando.")]));
   }
