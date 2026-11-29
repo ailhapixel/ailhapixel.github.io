@@ -230,14 +230,27 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
   // ---------- moedas e peixes ----------
   let moedas = 0, online = false, peixes = +(localStorage.getItem("ilha_peixes") || 0);
+  const fmt = v => Number(v).toLocaleString("pt-BR", { minimumFractionDigits: Number(v) % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  // fome e sede: caem com o tempo (fome -1 a cada 3 min, sede -1 a cada 2 min), igual ao banco
+  let vit = null;   // { fome, sede, em }
+  const vitAgora = () => { if (!vit) return null; const s = (Date.now() - vit.em) / 1000;
+    return { fome: Math.max(0, vit.fome - Math.floor(s / 180)), sede: Math.max(0, vit.sede - Math.floor(s / 120)) }; };
+  function vitDemoSalvar() { localStorage.setItem("ilha_vitais_demo", JSON.stringify(vit)); }
+  let avisouFome = false;
   const hud = () => { const n = (typeof itens !== "undefined" ? itens : []).reduce((a, x) => a + x.qtd, 0);
-    $("hud").textContent = (logado() || modoDemo() ? `🎒 ${n}` : `🐟 ${peixes}`) + (profissao || moedas ? ` · 🪙 ${moedas}` : ""); };
+    const v = vitAgora(), alerta = x => x < 20 ? "⚠️" : "";
+    $("hud").textContent = (v ? `🍗 ${alerta(v.fome)}${v.fome} 💧 ${alerta(v.sede)}${v.sede} · ` : "")
+      + (logado() || modoDemo() ? `🎒 ${n}` : `🐟 ${peixes}`) + (profissao || moedas ? ` · 🪙 ${fmt(moedas)}` : "");
+    if (v && (v.fome === 0 || v.sede === 0) && !avisouFome) { avisouFome = true;
+      setTimeout(() => avisar(`${v.fome === 0 ? "🍗 Você está com fome" : "💧 Você está com sede"}! Passe na Padaria ou na Bella Pizza. Assim você trabalha pela metade do salário.`, 6000), 1500); }
+    if (v && v.fome > 0 && v.sede > 0) avisouFome = false; };
   async function lerMoedas() {
     online = false;
     if (sb && eu && apelido) {
-      const r = await sb.from("carteiras").select("moedas").eq("user_id", eu.id).maybeSingle();
-      if (!r.error) { online = true; moedas = r.data ? r.data.moedas : 0; }
-    } else moedas = +(localStorage.getItem("ilha_moedas_demo") || 0);
+      const r = await sb.rpc("meus_vitais");
+      if (!r.error) { online = true; moedas = Number(r.data.moedas || 0); vit = { fome: r.data.fome, sede: r.data.sede, em: Date.now() }; }
+    } else if (modoDemo()) { moedas = +(localStorage.getItem("ilha_moedas_demo") || 0);
+      vit = JSON.parse(localStorage.getItem("ilha_vitais_demo") || "null") || { fome: 100, sede: 100, em: Date.now() }; }
     hud();
   }
 
@@ -273,19 +286,28 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       const antes = moedas;
       if (online) { const { data, error } = await sb.rpc("trabalhar");
         if (error) { trab = null; return avisar("⚠️ " + erroTrab(error)); }
-        moedas = data; }
-      else { moedas += trab.info.salario; localStorage.setItem("ilha_moedas_demo", moedas); }
-      if (trab) { trab.t0 = performance.now(); hud(); avisar(`${trab.info.emoji} +${moedas - antes} 🪙 por 1 minuto ${trab.info.acao}! Você tem ${moedas} 🪙`, 4000);
+        moedas = Number(data); }
+      else { const v = vitAgora(), meia = v && (v.fome === 0 || v.sede === 0);
+        moedas = Math.round((moedas + trab.info.salario / (meia ? 2 : 1)) * 100) / 100; localStorage.setItem("ilha_moedas_demo", moedas); }
+      if (trab) { trab.t0 = performance.now(); hud(); const v2 = vitAgora(), meia2 = v2 && (v2.fome === 0 || v2.sede === 0);
+        avisar(`${trab.info.emoji} +${fmt(moedas - antes)} 🪙 por 1 minuto ${trab.info.acao}!` + (meia2 ? " (metade: coma e beba algo!)" : "") + ` Você tem ${fmt(moedas)} 🪙`, 4500);
         if (/bichinhos/.test(trab.info.acao)) bichos.forEach(b => { if (Math.hypot(b.x - pos.x, b.y - pos.y) < 25) b.carinho = 1.6; }); }
     } finally { pagando = false; }
   }
 
   // ---------- pesca: na lagoa e na ponte ----------
-  const PEIXES = { lagoa: ["Tilápia", "Traíra", "Carpa", "Lambari", "Bagre"], mar: ["Tainha", "Robalo", "Anchova", "Corvina", "Sardinha"] };
-  const RARO = { lagoa: "Tucunaré dourado ✨", mar: "Garoupa gigante ✨" }, LIXO = { lagoa: "uma bota velha 👢", mar: "um chinelo perdido 🩴" };
+  const PEIXES = { lagoa: ["Tilápia", "Traíra", "Carpa", "Lambari", "Bagre"], mar: ["Tainha", "Robalo", "Anchova", "Corvina", "Sardinha"],
+    altomar: ["Atum", "Cavala", "Badejo", "Dourado", "Polvo"] };
+  const RARO = { lagoa: "Tucunaré dourado ✨", mar: "Garoupa gigante ✨", altomar: "Marlim azul ✨" };
+  const LIXO = { lagoa: "uma bota velha 👢", mar: "um chinelo perdido 🩴", altomar: "uma garrafa com bilhete 🍾" };
+  const LIXO_ITEM = { lagoa: ["Bota velha", "👢"], mar: ["Chinelo perdido", "🩴"], altomar: ["Garrafa com bilhete", "🍾"] };
+  // preço na Barraca do Peixe (igual ao banco): bem baixinho para não virar fábrica de moedas
+  const precoPeixe = nome => /^(Tucunaré dourado|Garoupa gigante|Marlim azul)$/.test(nome) ? 0.5
+    : [...PEIXES.lagoa, ...PEIXES.mar, ...PEIXES.altomar].includes(nome) ? 0.15 : 0;
   let pesca = null;
   function lugarPesca() {
-    if (barco || trab) return null;
+    if (trab) return null;
+    if (barco) return { tipo: pos.y < 124 ? "mar" : "altomar", bx: pos.x + 9 * olhando, by: pos.y + 1 };
     if (chao(pos.x, pos.y) === 3) return { tipo: "mar", bx: pos.x + 8 * olhando, by: pos.y + 2 };
     for (let r = 2; r <= 7; r++) for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r]])
       if (chao(pos.x + dx, pos.y + dy) === 4) return { tipo: "lagoa", bx: pos.x + dx * 1.7, by: pos.y + dy * 1.7 };
@@ -302,14 +324,14 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       const { data, error } = await p.req;
       if (error) return avisar("⚠️ " + erroLoja(error), 4000);
       await lerMochila();
-      const lixo = /Bota|Chinelo/.test(data.nome);
+      const lixo = /Bota|Chinelo|Garrafa/.test(data.nome);
       return avisar(lixo ? `${data.emoji} Puxou: ${data.nome}! Foi para a mochila (dá para descartar) 😅`
         : `${data.emoji} Você pescou: ${data.nome}! Está na sua mochila 🎒`, 4500);
     }
     const r = Math.random(), lixo = r < 0.08;
     const nomeP = lixo ? LIXO[p.tipo] : r < 0.15 ? RARO[p.tipo] : PEIXES[p.tipo][Math.random() * 5 | 0];
-    const limpo = lixo ? (p.tipo === "lagoa" ? "Bota velha" : "Chinelo perdido") : nomeP.replace(" ✨", "");
-    if (modoDemo()) { try { demoDar(limpo, lixo ? (p.tipo === "lagoa" ? "👢" : "🩴") : r < 0.15 ? "🐠" : "🐟"); } catch (e) { return avisar("⚠️ " + erroLoja(e)); } await lerMochila(); }
+    const limpo = lixo ? LIXO_ITEM[p.tipo][0] : nomeP.replace(" ✨", "");
+    if (modoDemo()) { try { demoDar(limpo, lixo ? LIXO_ITEM[p.tipo][1] : r < 0.15 ? "🐠" : limpo === "Polvo" ? "🐙" : "🐟"); } catch (e) { return avisar("⚠️ " + erroLoja(e)); } await lerMochila(); }
     else if (!lixo) { peixes++; localStorage.setItem("ilha_peixes", peixes); hud(); }
     avisar(lixo ? `Puxou ${nomeP}! Não foi dessa vez 😅` : `🐟 Você pescou: ${nomeP}!` + (modoDemo() ? " Está na mochila 🎒" : " (entre no fórum para guardar na mochila)"), 4500);
   }
@@ -351,10 +373,15 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
   async function lerProdutos() {
     if (produtos) return produtos;
-    const r = await sb.from("produtos").select("id,loja,nome,emoji,preco").order("ordem");
+    let r = await sb.from("produtos").select("id,loja,nome,emoji,preco,fome,sede").order("ordem");
+    if (r.error) r = await sb.from("produtos").select("id,loja,nome,emoji,preco").order("ordem");   // banco ainda sem fome/sede
     produtos = !r.error ? r.data : modoDemo() ? [        // só para testar no PC antes de rodar o SQL
-      { id: "pao_frances", loja: "padaria", nome: "Pão francês", emoji: "🥖", preco: 2 }, { id: "sonho", loja: "padaria", nome: "Sonho", emoji: "🍩", preco: 5 },
-      { id: "fatia_pizza", loja: "pizzaria", nome: "Fatia de pizza", emoji: "🍕", preco: 6 }, { id: "grande_calabresa", loja: "pizzaria", nome: "Pizza grande de calabresa", emoji: "🍕", preco: 40 }] : [];
+      { id: "pao_frances", loja: "padaria", nome: "Pão francês", emoji: "🥖", preco: 2, fome: 10, sede: 0 },
+      { id: "agua", loja: "padaria", nome: "Garrafa de água", emoji: "💧", preco: 2, fome: 0, sede: 25 },
+      { id: "sonho", loja: "padaria", nome: "Sonho", emoji: "🍩", preco: 5, fome: 15, sede: 0 },
+      { id: "fatia_pizza", loja: "pizzaria", nome: "Fatia de pizza", emoji: "🍕", preco: 6, fome: 20, sede: 0 },
+      { id: "refri", loja: "pizzaria", nome: "Refrigerante", emoji: "🥤", preco: 4, fome: 0, sede: 25 },
+      { id: "grande_calabresa", loja: "pizzaria", nome: "Pizza grande de calabresa", emoji: "🍕", preco: 40, fome: 80, sede: 0 }] : [];
     return produtos;
   }
   const comidas = () => new Set((produtos || []).map(p => p.nome));
@@ -365,7 +392,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     return null;
   }
   const j2 = (titulo, rodape) => { $("j2-titulo").textContent = titulo; $("j2-erro").textContent = ""; $("j2-rodape").textContent = rodape || "";
-    $("j2-moedas").textContent = (logado() || modoDemo()) ? `Você tem ${moedas} 🪙 · mochila ${itens.reduce((a, x) => a + x.qtd, 0)}/60` : ""; $("janela2").hidden = false; };
+    $("j2-moedas").textContent = (logado() || modoDemo()) ? `Você tem ${fmt(moedas)} 🪙 · mochila ${itens.reduce((a, x) => a + x.qtd, 0)}/60` : ""; $("janela2").hidden = false; };
   $("fechar2").onclick = () => $("janela2").hidden = true;
   function linha(rotulo, botoes) {
     const li = document.createElement("li"); const s = document.createElement("span"); s.textContent = rotulo; li.append(s);
@@ -383,10 +410,20 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const com = comidas();
     for (const it of itens) {
       const bt = [];
-      if (com.has(it.item)) bt.push(["🍽️ Comer", async () => { await tirar(it.item); avisar(`${it.emoji} Que delícia! Você comeu: ${it.item}`); }]);
+      if (com.has(it.item)) { const pr = produtos.find(x => x.nome === it.item), beber = pr && pr.sede > pr.fome;
+        bt.push([beber ? "🥤 Beber" : "🍽️ Comer", () => comer(it, pr)]); }
       bt.push(["🗑️ Descartar", async () => { if (!confirm(`Descartar 1 ${it.item}?`)) return; await tirar(it.item); avisar(`🗑️ Você descartou: ${it.item}`); }]);
       ul.append(linha(`${it.emoji} ${it.item} ×${it.qtd}`, bt));
     }
+  }
+  async function comer(it, pr) {
+    if (logado()) { const { data, error } = await sb.rpc("comer", { p_item: it.item }); if (error) throw error;
+      vit = { fome: data.fome, sede: data.sede, em: Date.now() }; }
+    else { const v = vitAgora() || { fome: 100, sede: 100 };
+      vit = { fome: Math.min(100, v.fome + (pr.fome || 0)), sede: Math.min(100, v.sede + (pr.sede || 0)), em: Date.now() }; vitDemoSalvar();
+      const l = demoMochila(), i = l.find(x => x.item === it.item); if (i && --i.qtd <= 0) l.splice(l.indexOf(i), 1); salvarDemo(l); }
+    avisar(`${it.emoji} Que delícia! ${it.item} · 🍗 ${vit.fome} 💧 ${vit.sede}`, 4000);
+    await abrirMochila();
   }
   async function tirar(item) {
     if (logado()) { const { error } = await sb.rpc("descartar", { p_item: item, p_qtd: 1 }); if (error) throw error; }
@@ -398,12 +435,28 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     j2(LOJAS[id].titulo, "Cada profissão ganha um salário por minuto de trabalho. O que você compra vai para a mochila 🎒");
     const ul = $("j2-lista"); ul.replaceChildren();
     if (!ps.length) { ul.append(linha("A loja abre em breve!", [])); return; }
-    for (const p of ps) ul.append(linha(`${p.emoji} ${p.nome} · ${p.preco} 🪙`, [["Comprar", async () => {
-      if (logado()) { const { data, error } = await sb.rpc("comprar", { p_id: p.id }); if (error) throw error; moedas = data; }
+    for (const p of ps) ul.append(linha(`${p.emoji} ${p.nome} · ${p.preco} 🪙` + (p.fome ? ` · 🍗+${p.fome}` : "") + (p.sede ? ` · 💧+${p.sede}` : ""), [["Comprar", async () => {
+      if (logado()) { const { data, error } = await sb.rpc("comprar", { p_id: p.id }); if (error) throw error; moedas = Number(data); }
       else if (modoDemo()) { if (moedas < p.preco) throw new Error("SEM_MOEDAS"); demoDar(p.nome, p.emoji); moedas -= p.preco; localStorage.setItem("ilha_moedas_demo", moedas); }
       else throw new Error("ENTRE");
       avisar(`🛍️ Você comprou: ${p.emoji} ${p.nome}! Está na sua mochila 🎒`); await abrirLoja(id); }]]));
   }
+  function naBarraca() { if (barco || pesca || trab) return false; const ls = lugares.filter(l => l.nome === "Barraca do Peixe");
+    return ls.some(l => pos.x >= l.x0 - 7 && pos.x <= l.x1 + 7 && pos.y >= l.y0 - 7 && pos.y <= l.y1 + 7); }
+  async function abrirBarraca() {
+    await lerMochila();
+    j2("🐟 Barraca do Peixe", "A barraca paga 0,15 🪙 por peixe e 0,50 🪙 pelos raros ✨. Bota, chinelo e garrafa ela não compra 😅");
+    const ul = $("j2-lista"); ul.replaceChildren();
+    if (!logado() && !modoDemo()) { ul.append(linha("Entre no fórum com o Google para vender seus peixes.", [["💬 Entrar", () => location.href = "forum.html"]])); return; }
+    const venda = itens.filter(it => precoPeixe(it.item) > 0);
+    if (!venda.length) { ul.append(linha("Você não tem peixe na mochila. Vá pescar! 🎣", [])); return; }
+    for (const it of venda) { const pr = precoPeixe(it.item);
+      ul.append(linha(`${it.emoji} ${it.item} ×${it.qtd} · ${fmt(pr)} 🪙 cada`, [[`Vender por ${fmt(pr * it.qtd)}`, async () => {
+        if (logado()) { const { data, error } = await sb.rpc("vender_peixe", { p_item: it.item }); if (error) throw error; moedas = Number(data); }
+        else { const l = demoMochila().filter(x => x.item !== it.item); salvarDemo(l); moedas = Math.round((moedas + pr * it.qtd) * 100) / 100; localStorage.setItem("ilha_moedas_demo", moedas); }
+        avisar(`🐟 Vendeu ${it.qtd} ${it.item} por ${fmt(pr * it.qtd)} 🪙! Você tem ${fmt(moedas)} 🪙`, 4000); await abrirBarraca(); }]])); }
+  }
+  $("vender").onclick = () => { if (naBarraca()) abrirBarraca(); };
   $("b-mochila").onclick = abrirMochila;
   $("loja").onclick = () => { const id = lojaAqui(); if (id) abrirLoja(id); };
   lerProdutos().then(lerMochila); lerMoedas();
@@ -437,7 +490,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
     // botão do barco
     destinoAcao = barco ? pertoDe(1, 8) : pertoDe(2, 14);
-    $("acao").hidden = !destinoAcao;
+    $("acao").hidden = !destinoAcao || !!pesca;
     if (destinoAcao) $("acao").textContent = barco ? "🏝️ Descer em terra" : "⛵ Entrar no barquinho";
     moverBichos(dt);
     pertoBicho = null; let dB = Infinity;
@@ -446,6 +499,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     $("carinho").hidden = !pertoBicho || !!pesca || !!trab;
     $("pescar").hidden = !!pesca || !lugarPesca();
     const lj = lojaAqui(); $("loja").hidden = !lj;
+    $("vender").hidden = !naBarraca();
+    if (Math.floor(agora / 1000) !== Math.floor((agora - 17) / 1000)) hud();
     if (lj) $("loja").textContent = lj === "padaria" ? "🛒 Cardápio da Padaria" : "🛒 Cardápio da Bella Pizza";
     const infoT = !barco && !pesca ? meuTrabalho() : null;
     $("trabalhar").hidden = !(trab || (infoT && dentro(infoT.onde)));
@@ -470,7 +525,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (barco) { const b = desenharBarco(sx, sy, agora / 1000); boneco(sx - 1.5 * F, sy - F + b, c); topo = sy - 9 * F + b; }
     else { ctx.fillStyle = "#0006"; ctx.fillRect(sx - 2 * c, sy - c * 0.3, 4 * c, c * 0.6); boneco(sx, sy, c); }
     naTela.filter(b => b.y > pos.y).forEach(b => desenharBicho(b, agora));
-    if (pesca && !barco) desenharPesca(sx, sy, c, agora);
+    if (pesca) barco ? desenharPesca(Math.round(sx - 1.5 * F), sy - F, c, agora) : desenharPesca(sx, sy, c, agora);
     if (trab) { ctx.font = `${Math.max(16, F * 3.5)}px sans-serif`; ctx.textAlign = "center";
       ctx.fillText(trab.info.emoji, sx, topo - 26 - Math.abs(Math.sin(agora / 250)) * F * 2 - (cargo ? 18 : 0)); }
     etiqueta(sx, topo - 4, nome);

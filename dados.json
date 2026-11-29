@@ -1131,6 +1131,15 @@
    "y1": 2880
   },
   {
+   "nome": "Barraca do Peixe",
+   "desc": "Vende seus peixes aqui",
+   "prioridade": 1,
+   "x0": 675,
+   "y0": 393,
+   "x1": 702,
+   "y1": 414
+  },
+  {
    "nome": "Padaria",
    "desc": "Inaugurada com 10 moradores",
    "prioridade": 0,

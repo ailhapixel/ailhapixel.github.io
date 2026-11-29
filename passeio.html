@@ -47,7 +47,7 @@
   .itens li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--borda); }
   .itens .bts { display: flex; gap: 4px; flex-shrink: 0; }
   .mini-bt { font-size: 12px !important; padding: 5px 8px !important; }
-  #loja { border-color: #ffb050; color: #ffc878; }
+  #loja { border-color: #ffb050; color: #ffc878; } #vender { border-color: #6ec8ff; color: #9ad8ff; }
 </style>
 </head>
 <body>
@@ -94,6 +94,7 @@
   <button class="bt" id="trabalhar" hidden></button>
   <button class="bt" id="pescar" hidden>🎣 Pescar</button>
   <button class="bt" id="loja" hidden></button>
+  <button class="bt" id="vender" hidden>🐟 Vender peixes</button>
   <button class="bt" id="carinho" hidden></button>
   <button class="bt" id="acao" hidden></button>
 </div>
@@ -114,13 +115,13 @@
   <button data-d="1,0" style="left:100px;top:50px">▶</button>
   <button data-d="0,1" style="left:50px;top:100px">▼</button>
 </div>
-<div class="dica">Toque no mapa para andar · ⛵ barco na praia · 🎣 pesca na lagoa e na ponte</div>
+<div class="dica">Toque no mapa para andar · ⛵ barco na praia · 🎣 pesca na lagoa, na ponte e de barco</div>
 <div class="cores">
   <div class="fraco" style="font-size:11px;color:var(--fraco)">roupa</div>
   <div class="linha" id="cores"></div>
   <button class="bt" id="visual" style="font-size:12px;padding:5px 8px">🎲 trocar visual</button>
 </div>
 <script src="js/supabase-2.119.2.js"></script>
-<script src="js/passeio.js?v=13"></script>
+<script src="js/passeio.js?v=17"></script>
 </body>
 </html>
