@@ -20,7 +20,10 @@
   #info { position: fixed; left: 50%; transform: translateX(-50%); top: 52px; background: var(--painel); border: 2px solid var(--ouro);
     padding: 7px 12px; font-size: 13px; text-align: center; z-index: 2; max-width: 86vw; }
   #info:empty { display: none; }
-  #acao { position: fixed; left: 50%; transform: translateX(-50%); bottom: 215px; z-index: 2; font-size: 15px; padding: 10px 16px; }
+  .acoes { position: fixed; left: 50%; transform: translateX(-50%); bottom: 200px; z-index: 2; display: flex; flex-direction: column; gap: 8px; align-items: center; width: max-content; max-width: 92vw; }
+  .acoes .bt { font-size: 15px; padding: 10px 16px; }
+  #pescar { border-color: #6ec8ff; color: #9ad8ff; } #trabalhar { border-color: #78dc78; color: #a0f0a0; }
+  #hud { position: fixed; left: 14px; bottom: 176px; z-index: 2; background: var(--painel); border: 2px solid var(--borda); padding: 4px 8px; font-size: 13px; }
   .dpad { position: fixed; left: 14px; bottom: 18px; width: 150px; height: 150px; z-index: 2; }
   .dpad button { position: absolute; width: 50px; height: 50px; background: var(--painel); color: var(--texto); border: 2px solid var(--borda);
     font-size: 20px; touch-action: none; }
@@ -39,7 +42,7 @@
   .janela .fechar { position: absolute; right: 8px; top: 8px; padding: 4px 9px; }
   .codigo { font-size: 30px; color: var(--ouro); font-weight: bold; letter-spacing: 2px; text-align: center; margin: 8px 0; -webkit-user-select: text; user-select: text; }
   .erro, .aviso { color: #ff7a7a; } .mini { color: var(--fraco); font-size: 11px; margin-top: 12px; }
-  #carinho { position: fixed; left: 50%; transform: translateX(-50%); bottom: 270px; z-index: 2; font-size: 15px; padding: 10px 16px; border-color: #ff7aa0; color: #ff9ab8; }
+  #carinho { border-color: #ff7aa0; color: #ff9ab8; }
 </style>
 </head>
 <body>
@@ -77,25 +80,31 @@
     </div>
     <div id="b-ok" hidden>
       <p>✅ Boneco ligado a <b id="ok-insta"></b>. Agora você passeia com seu nome de morador!</p>
+      <p id="ok-trab"></p>
     </div>
     <p class="mini">A moderação confere se o código veio mesmo do dono do @. É assim que ninguém pega o boneco dos outros.</p>
   </div>
 </div>
-<button class="bt" id="acao" hidden></button>
-<button class="bt" id="carinho" hidden></button>
+<div class="acoes">
+  <button class="bt" id="trabalhar" hidden></button>
+  <button class="bt" id="pescar" hidden>🎣 Pescar</button>
+  <button class="bt" id="carinho" hidden></button>
+  <button class="bt" id="acao" hidden></button>
+</div>
+<div id="hud"></div>
 <div class="dpad">
   <button data-d="0,-1" style="left:50px;top:0">▲</button>
   <button data-d="-1,0" style="left:0;top:50px">◀</button>
   <button data-d="1,0" style="left:100px;top:50px">▶</button>
   <button data-d="0,1" style="left:50px;top:100px">▼</button>
 </div>
-<div class="dica">Toque no mapa para andar até lá · ⛵ barquinho na praia e no canal da ponte</div>
+<div class="dica">Toque no mapa para andar · ⛵ barco na praia · 🎣 pesca na lagoa e na ponte</div>
 <div class="cores">
   <div class="fraco" style="font-size:11px;color:var(--fraco)">roupa</div>
   <div class="linha" id="cores"></div>
   <button class="bt" id="visual" style="font-size:12px;padding:5px 8px">🎲 trocar visual</button>
 </div>
 <script src="js/supabase-2.119.2.js"></script>
-<script src="js/passeio.js?v=8"></script>
+<script src="js/passeio.js?v=10"></script>
 </body>
 </html>

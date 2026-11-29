@@ -13,7 +13,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const cc = document.createElement("canvas"); cc.width = W; cc.height = H;
   const cx2 = cc.getContext("2d"); cx2.drawImage(col, 0, 0);
   const px = cx2.getImageData(0, 0, W, H).data;
-  const chao = (x, y) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return 0; return Math.round(px[(y * W + x) * 4] / 80); };
+  const chao = (x, y) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return 0; return Math.round(px[(y * W + x) * 4] / 60); };
 
   // ---------- visual do boneco (fica guardado no aparelho) ----------
   const PELES = ["#f0c8a0", "#d2a078", "#aa7850", "#785037"], CABELOS = ["#281e14", "#5a3c1e", "#c8aa5a", "#141414", "#8c3c1e"];
@@ -26,7 +26,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     vis.cabelo = (vis.cabelo + 1 + (Math.random() * 4 | 0)) % CABELOS.length; salvarVis(); };
 
   // ---------- nome: apelido do fórum ou, com boneco aprovado, o nome do morador ----------
-  let nome = "Visitante", cargo = "", sb = null, eu = null, apelido = null, vinc = null;
+  let nome = "Visitante", cargo = "", profissao = "", minhaCasa = null, sb = null, eu = null, apelido = null, vinc = null;
   const porInsta = {}; dados.moradores.forEach(m => { if (m.insta) porInsta[m.insta.toLowerCase()] = m; });
   try {
     sb = window.supabase.createClient("https://jzejikkxjgrjzijqvycg.supabase.co", "sb_publishable_6tbWZtiXOW5ENWrURkn2WQ_40z2LzJ1",
@@ -37,7 +37,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
   const mostrar = id => ["b-entrar", "b-pedir", "b-pendente", "b-ok"].forEach(k => $(k).hidden = k !== id);
   async function atualizarConta() {
-    nome = "Visitante"; cargo = ""; apelido = null; vinc = null;
+    nome = "Visitante"; cargo = ""; profissao = ""; minhaCasa = null; apelido = null; vinc = null;
     if (eu) {
       const [p, v] = await Promise.all([sb.from("perfis").select("apelido").eq("id", eu.id).maybeSingle(),
         sb.from("vinculos").select("insta,codigo,status").eq("user_id", eu.id).maybeSingle()]);
@@ -45,7 +45,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (apelido) nome = apelido;
     }
     const mor = vinc && vinc.status === "aprovado" && porInsta[vinc.insta];
-    if (mor) { nome = mor.nome; cargo = mor.cargo || mor.profissao || ""; }
+    if (mor) { nome = mor.nome; cargo = mor.cargo || mor.profissao || ""; profissao = mor.profissao || "";
+      if (mor.x != null) minhaCasa = { x: mor.x / ESC, y: mor.y / ESC }; }
     $("eu").textContent = mor ? "✅ " + nome : apelido ? "🚶 " + apelido : "🚶 Visitante";
     if (!eu || !apelido) mostrar("b-entrar");
     else if (mor) { mostrar("b-ok"); $("ok-insta").textContent = vinc.insta; }
@@ -56,8 +57,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // demonstração para gravar tutoriais (só funciona no PC, em localhost)
   const demo = new URLSearchParams(location.search).get("demo");
   if (demo && ["localhost", "127.0.0.1"].includes(location.hostname)) {
-    [nome, cargo = ""] = demo.split("|"); $("eu").textContent = "✅ " + nome; }
-  $("meu").onclick = () => { $("janela").hidden = false; atualizarConta(); };
+    [nome, cargo = "", profissao = ""] = demo.split("|"); $("eu").textContent = "✅ " + nome; }
+  $("meu").onclick = async () => { $("janela").hidden = false; await atualizarConta(); const t = meuTrabalho();
+    $("ok-trab").textContent = t ? `${t.emoji} Seu trabalho: ${t.acao} (${t.nome}). Vá até lá e toque em Trabalhar: 10 🪙 a cada 1 minuto.` : ""; lerMoedas(); };
   $("fechar").onclick = () => $("janela").hidden = true;
   $("pedir").onclick = async () => {
     let i = $("insta").value.trim().toLowerCase().replace(/\s/g, "");
@@ -78,7 +80,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const inicio = { x: 123, y: 132 };                 // saída da ponte, na ilha
   let pos = JSON.parse(localStorage.getItem("ilha_pos") || "null");
   let barco = false;
-  if (!pos || chao(pos.x, pos.y) !== 1) pos = { ...inicio };
+  if (!pos || ![1, 3].includes(chao(pos.x, pos.y))) pos = { ...inicio };
   const ok = v => barco ? (v === 2 || v === 3) : (v === 1 || v === 3);
   const anda = (x, y) => ok(chao(x - 1, y)) && ok(chao(x + 1, y)) && ok(chao(x, y - 1));
   let dir = { x: 0, y: 0 }, alvo = null, passo = 0, olhando = 1;
@@ -223,6 +225,113 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   };
   let infoAte = 0;
 
+  // ---------- avisos rápidos na faixa de cima ----------
+  function avisar(msg, ms = 3500) { $("info").textContent = msg; ultimaInfo = msg; infoAte = performance.now() + ms; }
+
+  // ---------- moedas e peixes ----------
+  let moedas = 0, online = false, peixes = +(localStorage.getItem("ilha_peixes") || 0);
+  const hud = () => { $("hud").textContent = `🐟 ${peixes}` + (profissao ? ` · 🪙 ${moedas}` : ""); };
+  async function lerMoedas() {
+    online = false;
+    if (sb && eu && vinc && vinc.status === "aprovado") {
+      const r = await sb.from("carteiras").select("moedas").eq("user_id", eu.id).maybeSingle();
+      if (!r.error) { online = true; moedas = r.data ? r.data.moedas : 0; }
+    } else moedas = +(localStorage.getItem("ilha_moedas_demo") || 0);
+    hud();
+  }
+  lerMoedas();
+
+  // ---------- trabalho: cada profissão trabalha num lugar da ilha ----------
+  const sem = t => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const TRAB = [
+    [/medic|enferm/, "Hospital", "🩺", "atendendo pacientes"],
+    [/professor/, "Escola da Ilha", "📚", "dando aula"],
+    [/pizza/, "Bella Pizza", "🍕", "assando pizzas"],
+    [/entregador/, "Bella Pizza", "🛵", "fazendo entregas"],
+    [/pescador|maquinista/, "Ponte da Ilha", "🎣", "trabalhando na ponte"],
+    [/peixe|roupa|corretor|empresari|investidor|rico/, "Mercado Público", "💼", "fazendo negócios no Mercado"],
+    [/coco/, "Praia", "🥥", "vendendo coco"],
+    [/gari/, "Praia", "🧹", "limpando a praia"],
+    [/malandro/, "Praia", "😎", "fazendo uns corres na praia"],
+    [/astro/, "Praia", "🔭", "observando o céu"],
+    [/veterin|biolog/, "Parque da Lagoa", "🐾", "cuidando dos bichinhos"],
+    [/jiu|boxe|educacao fisica|seguranca/, "Praça da Figueira", "🥋", "treinando na praça"],
+    [/music/, "Praça da Figueira", "🎸", "tocando na praça"],
+    [/constru|engenheir|eletric|solda|marceneir/, "Prefeitura", "🔨", "trabalhando na obra da Prefeitura"],
+  ];
+  function meuTrabalho() {
+    if (!profissao) return null;
+    const t = TRAB.find(([re]) => re.test(sem(profissao)));
+    if (t) { const ls = lugares.filter(l => l.nome.includes(t[1])); if (ls.length) return { onde: ls, nome: ls[0].nome, emoji: t[2], acao: t[3] }; }
+    if (minhaCasa) return { onde: [{ x0: minhaCasa.x - 7, y0: minhaCasa.y - 7, x1: minhaCasa.x + 7, y1: minhaCasa.y + 7 }],
+      nome: "sua casa", emoji: "💼", acao: "trabalhando em casa como " + profissao };
+    return null;
+  }
+  const dentro = ls => ls.some(l => pos.x >= l.x0 - 3 && pos.x <= l.x1 + 3 && pos.y >= l.y0 - 3 && pos.y <= l.y1 + 3);
+  let trab = null, pagando = false;
+  const MINUTO = 60000;
+  const erroTrab = e => { const m = String(e.message || e);
+    return m.includes("SEM_BONECO") ? "Só moradores com boneco aprovado trabalham." : m.includes("CEDO") ? "Ainda não deu 1 minuto."
+      : m.includes("SEM_TURNO") ? "Toque em Trabalhar de novo." : m.includes("function") ? "O trabalho ainda não está ligado no servidor." : m; };
+  $("trabalhar").onclick = async () => {
+    if (trab) { trab = null; return avisar("Você parou de trabalhar. Até a próxima! 👋"); }
+    const info = meuTrabalho(); if (!info || !dentro(info.onde)) return;
+    if (online) { const { error } = await sb.rpc("comecar_trabalho"); if (error) return avisar("⚠️ " + erroTrab(error)); }
+    trab = { t0: performance.now(), info }; alvo = null;
+    avisar(`${info.emoji} Trabalhando! A cada 1 minuto aqui você ganha 10 🪙`);
+  };
+  async function pagar() {
+    if (pagando || !trab) return; pagando = true;
+    try {
+      if (online) { const { data, error } = await sb.rpc("trabalhar");
+        if (error) { trab = null; return avisar("⚠️ " + erroTrab(error)); }
+        moedas = data; }
+      else { moedas += 10; localStorage.setItem("ilha_moedas_demo", moedas); }
+      if (trab) { trab.t0 = performance.now(); hud(); avisar(`${trab.info.emoji} +10 🪙 por 1 minuto ${trab.info.acao}! Você tem ${moedas} 🪙`, 4000);
+        if (/bichinhos/.test(trab.info.acao)) bichos.forEach(b => { if (Math.hypot(b.x - pos.x, b.y - pos.y) < 25) b.carinho = 1.6; }); }
+    } finally { pagando = false; }
+  }
+
+  // ---------- pesca: na lagoa e na ponte ----------
+  const PEIXES = { lagoa: ["Tilápia", "Traíra", "Carpa", "Lambari", "Bagre"], mar: ["Tainha", "Robalo", "Anchova", "Corvina", "Sardinha"] };
+  const RARO = { lagoa: "Tucunaré dourado ✨", mar: "Garoupa gigante ✨" }, LIXO = { lagoa: "uma bota velha 👢", mar: "um chinelo perdido 🩴" };
+  let pesca = null;
+  function lugarPesca() {
+    if (barco || trab) return null;
+    if (chao(pos.x, pos.y) === 3) return { tipo: "mar", bx: pos.x + 8 * olhando, by: pos.y + 2 };
+    for (let r = 2; r <= 7; r++) for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r]])
+      if (chao(pos.x + dx, pos.y + dy) === 4) return { tipo: "lagoa", bx: pos.x + dx * 1.7, by: pos.y + dy * 1.7 };
+    return null;
+  }
+  $("pescar").onclick = () => {
+    const l = lugarPesca(); if (!l || pesca) return;
+    olhando = l.bx < pos.x ? -1 : 1; alvo = null;
+    pesca = { ...l, t0: performance.now() }; avisar("🎣 Jogou a linha... espera o peixe morder!", 3000);
+  };
+  function terminarPesca() {
+    const r = Math.random(); let msg;
+    if (r < 0.08) msg = `Puxou ${LIXO[pesca.tipo]}! Não foi dessa vez 😅`;
+    else { const nomeP = r < 0.15 ? RARO[pesca.tipo] : PEIXES[pesca.tipo][Math.random() * 5 | 0];
+      peixes++; localStorage.setItem("ilha_peixes", peixes); hud(); msg = `🐟 Você pescou: ${nomeP}! (já são ${peixes} peixes)`; }
+    pesca = null; avisar(msg, 4000);
+  }
+  function desenharPesca(sx, sy, c, agora) {
+    const el = agora - pesca.t0, bx = (pesca.bx - camX) * F, by = (pesca.by - camY) * F;
+    const mao = { x: sx + olhando * 3 * c, y: sy - 6 * c }, ponta = { x: mao.x + olhando * 4 * c, y: mao.y - 5 * c };
+    ctx.strokeStyle = "#6e4a2a"; ctx.lineWidth = Math.max(2, c * 0.6);
+    ctx.beginPath(); ctx.moveTo(mao.x, mao.y); ctx.lineTo(ponta.x, ponta.y); ctx.stroke();
+    const fisgou = el > 3000, puxa = Math.min(1, Math.max(0, (el - 3000) / 700));
+    const boia = { x: bx + (ponta.x - bx) * puxa,
+      y: by + Math.sin(agora / (fisgou ? 60 : 300)) * c * (fisgou ? 1 : 0.4) + (ponta.y - by) * puxa };
+    ctx.strokeStyle = "#eef0ff"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(ponta.x, ponta.y); ctx.lineTo(boia.x, boia.y); ctx.stroke();
+    if (!fisgou) { ctx.fillStyle = "#e04040"; ctx.fillRect(boia.x - c / 2, boia.y - c / 2, c, c * 0.5);
+      ctx.fillStyle = "#fff"; ctx.fillRect(boia.x - c / 2, boia.y, c, c * 0.5); }
+    else { ctx.font = `${Math.max(16, F * 3.5)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText("🐟", boia.x, boia.y);
+      ctx.fillStyle = "#ffcd50"; ctx.font = `bold ${Math.max(14, F * 3)}px monospace`; ctx.fillText("!", sx, sy - 14 * c); }
+    if (el > 3800) terminarPesca();
+  }
+
   // ---------- laço do jogo ----------
   let antes = performance.now(), guardado = 0, ultimaInfo = "";
   function quadro(agora) {
@@ -234,6 +343,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       const dx = alvo.x - pos.x, dy = alvo.y - pos.y, d = Math.hypot(dx, dy);
       if (d < 1) alvo = null; else { vx = dx / d; vy = dy / d; }
     }
+    if (pesca) { vx = vy = 0; alvo = null; }
+    if (trab && (vx || vy)) { trab = null; avisar("Você saiu do trabalho. 👋"); }
+    if (trab && performance.now() - trab.t0 >= MINUTO) pagar();
     const m = Math.hypot(vx, vy); if (m > 1) { vx /= m; vy /= m; }
     dir = { x: vx, y: vy };
     if (vx || vy) {
@@ -255,7 +367,13 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     pertoBicho = null; let dB = Infinity;
     if (!barco) for (const b of bichos) { const d = Math.hypot(b.x - pos.x, b.y - pos.y);
       if (d < (b.agua ? 22 : 7) && d < dB) { dB = d; pertoBicho = b; } }
-    $("carinho").hidden = !pertoBicho;
+    $("carinho").hidden = !pertoBicho || !!pesca || !!trab;
+    $("pescar").hidden = !!pesca || !lugarPesca();
+    const infoT = !barco && !pesca ? meuTrabalho() : null;
+    $("trabalhar").hidden = !(trab || (infoT && dentro(infoT.onde)));
+    if (trab) { const seg = Math.max(0, Math.ceil((MINUTO - (performance.now() - trab.t0)) / 1000));
+      $("trabalhar").textContent = `⏹ Parar · +10 🪙 em ${seg}s`; }
+    else if (infoT) $("trabalhar").textContent = `${infoT.emoji} Trabalhar: ${infoT.acao}`;
     if (pertoBicho) $("carinho").textContent = `❤️ Fazer carinho ${pertoBicho.art || "no"} ${pertoBicho.nome}`;
     const inf = pertoBicho && agora > infoAte ? `${EMOJI[pertoBicho.tipo]} ${pertoBicho.nome} · morador do Parque da Lagoa` : infoPerto();
     if (agora > infoAte && inf !== ultimaInfo) { $("info").textContent = inf; ultimaInfo = inf; }
@@ -274,6 +392,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (barco) { const b = desenharBarco(sx, sy, agora / 1000); boneco(sx - 1.5 * F, sy - F + b, c); topo = sy - 9 * F + b; }
     else { ctx.fillStyle = "#0006"; ctx.fillRect(sx - 2 * c, sy - c * 0.3, 4 * c, c * 0.6); boneco(sx, sy, c); }
     naTela.filter(b => b.y > pos.y).forEach(b => desenharBicho(b, agora));
+    if (pesca && !barco) desenharPesca(sx, sy, c, agora);
+    if (trab) { ctx.font = `${Math.max(16, F * 3.5)}px sans-serif`; ctx.textAlign = "center";
+      ctx.fillText(trab.info.emoji, sx, topo - 26 - Math.abs(Math.sin(agora / 250)) * F * 2 - (cargo ? 18 : 0)); }
     etiqueta(sx, topo - 4, nome);
     if (cargo) etiqueta(sx, topo - 22, cargo);
 
