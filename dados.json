@@ -319,9 +319,9 @@
    "nome": "Jogador",
    "padrao": "jogad",
    "salario": 12,
-   "lugar": "Praça da Figueira",
+   "lugar": "Bar do Avaí",
    "emoji": "⚽",
-   "acao": "treinando"
+   "acao": "treinando com o time do Avaí"
   },
   {
    "chave": "musico",
@@ -391,9 +391,9 @@
    "nome": "Presidente de clube",
    "padrao": "presidente d",
    "salario": 16,
-   "lugar": "Praça da Figueira",
+   "lugar": "Bar do Avaí",
    "emoji": "⚽",
-   "acao": "cuidando do time"
+   "acao": "recrutando jogadores no Bar do Avaí"
   },
   {
    "chave": "influencer",
@@ -1628,6 +1628,15 @@
    "x0": 204,
    "y0": 1446,
    "x1": 345,
+   "y1": 1593
+  },
+  {
+   "nome": "Bar do Avaí",
+   "desc": "Do presidente Caio · time da ilha: 3/5 jogadores · faltam 2 pra começar o estádio ⚽",
+   "prioridade": 0,
+   "x0": 528,
+   "y0": 1446,
+   "x1": 639,
    "y1": 1593
   },
   {
