@@ -380,7 +380,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     return m.includes("SEM_MOEDAS") ? "Moedas insuficientes. Trabalhe mais um pouco! 💼" : m.includes("MOCHILA_CHEIA") ? "Sua mochila está cheia (60 itens). Descarte alguma coisa 🎒"
       : m.includes("ENTRE") ? "Entre no fórum primeiro." : m.includes("CEDO") ? "Calma, o peixe ainda não mordeu." : m.includes("function") || m.includes("relation") ? "A loja ainda não está ligada no servidor." : m; };
   async function lerMochila() {
-    if (logado()) { const r = await sb.from("inventario").select("item,emoji,qtd").order("item"); itens = r.error ? [] : r.data; }
+    if (logado()) { const r = await sb.from("inventario").select("item,emoji,qtd").eq("user_id", eu.id).order("item");   // só a minha (moderador enxerga todas) itens = r.error ? [] : r.data; }
     else if (modoDemo()) itens = demoMochila();
     else itens = [];
     hud();
