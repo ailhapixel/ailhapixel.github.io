@@ -47,10 +47,11 @@
   .itens li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--borda); }
   .itens .bts { display: flex; gap: 4px; flex-shrink: 0; }
   .mini-bt { font-size: 12px !important; padding: 5px 8px !important; }
-  #loja { border-color: #ffb050; color: #ffc878; } #vender { border-color: #6ec8ff; color: #9ad8ff; } #colher { border-color: #8cd860; color: #b4f08c; } #pombo, #entregar { border-color: #b0b0c8; color: #d8d8f0; }
+  #loja { border-color: #ffb050; color: #ffc878; } #vender { border-color: #6ec8ff; color: #9ad8ff; } #colher { border-color: #8cd860; color: #b4f08c; } #pombo, #entregar { border-color: #b0b0c8; color: #d8d8f0; } #reciclar { border-color: #78c878; color: #a8f0a8; } #dirigir { border-color: #ff9a50; color: #ffc090; }
   .emos { position: fixed; right: 8px; bottom: 215px; z-index: 2; display: flex; flex-direction: column; gap: 4px; }
   .emos[hidden] { display: none; }
   .emos .emo { font-size: 16px; padding: 3px 6px; border-color: var(--borda); }
+  .zap { display: block; text-align: center; margin-top: 12px; border-color: #25d366 !important; color: #5ee88e !important; }
 </style>
 </head>
 <body>
@@ -70,9 +71,9 @@
     </div>
     <div id="b-pedir" hidden>
       <p id="recusado" class="aviso" hidden>Seu último pedido foi recusado. Confira o @ e tente de novo.</p>
-      <p>Qual é o seu <b>@ do Instagram</b>? (o mesmo que comentou no @ilhapixel)</p>
+      <p>Escolha o seu morador: digite o seu <b>@ do Instagram</b> (o mesmo que comentou no @ilhapixel). O boneco já funciona na hora! 🚶</p>
       <input id="insta" placeholder="@seu_instagram" autocomplete="off" autocapitalize="off">
-      <button class="bt" id="pedir">PEDIR MEU BONECO</button>
+      <button class="bt" id="pedir">🚶 ATIVAR MEU BONECO</button>
       <p class="erro" id="erro-pedido"></p>
     </div>
     <div id="b-pendente" hidden>
@@ -87,10 +88,11 @@
       <button class="bt sec" id="cancelar">cancelar pedido</button>
     </div>
     <div id="b-ok" hidden>
-      <p>✅ Boneco ligado a <b id="ok-insta"></b>. Agora você passeia com seu nome de morador!</p>
+      <p>✅ Boneco ligado a <b id="ok-insta"></b>. Agora você passeia com seu nome de morador, trabalha e ganha moedas!</p>
       <p id="ok-trab"></p>
     </div>
-    <p class="mini">A moderação confere se o código veio mesmo do dono do @. É assim que ninguém pega o boneco dos outros.</p>
+    <a class="bt zap" href="https://chat.whatsapp.com/HRYWUnSzxkO5TVKkVlkvO3" target="_blank" rel="noopener">💬 ENTRAR NO GRUPO DO WHATSAPP</a>
+    <p class="mini">Use só o seu próprio @. Se alguém pegar o boneco de outra pessoa, a moderação desfaz e pode banir.</p>
   </div>
 </div>
 <div class="acoes">
@@ -100,6 +102,8 @@
   <button class="bt" id="vender" hidden>🐟 Vender peixes</button>
   <button class="bt" id="colher" hidden></button>
   <button class="bt" id="pombo" hidden>🐦 Capturar pombo</button>
+  <button class="bt" id="reciclar" hidden></button>
+  <button class="bt" id="dirigir" hidden></button>
   <button class="bt" id="entregar" hidden></button>
   <button class="bt" id="carinho" hidden></button>
   <button class="bt" id="acao" hidden></button>
@@ -129,6 +133,6 @@
   <button class="bt" id="visual" style="font-size:12px;padding:5px 8px">🎲 trocar visual</button>
 </div>
 <script src="js/supabase-2.119.2.js"></script>
-<script src="js/passeio.js?v=24"></script>
+<script src="js/passeio.js?v=26"></script>
 </body>
 </html>

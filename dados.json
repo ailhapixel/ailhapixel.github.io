@@ -130,25 +130,25 @@
    "nome": "Engenheiro(a)",
    "padrao": "engenheir",
    "salario": 15,
-   "lugar": "Prefeitura",
+   "lugar": "Canteiro de Obras",
    "emoji": "📐",
-   "acao": "planejando a obra da Prefeitura"
+   "acao": "comandando a obra"
   },
   {
    "chave": "construcao",
    "nome": "Construção civil",
    "padrao": "constru",
    "salario": 10,
-   "lugar": "Prefeitura",
+   "lugar": "Canteiro de Obras",
    "emoji": "🔨",
-   "acao": "trabalhando na obra da Prefeitura"
+   "acao": "trabalhando na obra"
   },
   {
    "chave": "eletricista",
    "nome": "Eletricista",
    "padrao": "eletric",
    "salario": 11,
-   "lugar": "Prefeitura",
+   "lugar": "Canteiro de Obras",
    "emoji": "💡",
    "acao": "ligando a luz da obra"
   },
@@ -157,7 +157,7 @@
    "nome": "Soldador",
    "padrao": "solda",
    "salario": 11,
-   "lugar": "Prefeitura",
+   "lugar": "Canteiro de Obras",
    "emoji": "🔥",
    "acao": "soldando na obra"
   },
@@ -292,18 +292,18 @@
    "nome": "Gari da praia",
    "padrao": "gari",
    "salario": 8,
-   "lugar": "Praia",
-   "emoji": "🧹",
-   "acao": "limpando a praia"
+   "lugar": "Lixão",
+   "emoji": "♻️",
+   "acao": "separando o lixo reciclável"
   },
   {
    "chave": "pescador",
    "nome": "Pescador",
    "padrao": "pescador",
    "salario": 9,
-   "lugar": "Ponte da Ilha",
+   "lugar": "Trapiche",
    "emoji": "🎣",
-   "acao": "pescando na ponte"
+   "acao": "pescando no trapiche"
   },
   {
    "chave": "atleta",
@@ -346,9 +346,9 @@
    "nome": "Policial",
    "padrao": "polici",
    "salario": 13,
-   "lugar": "Praça da Figueira",
+   "lugar": "Delegacia",
    "emoji": "🚓",
-   "acao": "fazendo a patrulha"
+   "acao": "de plantão na delegacia"
   },
   {
    "chave": "cientista",
@@ -418,9 +418,9 @@
    "nome": "Vendedor(a)",
    "padrao": "vendedor",
    "salario": 8,
-   "lugar": "Mercado Público",
-   "emoji": "🛍️",
-   "acao": "vendendo no Mercado"
+   "lugar": "Concessionária",
+   "emoji": "🚗",
+   "acao": "vendendo carros"
   },
   {
    "chave": "malandro",
@@ -1025,12 +1025,12 @@
   },
   {
    "nome": "Breno",
-   "profissao": "Novo morador",
+   "profissao": "Jogador de futebol",
    "bairro": "PRAIA",
    "insta": "@_breno22k",
    "dia": 1,
    "cargo": "",
-   "prof": "novo",
+   "prof": "jogador",
    "x": 618,
    "y": 498
   },
@@ -1512,7 +1512,7 @@
    "profissao": "Veterinária",
    "bairro": "SUL",
    "insta": "@sophsz13",
-   "dia": 4,
+   "dia": 3,
    "cargo": "",
    "prof": "veterinario",
    "x": 390,
@@ -1523,7 +1523,7 @@
    "profissao": "Professora",
    "bairro": "LAGOA",
    "insta": "@karla.a0",
-   "dia": 4,
+   "dia": 3,
    "cargo": "",
    "prof": "professor",
    "x": 99,
@@ -1620,6 +1620,51 @@
    "y0": 1614,
    "x1": 183,
    "y1": 1761
+  },
+  {
+   "nome": "Delegacia",
+   "desc": "Pedida pelos moradores! Malandros, se cuidem 🚔",
+   "prioridade": 0,
+   "x0": 204,
+   "y0": 1446,
+   "x1": 345,
+   "y1": 1593
+  },
+  {
+   "nome": "Canteiro de Obras",
+   "desc": "Onde engenheiros e pedreiros trabalham",
+   "prioridade": 0,
+   "x0": 204,
+   "y0": 1782,
+   "x1": 345,
+   "y1": 1929
+  },
+  {
+   "nome": "Concessionária",
+   "desc": "Bicicleta, moto e carros para andar mais rápido",
+   "prioridade": 0,
+   "x0": 366,
+   "y0": 1782,
+   "x1": 507,
+   "y1": 1929
+  },
+  {
+   "nome": "Lixão",
+   "desc": "Recicle o lixo da pesca e ganhe uns trocados",
+   "prioridade": 0,
+   "x0": 366,
+   "y0": 1950,
+   "x1": 507,
+   "y1": 2097
+  },
+  {
+   "nome": "Trapiche",
+   "desc": "O trapiche do pescador: pesca de alto mar",
+   "prioridade": 1,
+   "x0": 684,
+   "y0": 891,
+   "x1": 762,
+   "y1": 900
   },
   {
    "nome": "Academia de Jiu-Jitsu",

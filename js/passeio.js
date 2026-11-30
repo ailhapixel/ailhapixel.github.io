@@ -68,9 +68,12 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (!porInsta[i]) return $("erro-pedido").textContent = "Não achei esse @ entre os moradores. Primeiro comente NOME + PROFISSÃO + BAIRRO num episódio e espere aparecer no mapa.";
     if (vinc) await sb.from("vinculos").delete().eq("user_id", eu.id);
     const { error } = await sb.from("vinculos").insert({ insta: i });
-    if (error) return $("erro-pedido").textContent = String(error.message).includes("JA_TEM_DONO")
-      ? "Esse boneco já está ligado a outra conta. Fale com a moderação." : "Não deu certo: " + error.message;
-    atualizarConta();
+    if (error) { const m = String(error.message);
+      return $("erro-pedido").textContent = m.includes("JA_TEM_DONO") ? "Esse boneco já está ligado a outra conta. Fale com a moderação."
+        : m.includes("NAO_MORADOR") ? "Esse @ ainda não é morador. Comente NOME + PROFISSÃO + BAIRRO num episódio e espere aparecer no mapa."
+        : "Não deu certo: " + m; }
+    await atualizarConta(); if (typeof lerMoedas === "function") lerMoedas();
+    if (vinc && vinc.status === "aprovado") { $("janela").hidden = true; avisar(`✅ Boneco ativado! Agora você é ${nome}. Vá trabalhar, pescar e ganhar moedas! 🪙`, 5000); }
   };
   $("cancelar").onclick = async () => { if (!confirm("Cancelar o pedido do boneco?")) return;
     await sb.from("vinculos").delete().eq("user_id", eu.id); atualizarConta(); };
@@ -310,6 +313,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   function lugarPesca() {
     if (trab) return null;
     if (barco) return { tipo: pos.y < 124 ? "mar" : "altomar", bx: pos.x + 9 * olhando, by: pos.y + 1 };
+    const tp = lugares.find(l => l.nome === "Trapiche");
+    if (tp && pos.x >= tp.x0 - 1 && pos.x <= tp.x1 + 1 && pos.y >= tp.y0 - 3 && pos.y <= tp.y1 + 3)
+      return { tipo: "altomar", bx: Math.min(W - 10, pos.x + 9), by: pos.y + 3 };
     if (chao(pos.x, pos.y) === 3) return { tipo: "mar", bx: pos.x + 8 * olhando, by: pos.y + 2 };
     // qualquer beira de água: lagoa (4), mar da praia e canal (2)
     for (let r = 2; r <= 8; r++) for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r]]) {
@@ -390,10 +396,15 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       { id: "fatia_pizza", loja: "pizzaria", nome: "Fatia de pizza", emoji: "🍕", preco: 6, fome: 20, sede: 0 },
       { id: "refri", loja: "pizzaria", nome: "Refrigerante", emoji: "🥤", preco: 4, fome: 0, sede: 25 },
       { id: "grande_calabresa", loja: "pizzaria", nome: "Pizza grande de calabresa", emoji: "🍕", preco: 40, fome: 80, sede: 0 }] : [];
+    if (modoDemo() && !produtos.some(p => p.loja === "carros"))      // só para testar no PC
+      produtos = produtos.concat([["bicicleta", "Bicicleta", "🚲", 60], ["moto", "Moto", "🛵", 200], ["fusca", "Fusca", "🚗", 400], ["esportivo", "Carro esportivo", "🏎️", 900]]
+        .map(([id, nome, emoji, preco]) => ({ id, loja: "carros", nome, emoji, preco, fome: 0, sede: 0 })));
     return produtos;
   }
-  const comidas = () => new Set((produtos || []).map(p => p.nome));
-  const LOJAS = { padaria: { lugar: "Padaria", titulo: "🥖 Padaria da Ilha" }, pizzaria: { lugar: "Bella Pizza", titulo: "🍕 Bella Pizza do Júlio" } };
+  const comidas = () => new Set((produtos || []).filter(p => p.fome === undefined || p.fome > 0 || p.sede > 0).filter(p => p.loja !== "carros").map(p => p.nome));
+  const LOJAS = { padaria: { lugar: "Padaria", titulo: "🥖 Padaria da Ilha", botao: "🛒 Cardápio da Padaria" },
+    pizzaria: { lugar: "Bella Pizza", titulo: "🍕 Bella Pizza do Júlio", botao: "🛒 Cardápio da Bella Pizza" },
+    carros: { lugar: "Concessionária", titulo: "🚗 Concessionária da Ilha", botao: "🚗 Ver carros à venda" } };
   function lojaAqui() {
     if (barco || pesca || trab) return null;
     for (const [id, L] of Object.entries(LOJAS)) { const ls = lugares.filter(l => l.nome === L.lugar); if (ls.length && dentro(ls)) return id; }
@@ -454,7 +465,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (r.data) $("j2-rodape").textContent = `🍕 ${Math.round(r.data.pct_dono * 100)}% de cada venda vai para o dono, o Júlio (que paga ${fmt(r.data.aluguel_dia)} 🪙 de aluguel por dia), e ${Math.round(r.data.pct_moderador * 100)}% para a moderação. O que você compra vai para a mochila 🎒`; });
     const ul = $("j2-lista"); ul.replaceChildren();
     if (!ps.length) { ul.append(linha("A loja abre em breve!", [])); return; }
-    for (const p of ps) ul.append(linha(`${p.emoji} ${p.nome} · ${p.preco} 🪙` + (p.fome ? ` · 🍗+${p.fome}` : "") + (p.sede ? ` · 💧+${p.sede}` : ""), [["Comprar", async () => {
+    for (const p of ps) ul.append(linha(`${p.emoji} ${p.nome} · ${p.preco} 🪙` + (p.fome ? ` · 🍗+${p.fome}` : "") + (p.sede ? ` · 💧+${p.sede}` : "")
+        + (VEIC[p.nome] ? ` · ${VEIC[p.nome].toFixed(1).replace(".", ",")}x mais rápido` : ""), [["Comprar", async () => {
       if (logado()) { const { data, error } = await sb.rpc("comprar", { p_id: p.id }); if (error) throw error; moedas = Number(data); }
       else if (modoDemo()) { if (moedas < p.preco) throw new Error("SEM_MOEDAS"); demoDar(p.nome, p.emoji); moedas -= p.preco; localStorage.setItem("ilha_moedas_demo", moedas); }
       else throw new Error("ENTRE");
@@ -521,6 +533,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     Object.assign(o, { id: m.id, x: m.x, y: m.y, vx: num(m.vx, -1, 1) ? m.vx : 0, vy: num(m.vy, -1, 1) ? m.vy : 0,
       ax: num(m.ax, 0, W) ? m.ax : null, ay: num(m.ay, 0, H) ? m.ay : null, b: !!m.b, p: !!m.p,
       t: typeof m.t === "string" ? m.t.slice(0, 4) : "", ol: m.ol === -1 ? -1 : 1,
+      ve: typeof m.ve === "string" && ["🚲", "🛵", "🚗", "🏎️"].includes(m.ve) ? m.ve : "", vm: num(m.vm, 1, 2.5) ? m.vm : 1,
       v: Array.isArray(m.v) ? { pele: (m.v[0] | 0) % PELES.length, cabelo: (m.v[1] | 0) % CABELOS.length, roupa: (m.v[2] | 0) % ROUPAS.length } : { pele: 0, cabelo: 0, roupa: 1 },
       ts: performance.now() });
     outros.set(m.id, o);
@@ -542,7 +555,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const id = souId(); if (!canal || !conectado || !id) return;
     const andando = !!(dir.x || dir.y);
     const est = [Math.round(dir.x * 4), Math.round(dir.y * 4), alvo ? Math.round(alvo.x) + "," + Math.round(alvo.y) : "",
-      barco, !!pesca, trab ? trab.info.emoji : "", vis.pele, vis.cabelo, vis.roupa, nome, cargo].join("|");
+      barco, !!pesca, trab ? trab.info.emoji : "", vis.pele, vis.cabelo, vis.roupa, nome, cargo, dirigindo].join("|");
     if (agora - ultimoEnvio < 300) return;                                    // no máximo ~3 por segundo
     if (!forcar && est === ultimoEstado && agora - ultimoEnvio < (andando ? 3000 : 20000)) return;
     forcar = false; ultimoEstado = est; ultimoEnvio = agora;
@@ -550,6 +563,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const m = { id, x: r1(pos.x), y: r1(pos.y), vx: r2(dir.x), vy: r2(dir.y), ax: alvo ? r1(alvo.x) : null, ay: alvo ? r1(alvo.y) : null,
       b: barco ? 1 : 0, p: pesca ? 1 : 0, t: trab ? trab.info.emoji : "", v: [vis.pele, vis.cabelo, vis.roupa], ol: olhando };
     if (pesca) { m.bx = r1(pesca.bx); m.by = r1(pesca.by); }
+    const vm = dirigindo ? meuVeiculo() : null; if (vm) { m.ve = vm.emoji; m.vm = VEIC[vm.item]; }
     if (TESTE) { m.n = nome; m.c = cargo; }
     canal.send({ type: "broadcast", event: "pos", payload: m });
   }
@@ -562,7 +576,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (o.p) vx = vy = 0;
       const ok2 = v => o.b ? (v === 2 || v === 3) : (v === 1 || v === 3);
       const pode = (x, y) => ok2(chao(x - 1, y)) && ok2(chao(x + 1, y)) && ok2(chao(x, y - 1));
-      if (vx || vy) { const nx = o.x + vx * VEL * dt, ny = o.y + vy * VEL * dt;
+      if (vx || vy) { const vo = VEL * (o.ve ? o.vm || 1 : 1), nx = o.x + vx * vo * dt, ny = o.y + vy * vo * dt;
         if (pode(nx, ny)) { o.x = nx; o.y = ny; } else if (vx && pode(nx, o.y)) o.x = nx; else if (vy && pode(o.x, ny)) o.y = ny; else o.ax = null;
         if (vx) o.ol = vx > 0 ? 1 : -1; o.passo += dt * 7; } else o.passo = 0;
       const k = Math.min(1, dt * 8); o.rx += (o.x - o.rx) * k; o.ry += (o.y - o.ry) * k;
@@ -577,7 +591,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       const est = { v: o.v, ol: o.ol, b: o.b, ps: o.passo, an: o.passo > 0 };
       let topo = sy - 9 * c;
       if (o.b) { const b = desenharBarco(sx, sy, agora / 1000 + 1.3); boneco(sx - 1.5 * F, sy - F + b, c, est); topo = sy - 9 * F + b; }
-      else { ctx.fillStyle = "#0006"; ctx.fillRect(sx - 2 * c, sy - c * 0.3, 4 * c, c * 0.6); boneco(sx, sy, c, est); }
+      else { ctx.fillStyle = "#0006"; ctx.fillRect(sx - 2 * c, sy - c * 0.3, 4 * c, c * 0.6); boneco(sx, sy, c, est);
+        if (o.ve) { ctx.font = `${Math.max(18, F * 4.5)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText(o.ve, sx, sy + c * 1.5); } }
       const hx = o.b ? Math.round(sx - 1.5 * F) : sx, hy = o.b ? sy - F : sy;
       if (o.p && o.bx !== null) desenharPescaOutro(o, hx, hy, c, agora);
       if (o.pegouEm && agora - o.pegouEm < 900) { const t = (agora - o.pegouEm) / 900;
@@ -716,6 +731,28 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     }
   }
 
+  // ---------- veículos (comprados na Concessionária): andam mais rápido ----------
+  const VEIC = { "Bicicleta": 1.3, "Moto": 1.6, "Fusca": 1.8, "Carro esportivo": 2.2 };
+  let dirigindo = false;
+  const meuVeiculo = () => { let m = null; for (const it of itens) if (VEIC[it.item] && (!m || VEIC[it.item] > VEIC[m.item])) m = it; return m; };
+  $("dirigir").onclick = () => { const v = meuVeiculo(); if (!v) return; dirigindo = !dirigindo;
+    avisar(dirigindo ? `${v.emoji} Bora de ${v.item}! ${VEIC[v.item].toFixed(1).replace(".", ",")}x mais rápido` : "🚶 Andando a pé", 3000); forcar = true; };
+  const velAgora = () => { const v = dirigindo && !barco ? meuVeiculo() : null; return v ? VEL * VEIC[v.item] : VEL; };
+
+  // ---------- Lixão: reciclar o lixo da pesca ----------
+  const LIXOS = ["Bota velha", "Chinelo perdido", "Garrafa com bilhete"];
+  const qtdLixo = () => itens.filter(x => LIXOS.includes(x.item)).reduce((a, x) => a + x.qtd, 0);
+  function noLixao() { if (barco || pesca || trab) return false; const ls = lugares.filter(l => l.nome === "Lixão"); return ls.length && dentro(ls); }
+  $("reciclar").onclick = async () => {
+    if (!noLixao() || acaoEmAndamento) return; const q = qtdLixo(); if (!q) return; acaoEmAndamento = true;
+    try { let ganho;
+      if (logado()) { const { data, error } = await sb.rpc("reciclar"); if (error) throw error; ganho = Number(data.ganho); moedas = Number(data.moedas); }
+      else { ganho = q * 0.1; salvarDemo(demoMochila().filter(x => !LIXOS.includes(x.item))); moedas = Math.round((moedas + ganho) * 100) / 100; localStorage.setItem("ilha_moedas_demo", moedas); }
+      await lerMochila(); avisar(`♻️ Reciclou ${q} ${q > 1 ? "itens" : "item"} de lixo: +${fmt(ganho)} 🪙. A ilha agradece!`, 4500);
+    } catch (e) { if (!String(e.message || e).includes("SEM_ITEM")) avisar("⚠️ " + erroLoja(e), 4000); await lerMochila(); }
+    finally { acaoEmAndamento = false; }
+  };
+
   // ---------- laço do jogo ----------
   let antes = performance.now(), guardado = 0, ultimaInfo = "";
   function quadro(agora) {
@@ -733,7 +770,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const m = Math.hypot(vx, vy); if (m > 1) { vx /= m; vy /= m; }
     dir = { x: vx, y: vy };
     if (vx || vy) {
-      const nx = pos.x + vx * VEL * dt, ny = pos.y + vy * VEL * dt;
+      const vv = velAgora(), nx = pos.x + vx * vv * dt, ny = pos.y + vy * vv * dt;
       let moveu = false;
       if (anda(nx, ny)) { pos.x = nx; pos.y = ny; moveu = true; }
       else if (vx && anda(nx, pos.y)) { pos.x = nx; moveu = true; }
@@ -755,13 +792,18 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     $("pescar").hidden = !!pesca || !lugarPesca();
     const lj = lojaAqui(); $("loja").hidden = !lj;
     $("vender").hidden = !naBarraca();
+    $("reciclar").hidden = !(noLixao() && qtdLixo() > 0);
+    if (!$("reciclar").hidden) $("reciclar").textContent = `♻️ Reciclar ${qtdLixo()} lixo${qtdLixo() > 1 ? "s" : ""}`;
+    const mv = meuVeiculo(); if (!mv) dirigindo = false;
+    $("dirigir").hidden = !mv || barco || !!pesca || !!trab;
+    if (mv) $("dirigir").textContent = dirigindo ? "🚶 Andar a pé" : `${mv.emoji} Ir de ${mv.item}`;
     $("pombo").hidden = !pomboPerto();
     $("entregar").hidden = !(naPrefeitura() && qtdPombos() > 0);
     if (!$("entregar").hidden) $("entregar").textContent = `🏛️ Entregar ${qtdPombos()} pombo${qtdPombos() > 1 ? "s" : ""} na Prefeitura`;
     const arv = arvorePerto(); $("colher").hidden = !arv;
     if (arv) $("colher").textContent = frutasN[arv.id] > 0 ? `${arv.emoji} Colher ${arv.fruta.toLowerCase()} (${frutasN[arv.id]})` : "🌱 Árvore sem frutas";
     if (Math.floor(agora / 1000) !== Math.floor((agora - 17) / 1000)) hud();
-    if (lj) $("loja").textContent = lj === "padaria" ? "🛒 Cardápio da Padaria" : "🛒 Cardápio da Bella Pizza";
+    if (lj) $("loja").textContent = LOJAS[lj].botao;
     const infoT = !barco && !pesca ? meuTrabalho() : null;
     $("trabalhar").hidden = !(trab || (infoT && dentro(infoT.onde)));
     if (trab) { const seg = Math.max(0, Math.ceil((MINUTO - (performance.now() - trab.t0)) / 1000));
@@ -785,7 +827,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     desenharOutros(agora, c, () => true);
     let topo = sy - 9 * c;
     if (barco) { const b = desenharBarco(sx, sy, agora / 1000); boneco(sx - 1.5 * F, sy - F + b, c); topo = sy - 9 * F + b; }
-    else { ctx.fillStyle = "#0006"; ctx.fillRect(sx - 2 * c, sy - c * 0.3, 4 * c, c * 0.6); boneco(sx, sy, c); }
+    else { ctx.fillStyle = "#0006"; ctx.fillRect(sx - 2 * c, sy - c * 0.3, 4 * c, c * 0.6); boneco(sx, sy, c);
+      const mv2 = dirigindo ? meuVeiculo() : null;
+      if (mv2) { ctx.font = `${Math.max(18, F * 4.5)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText(mv2.emoji, sx, sy + c * 1.5); } }
     naTela.filter(b => b.y > pos.y).forEach(b => desenharBicho(b, agora));
     if (pesca) barco ? desenharPesca(Math.round(sx - 1.5 * F), sy - F, c, agora) : desenharPesca(sx, sy, c, agora);
     if (trab) { ctx.font = `${Math.max(16, F * 3.5)}px sans-serif`; ctx.textAlign = "center";
