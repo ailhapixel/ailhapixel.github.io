@@ -1,5 +1,5 @@
 {
- "moradores_total": 85,
+ "moradores_total": 86,
  "teste": false,
  "largura": 810,
  "altura": 2880,
@@ -331,6 +331,15 @@
    "lugar": "Espaço de Eventos",
    "emoji": "🎸",
    "acao": "fazendo show no palco"
+  },
+  {
+   "chave": "gerente_pub",
+   "nome": "Gerente do pub de rock",
+   "padrao": "pub",
+   "salario": 13,
+   "lugar": "Pub de Rock do Marcos",
+   "emoji": "🤘",
+   "acao": "comandando o pub de rock"
   },
   {
    "chave": "designer",
@@ -1619,6 +1628,17 @@
    "prof": "designer",
    "x": 66,
    "y": 537
+  },
+  {
+   "nome": "Marcos",
+   "profissao": "Gerente do pub de rock",
+   "bairro": "CENTRO",
+   "insta": "@_qsefoda",
+   "dia": 6,
+   "cargo": "",
+   "prof": "gerente_pub",
+   "x": 99,
+   "y": 498
   }
  ],
  "lugares": [
@@ -1873,6 +1893,15 @@
    "y0": 525,
    "x1": 144,
    "y1": 552
+  },
+  {
+   "nome": "Pub de Rock do Marcos",
+   "desc": "Gerente do pub de rock: Marcos",
+   "prioridade": 1,
+   "x0": 84,
+   "y0": 486,
+   "x1": 111,
+   "y1": 513
   }
  ]
 }
