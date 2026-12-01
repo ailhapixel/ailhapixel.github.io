@@ -549,6 +549,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         if (o && EMOS.includes(m.e)) { o.emo = m.e; o.emoAte = performance.now() + 3500; } })
       .on("broadcast", { event: "fruta" }, ({ payload: m }) => aoReceberFruta(m))
       .on("broadcast", { event: "pombo" }, ({ payload: m }) => aoReceberPombo(m))
+      .on("broadcast", { event: "casa" }, () => setTimeout(() => lerCasas(), 800))
       .on("broadcast", { event: "sai" }, ({ payload: m }) => { if (m && typeof m.id === "string") outros.delete(m.id); })
       .on("broadcast", { event: "oi" }, () => { forcar = true; })      // alguém chegou: todo mundo se apresenta
       .subscribe(st => { if (st === "SUBSCRIBED") { conectado = true; forcar = true; canal.send({ type: "broadcast", event: "oi", payload: {} }); } });
@@ -756,6 +757,106 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     finally { acaoEmAndamento = false; }
   };
 
+  // ---------- entrar só com o @ (login anônimo do Supabase + boneco na hora) ----------
+  $("entrar-rapido").onclick = async () => {
+    let i = $("insta-rapido").value.trim().toLowerCase().replace(/\s/g, "");
+    if (i && !i.startsWith("@")) i = "@" + i;
+    const erro = t => { $("erro-rapido").textContent = t; $("entrar-rapido").disabled = false; };
+    $("erro-rapido").textContent = "";
+    if (!porInsta[i]) return erro("Não achei esse @ entre os moradores. Comente NOME + PROFISSÃO + BAIRRO num episódio do @ilhapixel e espere aparecer no mapa.");
+    if (!sb) return erro("Sem conexão com a ilha agora. Tente de novo em instantes.");
+    $("entrar-rapido").disabled = true;
+    try {
+      if (!eu) { const { data, error } = await sb.auth.signInAnonymously(); if (error) throw error; eu = data.user; }
+      const p = await sb.from("perfis").select("apelido").eq("id", eu.id).maybeSingle();
+      if (!p.data) {
+        const nomeM = porInsta[i].nome.slice(0, 20);
+        let r = await sb.from("perfis").insert({ id: eu.id, apelido: nomeM });
+        if (r.error && /duplicate|unique/i.test(r.error.message))
+          r = await sb.from("perfis").insert({ id: eu.id, apelido: (porInsta[i].nome.slice(0, 11) + " " + i.slice(1, 9)).slice(0, 20) });
+        if (r.error) throw r.error;
+      }
+      const v = await sb.from("vinculos").select("status").eq("user_id", eu.id).maybeSingle();
+      if (v.data && v.data.status !== "aprovado") await sb.from("vinculos").delete().eq("user_id", eu.id);
+      if (!(v.data && v.data.status === "aprovado")) { const { error } = await sb.from("vinculos").insert({ insta: i }); if (error) throw error; }
+      await atualizarConta(); lerMoedas(); lerMochila(); lerCasas(); forcar = true;
+      $("janela").hidden = true; $("entrar-rapido").disabled = false;
+      avisar(`✅ Bem-vindo, ${nome}! Seu boneco já está ativo: trabalhe, pesque e ganhe moedas 🪙`, 5000);
+    } catch (e) { const m = String(e && e.message || e);
+      erro(/anonymous/i.test(m) ? "A entrada rápida ainda está sendo ligada. Por enquanto, entre pelo fórum com o Google."
+        : m.includes("JA_TEM_DONO") ? "Esse @ já está ligado a outra pessoa. Se é você, fale com a moderação no grupo do WhatsApp."
+        : m.includes("NAO_MORADOR") ? "Esse @ ainda não é morador da ilha."
+        : m.includes("PALAVRAO") ? "Não deu para criar o seu nome. Fale com a moderação."
+        : "Não deu certo: " + m); }
+  };
+
+  // ---------- casa que melhora com moedas: casa → sobrado (150) → prédio (500) ----------
+  let niveis = {};
+  const CUSTO_CASA = { 1: 150, 2: 500 }, NOME_NIVEL = { 1: "casa", 2: "sobrado", 3: "prédio" };
+  async function lerCasas() {
+    if (!sb) return;
+    const r = await sb.from("casas").select("insta,nivel");
+    if (!r.error) { const n = {}; r.data.forEach(c => n[c.insta.toLowerCase()] = c.nivel); niveis = n; }
+    if (modoDemo()) { const d = JSON.parse(localStorage.getItem("ilha_casa_demo") || "null"); if (d) niveis["@demo"] = d; }
+    const qs2 = new URLSearchParams(location.search);       // teste no PC: ?demo=...&casa=@insta&nivel=3
+    if (modoDemo() && qs2.get("casa")) qs2.get("casa").split(",").forEach(c => niveis[c.toLowerCase()] = +qs2.get("nivel") || 2);
+  }
+  lerCasas(); setInterval(lerCasas, 90000);
+  const meuInsta = () => vinc && vinc.status === "aprovado" ? vinc.insta.toLowerCase() : modoDemo() ? "@demo" : null;
+  const nivelMeu = () => niveis[meuInsta()] || 1;
+  function pertoDeCasa() {
+    if (!minhaCasa && !modoDemo()) return false; if (barco || pesca || trab) return false;
+    const c = minhaCasa || { x: pos.x, y: pos.y };
+    return Math.hypot(c.x - pos.x, c.y - pos.y) < 12;
+  }
+  $("casa").onclick = async () => {
+    const n = nivelMeu(); if (n >= 3 || acaoEmAndamento) return;
+    const custo = CUSTO_CASA[n];
+    if (!confirm(`Transformar sua ${NOME_NIVEL[n]} em ${NOME_NIVEL[n + 1]} por ${custo} 🪙?`)) return;
+    acaoEmAndamento = true;
+    try {
+      if (logado()) { const { data, error } = await sb.rpc("melhorar_casa"); if (error) throw error; moedas = Number(data.moedas); niveis[meuInsta()] = data.nivel; }
+      else { if (moedas < custo) throw new Error("SEM_MOEDAS"); moedas -= custo; localStorage.setItem("ilha_moedas_demo", moedas); niveis["@demo"] = n + 1; localStorage.setItem("ilha_casa_demo", n + 1); }
+      hud(); avisar(`🏗️ Parabéns! Sua ${NOME_NIVEL[n]} virou ${NOME_NIVEL[n + 1]}! Todo mundo vê no mapa 🏠✨`, 5000);
+      if (conectado) canal.send({ type: "broadcast", event: "casa", payload: {} });
+    } catch (e) { avisar("⚠️ " + erroLoja(e), 4000); } finally { acaoEmAndamento = false; }
+  };
+  function desenharCasas() {
+    for (const m of casas) {
+      const nv = niveis[(m.insta || "").toLowerCase()] || 1; if (nv < 2) continue;
+      const x = m.bx - 4, y = m.by - 3, sx = (x - camX) * F, sy = (y - camY) * F;
+      if (sx < -60 || sy < -90 || sx > tela.width + 20 || sy > tela.height + 20) continue;
+      const r = (a, b, w, h, cor) => { ctx.fillStyle = cor; ctx.fillRect(sx + a * F, sy + b * F, w * F, h * F); };
+      if (nv === 2) {        // sobrado: dois andares, telhado vermelho
+        r(-1, -6, 10, 14, "#f0e0c0"); r(-1, -8, 10, 3, "#c0503c"); r(-1, -6, 10, 1, "#963a2c");
+        for (const [a, b] of [[1, -4], [5, -4], [1, 1], [5, 1]]) r(a, b, 2, 2, "#ffe080");
+        r(3, 4, 2, 4, "#6e4a2a");
+      } else {               // prédio: torre com janelas
+        r(-1, -16, 10, 24, "#8a94a8"); r(-1, -17, 10, 2, "#5a6478");
+        for (let b = -14; b < 5; b += 3) for (const a of [1, 4, 7]) r(a - 0.5, b, 1.5, 1.5, (a + b) % 2 ? "#ffe080" : "#a8d0f0");
+        r(3, 5, 3, 3, "#3a3f4c");
+      }
+    }
+  }
+
+  // ---------- ranking da semana ----------
+  async function abrirRanking() {
+    let d = null;
+    if (sb) { const r = await sb.rpc("ranking_semana"); if (!r.error) d = r.data; }
+    j2("🏆 Ranking da semana", "Só aparece quem tem boneco ativo. Pesca e trabalho zeram toda segunda-feira. No vídeo de cada semana mostramos os campeões!");
+    const ul = $("j2-lista"); ul.replaceChildren();
+    if (!d) { ul.append(linha("O ranking abre em breve!", [])); return; }
+    const nomeDe = i => (porInsta[(i || "").toLowerCase()] || {}).nome || i;
+    const med = k => ["🥇", "🥈", "🥉", "4º", "5º"][k];
+    for (const [tit, lista, fmtV] of [["💰 Mais ricos", d.ricos, x => `${fmt(x.moedas)} 🪙`], ["🎣 Maiores pescadores", d.pescadores, x => `${x.peixes} peixes`],
+                                      ["💼 Mais trabalhadores", d.trabalhadores, x => `${x.minutos} min`]]) {
+      ul.append(linha(tit, []));
+      if (!lista.length) ul.append(linha("   ninguém ainda: seja o primeiro!", []));
+      lista.forEach((x, k) => ul.append(linha(`${med(k)} ${nomeDe(x.insta)} · ${fmtV(x)}`, [])));
+    }
+  }
+  $("b-ranking").onclick = abrirRanking;
+
   // ---------- laço do jogo ----------
   let antes = performance.now(), guardado = 0, ultimaInfo = "";
   function quadro(agora) {
@@ -797,6 +898,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     $("vender").hidden = !naBarraca();
     $("reciclar").hidden = !(noLixao() && qtdLixo() > 0);
     if (!$("reciclar").hidden) $("reciclar").textContent = `♻️ Reciclar ${qtdLixo()} lixo${qtdLixo() > 1 ? "s" : ""}`;
+    const pc = pertoDeCasa() && (logado() && vinc && vinc.status === "aprovado" || modoDemo()) && nivelMeu() < 3;
+    $("casa").hidden = !pc;
+    if (pc) $("casa").textContent = `🏗️ Virar ${NOME_NIVEL[nivelMeu() + 1]} (${CUSTO_CASA[nivelMeu()]} 🪙)`;
     const mv = meuVeiculo(); if (!mv) dirigindo = false;
     $("dirigir").hidden = !mv || barco || !!pesca || !!trab;
     if (mv) $("dirigir").textContent = dirigindo ? "🚶 Andar a pé" : `${mv.emoji} Ir de ${mv.item}`;
@@ -826,7 +930,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (alvo) { ctx.strokeStyle = "#ffcd50"; ctx.lineWidth = 2; ctx.strokeRect((alvo.x - camX) * F - 4, (alvo.y - camY) * F - 4, 8, 8); }
     const naTela = bichos.filter(b => Math.abs(b.x - pos.x) < tela.width / F && Math.abs(b.y - pos.y) < tela.height / F);
     naTela.filter(b => b.y <= pos.y).forEach(b => desenharBicho(b, agora));
-    desenharFrutas(); desenharPombos(agora);
+    desenharCasas(); desenharFrutas(); desenharPombos(agora);
     desenharOutros(agora, c, () => true);
     let topo = sy - 9 * c;
     if (barco) { const b = desenharBarco(sx, sy, agora / 1000); boneco(sx - 1.5 * F, sy - F + b, c); topo = sy - 9 * F + b; }

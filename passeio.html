@@ -47,7 +47,7 @@
   .itens li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--borda); }
   .itens .bts { display: flex; gap: 4px; flex-shrink: 0; }
   .mini-bt { font-size: 12px !important; padding: 5px 8px !important; }
-  #loja { border-color: #ffb050; color: #ffc878; } #vender { border-color: #6ec8ff; color: #9ad8ff; } #colher { border-color: #8cd860; color: #b4f08c; } #pombo, #entregar { border-color: #b0b0c8; color: #d8d8f0; } #reciclar { border-color: #78c878; color: #a8f0a8; } #dirigir { border-color: #ff9a50; color: #ffc090; }
+  #loja { border-color: #ffb050; color: #ffc878; } #vender { border-color: #6ec8ff; color: #9ad8ff; } #colher { border-color: #8cd860; color: #b4f08c; } #pombo, #entregar { border-color: #b0b0c8; color: #d8d8f0; } #reciclar { border-color: #78c878; color: #a8f0a8; } #dirigir { border-color: #ff9a50; color: #ffc090; } #casa { border-color: #ffcd50; color: #ffe090; }
   .emos { position: fixed; right: 8px; bottom: 215px; z-index: 2; display: flex; flex-direction: column; gap: 4px; }
   .emos[hidden] { display: none; }
   .emos .emo { font-size: 16px; padding: 3px 6px; border-color: var(--borda); }
@@ -57,7 +57,7 @@
 <body>
 <canvas id="tela"></canvas>
 <div class="barra">
-  <a href="./">🗺️ MAPA</a><a href="forum.html">💬 FÓRUM</a><button class="bt" id="b-mochila" title="Mochila">🎒</button>
+  <a href="./">🗺️ MAPA</a><a href="forum.html">💬 FÓRUM</a><button class="bt" id="b-mochila" title="Mochila">🎒</button><button class="bt" id="b-ranking" title="Ranking">🏆</button>
   <button class="eu" id="meu"><span id="eu">🚶 Visitante</span> · 🔗</button>
 </div>
 <div id="info"></div>
@@ -66,8 +66,11 @@
     <button class="bt fechar" id="fechar">✕</button>
     <h2>🔗 MEU BONECO</h2>
     <div id="b-entrar">
-      <p>Para andar com o <b>seu boneco de morador</b> (com seu nome em cima), entre primeiro no fórum com sua conta Google e escolha um apelido.</p>
-      <a class="bt" href="forum.html">💬 ENTRAR NO FÓRUM</a>
+      <p>Já é morador? Digite o seu <b>@ do Instagram</b> e entre na hora, <b>sem cadastro</b>! O boneco já vem com o seu nome e a sua profissão 🚶</p>
+      <input id="insta-rapido" placeholder="@seu_instagram" autocomplete="off" autocapitalize="off">
+      <button class="bt" id="entrar-rapido">🚶 ENTRAR COM MEU @</button>
+      <p class="erro" id="erro-rapido"></p>
+      <p class="mini">Ainda não mora na ilha? Comente NOME + PROFISSÃO + BAIRRO num episódio do @ilhapixel. Prefere entrar com o Google? <a href="forum.html" style="color:var(--ouro)">Entrar pelo fórum</a></p>
     </div>
     <div id="b-pedir" hidden>
       <p id="recusado" class="aviso" hidden>Seu último pedido foi recusado. Confira o @ e tente de novo.</p>
@@ -104,6 +107,7 @@
   <button class="bt" id="pombo" hidden>🐦 Capturar pombo</button>
   <button class="bt" id="reciclar" hidden></button>
   <button class="bt" id="dirigir" hidden></button>
+  <button class="bt" id="casa" hidden></button>
   <button class="bt" id="entregar" hidden></button>
   <button class="bt" id="carinho" hidden></button>
   <button class="bt" id="acao" hidden></button>
@@ -133,6 +137,6 @@
   <button class="bt" id="visual" style="font-size:12px;padding:5px 8px">🎲 trocar visual</button>
 </div>
 <script src="js/supabase-2.119.2.js"></script>
-<script src="js/passeio.js?v=29"></script>
+<script src="js/passeio.js?v=30"></script>
 </body>
 </html>
