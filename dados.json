@@ -1,5 +1,5 @@
 {
- "moradores_total": 86,
+ "moradores_total": 87,
  "teste": false,
  "largura": 810,
  "altura": 2880,
@@ -26,6 +26,15 @@
   }
  ],
  "profissoes": [
+  {
+   "chave": "futevolei",
+   "nome": "Professor(a) de futevôlei",
+   "padrao": "futev",
+   "salario": 11,
+   "lugar": "Praia",
+   "emoji": "🏐",
+   "acao": "dando aula de futevôlei na praia"
+  },
   {
    "chave": "medico",
    "nome": "Médico(a)",
@@ -1639,6 +1648,17 @@
    "prof": "gerente_pub",
    "x": 99,
    "y": 498
+  },
+  {
+   "nome": "Kainã",
+   "profissao": "Professor de futevôlei",
+   "bairro": "CONTINENTE",
+   "insta": "@kaisilva_10",
+   "dia": 6,
+   "cargo": "",
+   "prof": "futevolei",
+   "x": 447,
+   "y": 99
   }
  ],
  "lugares": [
