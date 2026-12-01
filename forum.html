@@ -23,6 +23,7 @@
   .topo a.voltar { margin-left:auto; color:var(--ouro); font-size:13px; text-decoration:none; border:2px solid var(--borda); padding:6px 8px; }
   main { max-width:760px; margin:0 auto; padding:0 12px 40px; }
   .cartao { background:var(--painel); border:2px solid var(--borda); padding:12px 14px; margin:10px 0; }
+  [hidden] { display: none !important; }
   h2 { font-size:15px; color:var(--ouro); margin:20px 0 8px; letter-spacing:1px; }
   button, .btn { font:inherit; cursor:pointer; border:0; padding:10px 14px; font-weight:bold; }
   .btn-ouro { background:var(--ouro); color:#111; }
@@ -83,6 +84,9 @@
   </div>
 
   <!-- escrever -->
+  <a class="cartao" id="aviso-boneco" href="passeio.html" hidden
+     style="display:block;text-decoration:none;border-color:var(--ouro);color:var(--ouro);text-align:center;font-weight:bold">
+    🚶 Ative o seu boneco no Passeio! Ele já vem com o seu nome e a sua profissão: trabalhe, pesque e ganhe moedas →</a>
   <div class="cartao" id="caixa-escrever" hidden>
     <div class="linha" style="justify-content:space-between;margin-bottom:8px">
       <span class="fraco">Você está como <b class="ok" id="eu"></b></span>
@@ -124,6 +128,6 @@
 </footer>
 
 <script src="js/supabase-2.119.2.js"></script>
-<script src="js/forum.js?v=4"></script>
+<script src="js/forum.js?v=5"></script>
 </body>
 </html>

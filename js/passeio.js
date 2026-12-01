@@ -54,6 +54,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     else { mostrar("b-pedir"); $("recusado").hidden = !(vinc && vinc.status === "recusado"); }
   }
   await atualizarConta();
+  if (eu && apelido && !(vinc && vinc.status === "aprovado") && !sessionStorage.getItem("ilha_ofereceu_boneco")) {
+    sessionStorage.setItem("ilha_ofereceu_boneco", "1"); $("janela").hidden = false; }
   // demonstração para gravar tutoriais (só funciona no PC, em localhost)
   const demo = new URLSearchParams(location.search).get("demo");
   if (demo && ["localhost", "127.0.0.1"].includes(location.hostname)) {
@@ -404,7 +406,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const comidas = () => new Set((produtos || []).filter(p => p.fome === undefined || p.fome > 0 || p.sede > 0).filter(p => p.loja !== "carros").map(p => p.nome));
   const LOJAS = { padaria: { lugar: "Padaria", titulo: "🥖 Padaria da Ilha", botao: "🛒 Cardápio da Padaria" },
     pizzaria: { lugar: "Bella Pizza", titulo: "🍕 Bella Pizza do Júlio", botao: "🛒 Cardápio da Bella Pizza" },
-    carros: { lugar: "Concessionária", titulo: "🚗 Concessionária da Ilha", botao: "🚗 Ver carros à venda" } };
+    carros: { lugar: "Concessionária", titulo: "🚗 Concessionária da Ilha", botao: "🚗 Ver carros à venda" },
+    livraria: { lugar: "Livraria Café da Bruna", titulo: "📚 Livraria Café da Bruna", botao: "📚 Entrar na livraria-café" } };
   function lojaAqui() {
     if (barco || pesca || trab) return null;
     for (const [id, L] of Object.entries(LOJAS)) { const ls = lugares.filter(l => l.nome === L.lugar); if (ls.length && dentro(ls)) return id; }
@@ -462,7 +465,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const ps = (await lerProdutos()).filter(p => p.loja === id); await lerMochila();
     j2(LOJAS[id].titulo, "Cada profissão ganha um salário por minuto de trabalho. O que você compra vai para a mochila 🎒");
     if (sb) sb.from("donos_loja").select("pct_dono,pct_moderador,aluguel_dia").eq("loja", id).maybeSingle().then(r => {
-      if (r.data) $("j2-rodape").textContent = `🍕 ${Math.round(r.data.pct_dono * 100)}% de cada venda vai para o dono, o Júlio (que paga ${fmt(r.data.aluguel_dia)} 🪙 de aluguel por dia), e ${Math.round(r.data.pct_moderador * 100)}% para a moderação. O que você compra vai para a mochila 🎒`; });
+      if (r.data) $("j2-rodape").textContent = `${id === "pizzaria" ? "🍕" : "📚"} ${Math.round(r.data.pct_dono * 100)}% de cada venda vai para ${id === "pizzaria" ? "o dono, o Júlio" : "a dona, a Bruna"} (que paga ${fmt(r.data.aluguel_dia)} 🪙 de aluguel por dia), e ${Math.round(r.data.pct_moderador * 100)}% para a moderação. O que você compra vai para a mochila 🎒`; });
     const ul = $("j2-lista"); ul.replaceChildren();
     if (!ps.length) { ul.append(linha("A loja abre em breve!", [])); return; }
     for (const p of ps) ul.append(linha(`${p.emoji} ${p.nome} · ${p.preco} 🪙` + (p.fome ? ` · 🍗+${p.fome}` : "") + (p.sede ? ` · 💧+${p.sede}` : "")

@@ -1,5 +1,5 @@
 {
- "moradores_total": 80,
+ "moradores_total": 84,
  "teste": false,
  "largura": 810,
  "altura": 2880,
@@ -121,9 +121,9 @@
    "nome": "Segurança",
    "padrao": "seguranc",
    "salario": 10,
-   "lugar": "Praça da Figueira",
+   "lugar": "Central de Segurança",
    "emoji": "🛡️",
-   "acao": "fazendo a ronda"
+   "acao": "treinando na Central de Segurança"
   },
   {
    "chave": "engenheiro",
@@ -238,8 +238,8 @@
    "nome": "Entregador(a)",
    "padrao": "entregador",
    "salario": 8,
-   "lugar": "Bella Pizza",
-   "emoji": "🛵",
+   "lugar": "Escritório de Entregas",
+   "emoji": "📦",
    "acao": "fazendo entregas"
   },
   {
@@ -310,9 +310,9 @@
    "nome": "Lutador(a) / Atleta",
    "padrao": "jiu|boxe|lutador",
    "salario": 10,
-   "lugar": "Academia de Jiu-Jitsu",
-   "emoji": "🥋",
-   "acao": "dando aula de jiu-jitsu"
+   "lugar": "Academia de Lutas",
+   "emoji": "🥊",
+   "acao": "dando aula na Academia de Lutas"
   },
   {
    "chave": "jogador",
@@ -328,9 +328,36 @@
    "nome": "Músico",
    "padrao": "music",
    "salario": 9,
-   "lugar": "Praça da Figueira",
+   "lugar": "Espaço de Eventos",
    "emoji": "🎸",
-   "acao": "tocando na praça"
+   "acao": "fazendo show no palco"
+  },
+  {
+   "chave": "bope",
+   "nome": "Policial do BOPE",
+   "padrao": "bope",
+   "salario": 14,
+   "lugar": "Central de Segurança",
+   "emoji": "💀",
+   "acao": "treinando com o BOPE"
+  },
+  {
+   "chave": "banqueiro",
+   "nome": "Banqueiro(a)",
+   "padrao": "banqueir",
+   "salario": 17,
+   "lugar": "Mercado Público",
+   "emoji": "🏦",
+   "acao": "cuidando do dinheiro da ilha"
+  },
+  {
+   "chave": "livreiro",
+   "nome": "Dona da livraria-café",
+   "padrao": "livrar|papelar",
+   "salario": 12,
+   "lugar": "Livraria Café da Bruna",
+   "emoji": "📚",
+   "acao": "atendendo na livraria-café"
   },
   {
    "chave": "bombeiro",
@@ -382,9 +409,9 @@
    "nome": "Agente secreto",
    "padrao": "secret",
    "salario": 15,
-   "lugar": "casa",
+   "lugar": "Central de Segurança",
    "emoji": "🕶️",
-   "acao": "em missão secreta"
+   "acao": "em missão secreta na central"
   },
   {
    "chave": "presidente_clube",
@@ -1528,6 +1555,50 @@
    "prof": "professor",
    "x": 99,
    "y": 1002
+  },
+  {
+   "nome": "Francisco",
+   "profissao": "Banqueiro",
+   "bairro": "PRAIA",
+   "insta": "@francisco_54675",
+   "dia": 5,
+   "cargo": "",
+   "prof": "banqueiro",
+   "x": 585,
+   "y": 873
+  },
+  {
+   "nome": "Bruna",
+   "profissao": "Dona da livraria-café",
+   "bairro": "CENTRO",
+   "insta": "@brunajmeller",
+   "dia": 5,
+   "cargo": "",
+   "prof": "livreiro",
+   "x": 132,
+   "y": 537
+  },
+  {
+   "nome": "Willian",
+   "profissao": "Jogador",
+   "bairro": "CENTRO",
+   "insta": "@wl.delas.09",
+   "dia": 5,
+   "cargo": "",
+   "prof": "jogador",
+   "x": 99,
+   "y": 537
+  },
+  {
+   "nome": "Samuel",
+   "profissao": "Policial do BOPE",
+   "bairro": "CENTRO",
+   "insta": "@samuelde55557",
+   "dia": 5,
+   "cargo": "",
+   "prof": "bope",
+   "x": 132,
+   "y": 498
   }
  ],
  "lugares": [
@@ -1632,7 +1703,7 @@
   },
   {
    "nome": "Bar do Avaí",
-   "desc": "Do presidente Caio · time da ilha: 3/5 jogadores · faltam 2 pra começar o estádio ⚽",
+   "desc": "Do presidente Caio · time da ilha: 4/5 jogadores · faltam 1 pra começar o estádio ⚽",
    "prioridade": 0,
    "x0": 528,
    "y0": 1446,
@@ -1676,13 +1747,40 @@
    "y1": 900
   },
   {
-   "nome": "Academia de Jiu-Jitsu",
-   "desc": "Aulas de jiu-jitsu no tatame",
+   "nome": "Academia de Lutas",
+   "desc": "Aulas de jiu-jitsu e boxe no tatame",
    "prioridade": 0,
    "x0": 204,
    "y0": 1614,
    "x1": 345,
    "y1": 1761
+  },
+  {
+   "nome": "Espaço de Eventos",
+   "desc": "Palco pros shows da ilha (pedido do Guilherme) 🎸",
+   "prioridade": 0,
+   "x0": 528,
+   "y0": 1614,
+   "x1": 639,
+   "y1": 1761
+  },
+  {
+   "nome": "Central de Segurança",
+   "desc": "Treino de seguranças, BOPE e inteligência 🛡️",
+   "prioridade": 0,
+   "x0": 42,
+   "y0": 1782,
+   "x1": 183,
+   "y1": 1929
+  },
+  {
+   "nome": "Escritório de Entregas",
+   "desc": "Base dos entregadores da ilha (pedido do Klebe) 📦",
+   "prioridade": 0,
+   "x0": 42,
+   "y0": 1950,
+   "x1": 183,
+   "y1": 2097
   },
   {
    "nome": "Praia",
@@ -1746,6 +1844,15 @@
    "y0": 486,
    "x1": 564,
    "y1": 513
+  },
+  {
+   "nome": "Livraria Café da Bruna",
+   "desc": "Dona da livraria-café: Bruna",
+   "prioridade": 1,
+   "x0": 117,
+   "y0": 525,
+   "x1": 144,
+   "y1": 552
   }
  ]
 }

@@ -46,6 +46,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     $("caixa-banido").hidden = !banido;
     $("painel").hidden = !souAdmin;
     if (perfil) $("eu").textContent = perfil.apelido + (souAdmin ? " 🛡️" : "");
+    $("aviso-boneco").hidden = true;
+    if (eu && perfil && !banido) {
+      const v = await sb.from("vinculos").select("status").eq("user_id", eu.id).maybeSingle();
+      $("aviso-boneco").hidden = !!(v.data && v.data.status === "aprovado");
+    }
   }
 
   $("entrar").onclick = () => sb.auth.signInWithOAuth({ provider: "google",
