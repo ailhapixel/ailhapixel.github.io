@@ -1,5 +1,5 @@
 {
- "moradores_total": 84,
+ "moradores_total": 85,
  "teste": false,
  "largura": 810,
  "altura": 2880,
@@ -331,6 +331,15 @@
    "lugar": "Espaço de Eventos",
    "emoji": "🎸",
    "acao": "fazendo show no palco"
+  },
+  {
+   "chave": "designer",
+   "nome": "Designer",
+   "padrao": "design",
+   "salario": 13,
+   "lugar": "casa",
+   "emoji": "🎨",
+   "acao": "criando logos pra ilha"
   },
   {
    "chave": "bope",
@@ -1599,6 +1608,17 @@
    "prof": "bope",
    "x": 132,
    "y": 498
+  },
+  {
+   "nome": "Sertório",
+   "profissao": "Designer",
+   "bairro": "CENTRO",
+   "insta": "@coekafu",
+   "dia": 5,
+   "cargo": "",
+   "prof": "designer",
+   "x": 66,
+   "y": 537
   }
  ],
  "lugares": [
