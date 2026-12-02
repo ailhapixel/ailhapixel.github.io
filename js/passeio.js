@@ -85,7 +85,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // ---------- estado do jogador ----------
   const inicio = { x: 123, y: 132 };                 // saída da ponte, na ilha
   let pos = JSON.parse(localStorage.getItem("ilha_pos") || "null");
-  let barco = false, sala = null, sentado = null, atividade = null, fute = null, obraAt = null;   // sala = dentro de um lugar; fute = jogando futevôlei
+  let barco = false, sala = null, sentado = null, atividade = null, fute = null, obraAt = null, cctv = null;   // sala = dentro de um lugar; fute = jogando futevôlei
   if (!pos || ![1, 3].includes(chao(pos.x, pos.y))) pos = { ...inicio };
   const ok = v => barco ? (v === 2 || v === 3) : (v === 1 || v === 3);
   const anda = (x, y) => sala ? salaAnda(x, y) : ok(chao(x - 1, y)) && ok(chao(x + 1, y)) && ok(chao(x, y - 1));
@@ -118,6 +118,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // tocar no mapa = andar até lá
   tela.addEventListener("pointerdown", e => {
     if (fute) return toqueFute();
+    if (cctv) return toqueCCTV(e.clientX, e.clientY);
     if (sala) { alvo = { x: (e.clientX - salaView.ox) / salaView.G, y: (e.clientY - salaView.oy) / salaView.G }; return; }
     alvo = { x: camX + e.clientX / F, y: camY + e.clientY / F }; });
 
@@ -1019,7 +1020,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       case "palco": pos = { x: 30, y: 16 }; alvo = null; atividade = { e: "🎤", ate: performance.now() + 15000 }; forcar = true;
         return avisar("🎤 Você subiu no palco! A galera tá curtindo 🎵", 3500);
       case "show": atividade = { e: "🙌", ate: performance.now() + 8000 }; return avisar("🙌 Que show! 🎶", 2500);
-      case "cameras": sentar(p, "📹"); proxCamera = performance.now() + 3500; return avisar("📹 Você assumiu as câmeras da ilha. Fique de olho!", 3000);
+      case "cameras": sentar(p, "📹"); cctv = { pag: 0, zoom: null }; return avisar("📹 Câmeras AO VIVO: quem estiver online aparece aqui. Toque numa câmera para ampliar.", 4000);
       case "alvo": atividade = { e: "🎯", ate: performance.now() + 5000 }; return avisar(["🎯 Na mosca!", "🎯 Quase no centro!", "🎯 Tiro certeiro!"][Math.random() * 3 | 0], 2500);
       case "caminhao": atividade = { e: "🚨", ate: performance.now() + 6000 }; return avisar("🚒 UÓÓÓ UÓÓÓ! O caminhão saiu pra um resgate... era um gato na árvore 🐈", 4500);
       case "mangueira": atividade = { e: "💦", ate: performance.now() + 5000 }; return avisar("🧯 Treino com a mangueira: fogo apagado! 💦", 3000);
@@ -1283,7 +1284,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
   // ---------- botões da imersão (a cada quadro) ----------
   function botoesImersao(agora) {
-    document.body.classList.toggle("jogando", !!fute);
+    document.body.classList.toggle("jogando", !!fute || !!cctv);
     const sp = salaPerto();
     $("entrar").hidden = !sp; if (sp) { $("entrar").textContent = sp.txt; $("entrar").onclick = () => entrarSala(sp); }
     $("sair").hidden = !sala || !!fute;
@@ -1293,7 +1294,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     else if (pp) $("sala-acao").textContent = pp.txt;
     $("sala-acao").onclick = () => { if (sentado) levantar(); else if (pp) fazerPonto(pp); };
     if (aulaT && agora - aulaT.t0 >= 60000) terminarAula();
-    if (sentado && sentado.acao === "cameras" && agora > proxCamera) { proxCamera = agora + 7000 + Math.random() * 5000; avisar(CAMERAS[Math.random() * CAMERAS.length | 0], 3500); }
+    if (cctv && !(sentado && sentado.acao === "cameras")) cctv = null;
+    $("cctv").hidden = !cctv;
+    if (cctv) { $("sair").hidden = true; $("sala-acao").hidden = true; }
     if (entrega && agora - entrega.t0 > 15 * 60000) { entrega = null; destino = null; avisar("⌛ A entrega demorou demais e foi cancelada. Pegue outra no Escritório.", 4500); }
     $("entrega").hidden = !entrega || !!sala || !!fute;
     if (entrega && !sala) { const dE = Math.hypot(entrega.x - pos.x, entrega.y - pos.y);
@@ -1310,6 +1313,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     setTimeout(() => { entrarSala({ id, lugar: en ? en[0] : "", dono: id === "tattoo" ? "@o_tokyo__" : null });
       const sp = qsDemo.get("salapos"); if (sp) { const [x, y] = sp.split(",").map(Number); pos = { x, y }; } }, 300); }
   $("sair").onclick = sairSala;
+  $("cctv").onclick = () => { cctv = null; levantar(); };
   if (modoDemo() && qsDemo.get("entrega")) setTimeout(() => {        // teste/vídeo no PC: entrega já em andamento, perto da casa
     const c = casas.find(x => (x.insta || "").toLowerCase() === qsDemo.get("entrega").toLowerCase());
     if (c) { entrega = { insta: c.insta, nome: c.nome, bairro: c.bairro || "", x: c.bx + 3, y: c.by + 3, t0: performance.now() - 60000 };
@@ -1388,6 +1392,87 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     ctx.fillStyle = "#14182ee6"; ctx.fillRect(tx - w / 2, ty - 10, w, 18); ctx.fillStyle = "#ffcd50"; ctx.fillText(t, tx, ty + 3);
   }
   $("b-lugares").onclick = abrirLugares;
+
+  // =====================================================================
+  // ---------- CÂMERAS AO VIVO (Central de Segurança): a ilha em tempo real ----------
+  // =====================================================================
+  const NOMES_CAM = [["Praça da Figueira", "PRAÇA"], ["Mercado Público", "MERCADO"], ["Barraca do Peixe", "PRAIA"], ["Parque da Lagoa", "PARQUE"],
+    ["Ponte da Ilha", "PONTE"], ["Obra do Shopping", "OBRA"], ["Bar do Avaí", "AVAÍ"], ["Trapiche", "TRAPICHE"]];
+  let CAMS = null, cctvAreas = [];
+  function camsLista() {
+    if (CAMS) return CAMS;
+    CAMS = NOMES_CAM.map(([n, rot]) => { const l = lugares.find(x => x.nome === n); return l && { rot, x: (l.x0 + l.x1) / 2, y: (l.y0 + l.y1) / 2 }; }).filter(Boolean);
+    CAMS.push({ rot: "FUTEVÔLEI", x: (REDE.x0 + REDE.x1) / 2, y: REDE.y + 4 });
+    return CAMS;
+  }
+  function genteNaCam(cam, vw, vh) {
+    const n = []; for (const o of outros.values()) { if (o.sa || !nomesOn[o.id]) continue;
+      if (Math.abs(o.rx - cam.x) < vw / 2 && Math.abs(o.ry - cam.y) < vh / 2) n.push(o); }
+    return n;
+  }
+  function feed(cam, num, x, y, w, h, agora) {
+    const vw = Math.max(w >= 250 ? 90 : 64, 60 * w / h), vh = vw * h / w, k = w / vw, x0 = cam.x - vw / 2, y0 = cam.y - vh / 2;
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.fillStyle = "#000"; ctx.fillRect(x, y, w, h);
+    ctx.drawImage(mapa, x0 * ESC, y0 * ESC, vw * ESC, vh * ESC, x, y, w, h);
+    const px = (wx, wy) => [x + (wx - x0) * k, y + (wy - y0) * k];
+    for (const b of bichos) if (Math.abs(b.x - cam.x) < vw / 2 && Math.abs(b.y - cam.y) < vh / 2) {
+      const [bx, by] = px(b.x, b.y); ctx.font = `${Math.max(10, k * 4)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText(EMOJI[b.tipo] || "🐾", bx, by); }
+    for (const p of POMBOS) { if (!pombosLivres[p.id]) continue; const q = posPombo(p, agora);
+      if (Math.abs(q.x - cam.x) < vw / 2 && Math.abs(q.y - cam.y) < vh / 2) { const [qx, qy] = px(q.x, q.y); ctx.fillStyle = "#a0a0b0"; ctx.fillRect(qx - k, qy - k, k * 2, k * 1.4); } }
+    const gente = genteNaCam(cam, vw, vh), c = Math.max(1.5, k * 0.6);
+    for (const o of gente) {
+      const [sx, sy] = px(o.rx, o.ry);
+      if (o.b) { ctx.fillStyle = "#8c5a32"; ctx.fillRect(sx - 4 * c, sy - c, 8 * c, 2 * c); }
+      boneco(sx, sy, c, { v: o.v, ol: o.ol, b: o.b, ps: o.passo, an: o.passo > 0, tt: o.tt });
+      if (o.p) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx + o.ol * 3 * c, sy - 6 * c); ctx.lineTo(sx + o.ol * 9 * c, sy - 2 * c); ctx.stroke(); }
+      ctx.font = "bold 10px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillStyle = "#000c";
+      const nm = nomesOn[o.id].nome, tw = ctx.measureText(nm).width + 6; ctx.fillRect(sx - tw / 2, sy - 9 * c - 14, tw, 12);
+      ctx.fillStyle = "#9dff9d"; ctx.fillText(nm, sx, sy - 9 * c - 5);
+    }
+    ctx.fillStyle = "rgba(0,60,20,0.22)"; ctx.fillRect(x, y, w, h);                       // tom de câmera de segurança
+    ctx.fillStyle = "rgba(0,0,0,0.18)"; for (let yy = y; yy < y + h; yy += 3) ctx.fillRect(x, yy, w, 1);
+    ctx.fillStyle = "#000a"; ctx.fillRect(x, y, w, 16);
+    ctx.font = "bold 10px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.fillStyle = "#e8ffe8";
+    ctx.fillText(`CAM ${num} · ${cam.rot}`, x + 4, y + 11);
+    const hr = new Date().toLocaleTimeString("pt-BR"); ctx.textAlign = "right"; ctx.fillText(hr, x + w - 4, y + 11);
+    if (Math.floor(agora / 600) % 2) { ctx.fillStyle = "#ff3a3a"; ctx.beginPath(); ctx.arc(x + 8, y + h - 9, 4, 0, 7); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.fillText("REC", x + 15, y + h - 5); }
+    if (gente.length) { ctx.textAlign = "right"; ctx.fillStyle = "#9dff9d"; ctx.fillText(`👥 ${gente.length}`, x + w - 4, y + h - 5); }
+    ctx.restore();
+    ctx.strokeStyle = gente.length ? "#9dff9d" : "#3a4a3a"; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  }
+  function desenharCCTV(agora) {
+    const cams = camsLista(), Wt = tela.width, Ht = tela.height, top = 56, base = Ht - 80;
+    ctx.fillStyle = "#050806"; ctx.fillRect(0, 0, Wt, Ht);
+    const total = cams.reduce((a, cm) => a + genteNaCam(cm, 70, 90).length, 0);
+    ctx.font = "bold 13px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillStyle = "#9dff9d";
+    ctx.fillText(`📹 CÂMERAS AO VIVO · ${nOnline()} online`, Wt / 2, top + 16);
+    cctvAreas = [];
+    if (cctv.zoom !== null) {
+      const cam = cams[cctv.zoom], h = base - top - 30;
+      feed(cam, cctv.zoom + 1, 8, top + 26, Wt - 16, h, agora); cctvAreas.push({ x: 0, y: top + 26, w: Wt, h, ir: "grade" });
+      ctx.fillStyle = "#9dff9d"; ctx.font = "12px ui-monospace, monospace"; ctx.fillText("toque para voltar às 4 câmeras", Wt / 2, base + 8);
+      return;
+    }
+    const porPag = 4, pags = Math.ceil(cams.length / porPag), ini = (cctv.pag % pags) * porPag;
+    ctx.fillText("◀", 22, top + 16); ctx.fillText("▶", Wt - 22, top + 16);
+    cctvAreas.push({ x: 0, y: top, w: 60, h: 26, ir: "ant" }, { x: Wt - 60, y: top, w: 60, h: 26, ir: "prox" });
+    const gw = (Wt - 24) / 2, gh = (base - top - 40) / 2;
+    for (let k = 0; k < porPag && ini + k < cams.length; k++) {
+      const x = 8 + (k % 2) * (gw + 8), y = top + 28 + Math.floor(k / 2) * (gh + 8);
+      feed(cams[ini + k], ini + k + 1, x, y, gw, gh, agora); cctvAreas.push({ x, y, w: gw, h: gh, ir: ini + k });
+    }
+    ctx.fillStyle = "#9dff9d"; ctx.font = "12px ui-monospace, monospace"; ctx.textAlign = "center";
+    ctx.fillText(`página ${cctv.pag % pags + 1} de ${pags} · ${total ? total + " morador(es) nas câmeras" : "ninguém nas câmeras agora"}`, Wt / 2, base + 8);
+  }
+  function toqueCCTV(x, y) {
+    const a = cctvAreas.find(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h); if (!a) return;
+    if (a.ir === "ant") cctv.pag = (cctv.pag + Math.ceil(camsLista().length / 4) - 1) % Math.ceil(camsLista().length / 4);
+    else if (a.ir === "prox") cctv.pag++;
+    else if (a.ir === "grade") cctv.zoom = null;
+    else cctv.zoom = a.ir;
+  }
   // ---------- laço do jogo ----------
   let antes = performance.now(), guardado = 0, ultimaInfo = "";
   function quadro(agora) {
@@ -1459,7 +1544,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const inf = pertoBicho && agora > infoAte ? `${EMOJI[pertoBicho.tipo]} ${pertoBicho.nome} · morador do Parque da Lagoa` : infoPerto();
     if (agora > infoAte && inf !== ultimaInfo) { $("info").textContent = inf; ultimaInfo = inf; }
 
-    if (sala) { desenharSala(agora); $("emos").hidden = !souId(); requestAnimationFrame(quadro); return; }
+    if (sala) { desenharSala(agora); if (cctv) desenharCCTV(agora); $("emos").hidden = !souId(); requestAnimationFrame(quadro); return; }
     // câmera
     camX = Math.max(0, Math.min(W - tela.width / F, pos.x - tela.width / F / 2));
     camY = Math.max(0, Math.min(H - tela.height / F, pos.y - tela.height / F / 2));
