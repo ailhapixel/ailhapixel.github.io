@@ -434,7 +434,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     carros: { lugar: "Concessionária", titulo: "🚗 Concessionária da Ilha", botao: "🚗 Ver carros à venda" },
     livraria: { lugar: "Livraria Café da Bruna", titulo: "📚 Livraria Café da Bruna", botao: "📚 Entrar na livraria-café" },
     pub: { lugar: "Pub de Rock do Marcos", titulo: "🤘 Pub de Rock do Marcos", botao: "🤘 Entrar no pub de rock" },
-    tattoo: { lugar: "(dentro do estúdio)", titulo: "🖋️ Estúdio de Tattoo da Tokyo", botao: "🖋️ Fazer uma tatuagem" } };
+    tattoo: { lugar: "(dentro do estúdio)", titulo: "🖋️ Estúdio de Tattoo da Tokyo", botao: "🖋️ Fazer uma tatuagem" },
+    mercado_frutas: { lugar: "(mercado)", titulo: "🍎 Banca de frutas do Mercado" }, mercado_lanches: { lugar: "(mercado)", titulo: "🥪 Lanchonete do Mercado" },
+    mercado_bebidas: { lugar: "(mercado)", titulo: "🥤 Bebidas do Mercado" }, mercado_peixaria: { lugar: "(mercado)", titulo: "🦐 Peixaria do Mercado" },
+    mercado_doces: { lugar: "(mercado)", titulo: "🍫 Doceria do Mercado" }, mercado_emporio: { lugar: "(mercado)", titulo: "🧀 Empório do Mercado" } };
   const DONOS = { pizzaria: ["🍕", "o dono, o Júlio"], livraria: ["📚", "a dona, a Bruna"], pub: ["🤘", "o dono, o Marcos"], tattoo: ["🖋️", "a tatuadora, a Tokyo"] };
   function lojaAqui() {
     if (sala || fute || barco || pesca || trab) return null;
@@ -494,7 +497,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const ps = (await lerProdutos()).filter(p => p.loja === id); await lerMochila();
     j2(LOJAS[id].titulo, "Cada profissão ganha um salário por minuto de trabalho. O que você compra vai para a mochila 🎒");
     if (sb) sb.from("donos_loja").select("pct_dono,pct_moderador,aluguel_dia").eq("loja", id).maybeSingle().then(r => {
-      if (r.data) $("j2-rodape").textContent = `${(DONOS[id] || ["🛒", "o dono"])[0]} ${Math.round(r.data.pct_dono * 100)}% de cada venda vai para ${(DONOS[id] || ["🛒", "o dono"])[1]}${Number(r.data.aluguel_dia) > 0 ? ` (que paga ${fmt(r.data.aluguel_dia)} 🪙 de aluguel por dia)` : ""}, e ${Math.round(r.data.pct_moderador * 100)}% para a moderação. ` + (id === "tattoo" ? "A tatuagem aparece no braço do seu boneco e no seu nome! 🖋️" : "O que você compra vai para a mochila 🎒"); });
+      if (r.data && Number(r.data.pct_dono) === 0) $("j2-rodape").textContent = "🏛️ Tudo o que é vendido aqui vai para a moderação da ilha. O que você compra vai para a mochila 🎒";
+      else if (r.data) $("j2-rodape").textContent = `${(DONOS[id] || ["🛒", "o dono"])[0]} ${Math.round(r.data.pct_dono * 100)}% de cada venda vai para ${(DONOS[id] || ["🛒", "o dono"])[1]}${Number(r.data.aluguel_dia) > 0 ? ` (que paga ${fmt(r.data.aluguel_dia)} 🪙 de aluguel por dia)` : ""}, e ${Math.round(r.data.pct_moderador * 100)}% para a moderação. ` + (id === "tattoo" ? "A tatuagem aparece no braço do seu boneco e no seu nome! 🖋️" : "O que você compra vai para a mochila 🎒"); });
     const ul = $("j2-lista"); ul.replaceChildren();
     if (!ps.length) { ul.append(linha("A loja abre em breve!", [])); return; }
     for (const p of ps) ul.append(linha(`${p.emoji} ${p.nome} · ${p.preco} 🪙` + (p.fome ? ` · 🍗+${p.fome}` : "") + (p.sede ? ` · 💧+${p.sede}` : "")
@@ -970,7 +974,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         velasAcesas[sala.id + k] = agora + 120000; atividade = { e: "🕯️", ate: agora + 3000 };
         if (conectado) canal.send({ type: "broadcast", event: "vela", payload: { s: sala.id, i: k } });
         return avisar("🕯️ Você acendeu uma vela. Faça um pedido! ✨", 3500); }
-      case "loja": return abrirLoja(def.loja);
+      case "loja": return abrirLoja(p.loja || def.loja);
       case "espelho": { const t = minhasTattoos();
         return avisar(t.length ? `🪞 Suas tatuagens: ${t.map(x => x[0]).join(" ")} · ficou estiloso!` : "🪞 Nenhuma tatuagem ainda... que tal a primeira? 🖋️", 4000); }
       case "aula_prof": return escolherMateria();

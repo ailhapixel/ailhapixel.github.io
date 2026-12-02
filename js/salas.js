@@ -14,6 +14,13 @@
     for (let f = 0; f < 2; f++) for (let k = 0; k * 2 + 1 < w - 1; k++) out.push(R(x + 1 + k * 2, y + 1 + f * 4, 1.4, 3, cores[(k + f * 3) % cores.length]));
     return out; };
 
+  const banca = (x, y, toldo, cores) => {         // banca do mercado: toldo listrado, balcão e montinhos de produtos
+    const out = [];
+    for (let k = 0; k < 9; k++) out.push(R(x + k * 2, y - 3, 2, 2, k % 2 ? "#f4f4f4" : toldo));
+    out.push(R(x, y, 18, 4, "#8a5a32", 1), R(x, y, 18, 1, "#c89a62"));
+    cores.forEach((c, k) => { out.push(R(x + 1 + k * 3.4, y + 0.6, 2.6, 1.6, c), R(x + 1.6 + k * 3.4, y - 0.2, 1.4, 0.9, c)); });
+    return out;
+  };
   const loja = (cfg) => ({
     nome: cfg.nome, w: 56, h: 44, parede: 12, cor: cfg.parede, faixa: cfg.faixa, chao: cfg.chao, loja: cfg.loja,
     moveis: [
@@ -90,6 +97,34 @@
     pub: loja({ nome: "Pub de Rock do Marcos", loja: "pub", parede: "#1e1a22", faixa: "#e03a3a", chao: ["#3a3236", "#2e282c"], balcao: "#4a2a2a",
       botao: "🤘 Ver o cardápio no balcão", fundo: [R(2, 2, 12, 9, "#141218")],
       deco: [{ txt: "ROCK", x: 28, y: 8, c: "#ff4040", tam: 5 }, { e: "🎸", x: 6, y: 8, tam: 5 }, { e: "🥁", x: 11, y: 9, tam: 4 }, { e: "🤘", x: 46, y: 8, tam: 4 }] }),
+    // ---------------- Mercado Público (estilo Mercadão de São Paulo) ----------------
+    mercado: {
+      nome: "Mercado Público", w: 72, h: 60, parede: 14, cor: "#e8dcc0", faixa: "#8a5a32", chao: ["#d8c8a8", "#c8b894"],
+      moveis: [
+        ...[3, 15, 27, 39, 51, 63].flatMap((x, k) => [R(x, 1, 6, 9, "#3a3050"), R(x + 1, 2, 2, 3, ["#e04848", "#4880e0", "#f0c840"][k % 3]),
+          R(x + 3, 2, 2, 3, ["#48b060", "#e04848", "#4880e0"][k % 3]), R(x + 1, 5, 2, 4, ["#f0c840", "#48b060", "#e04848"][k % 3]), R(x + 3, 5, 2, 4, ["#4880e0", "#f0c840", "#48b060"][k % 3])]),
+        ...banca(5, 20, "#d83c3c", ["#e03030", "#8a3ac8", "#48b048", "#f0d040", "#ff8c28"]),
+        ...banca(27, 20, "#e8a020", ["#e8b070", "#f0a0a8", "#e8b070", "#f0a0a8", "#c87838"]),
+        ...banca(49, 20, "#3a9a4a", ["#7ac040", "#6e4a2a", "#ff9c30", "#f4f0e0", "#3a8a3a"]),
+        ...banca(5, 37, "#3a7ac8", ["#bfe6ff", "#a8b4c4", "#ff8a70", "#bfe6ff", "#a8b4c4"]),
+        ...banca(27, 37, "#d84a9a", ["#6e3a1e", "#f4a0c8", "#f8f4f0", "#6a2a8a", "#6e3a1e"]),
+        ...banca(49, 37, "#c8a030", ["#f0d040", "#f8e080", "#a87850", "#6a8a3a", "#f0d040"]),
+        R(24, 28, 1.5, 1.5, "#9a9aa4", 1), R(46.5, 28, 1.5, 1.5, "#9a9aa4", 1),            // pilares
+        ...mesa(10, 51), ...mesa(54, 51),
+      ],
+      deco: [{ txt: "MERCADO PÚBLICO", x: 36, y: 12.6, c: "#6e4a2a", tam: 2.4 },
+             { e: "🍎", x: 14, y: 16.5, tam: 3 }, { e: "🥪", x: 36, y: 16.5, tam: 3 }, { e: "🥤", x: 58, y: 16.5, tam: 3 },
+             { e: "🦐", x: 14, y: 33.5, tam: 3 }, { e: "🍫", x: 36, y: 33.5, tam: 3 }, { e: "🧀", x: 58, y: 33.5, tam: 3 }],
+      pontos: [
+        { x: 14, y: 27, r: 7, acao: "loja", loja: "mercado_frutas", txt: "🍎 Banca de frutas" },
+        { x: 36, y: 27, r: 7, acao: "loja", loja: "mercado_lanches", txt: "🥪 Lanchonete (mortadela e pastel!)" },
+        { x: 58, y: 27, r: 7, acao: "loja", loja: "mercado_bebidas", txt: "🥤 Banca de bebidas" },
+        { x: 14, y: 44, r: 7, acao: "loja", loja: "mercado_peixaria", txt: "🦐 Peixaria" },
+        { x: 36, y: 44, r: 7, acao: "loja", loja: "mercado_doces", txt: "🍫 Doceria" },
+        { x: 58, y: 44, r: 7, acao: "loja", loja: "mercado_emporio", txt: "🧀 Empório" },
+        mesaPonto(10, 51), mesaPonto(54, 51),
+      ],
+    },
     // ---------------- Bar do Avaí ----------------
     avai: {
       nome: "Bar do Avaí", w: 56, h: 44, parede: 12, cor: "#2a5ac8", faixa: "#f4f4f4", chao: ["#2a4a9a", "#f0f0f0"],
@@ -159,6 +194,7 @@
     ["Escola da Ilha", "escola", "🏫 Entrar na sala de aula"], ["Escola Central", "escola2", "🏫 Entrar na sala de aula"],
     ["Padaria", "padaria", "🥖 Entrar na Padaria"], ["Bella Pizza", "pizzaria", "🍕 Entrar na Bella Pizza"],
     ["Livraria Café da Bruna", "livraria", "📚 Entrar na livraria-café"], ["Pub de Rock do Marcos", "pub", "🤘 Entrar no pub de rock"],
+    ["Mercado Público", "mercado", "🏪 Entrar no Mercado Público"],
     ["Bar do Avaí", "avai", "⚽ Entrar no Bar do Avaí"], ["Academia de Lutas", "academia", "🥋 Entrar na Academia"],
     ["Delegacia", "delegacia", "🚔 Entrar na Delegacia"], ["Hospital", "hospital", "🏥 Entrar no Hospital"],
     ["Espaço de Eventos", "eventos", "🎸 Entrar no Espaço de Eventos"],
