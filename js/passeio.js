@@ -50,7 +50,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     $("eu").textContent = mor ? "✅ " + nome : apelido ? "🚶 " + apelido : "🚶 Visitante";
     if (!eu || !apelido) mostrar("b-entrar");
     else if (mor) { mostrar("b-ok"); $("ok-insta").textContent = vinc.insta; }
-    else if (vinc && vinc.status === "pendente") { mostrar("b-pendente"); $("codigo").textContent = vinc.codigo; $("pend-insta").textContent = vinc.insta; }
+    // pedido antigo "pendente" (sistema de código) vira pedido novo: ativa na hora
+    else if (vinc && vinc.status === "pendente") { mostrar("b-pedir"); $("insta").value = vinc.insta; $("recusado").hidden = true; }
     else { mostrar("b-pedir"); $("recusado").hidden = !(vinc && vinc.status === "recusado"); }
   }
   await atualizarConta();
