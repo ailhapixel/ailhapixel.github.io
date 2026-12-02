@@ -125,6 +125,55 @@
         mesaPonto(10, 51), mesaPonto(54, 51),
       ],
     },
+    // ---------------- Central de Segurança ----------------
+    seguranca: {
+      nome: "Central de Segurança", w: 58, h: 46, parede: 12, cor: "#2a3040", faixa: "#3a9ad8", chao: ["#4a505c", "#40464f"],
+      moveis: [
+        ...[0, 1, 2, 3, 4, 5].flatMap(k => [R(3 + (k % 3) * 9, 1 + Math.floor(k / 3) * 5, 8, 4, "#101418"),
+          R(4 + (k % 3) * 9, 2 + Math.floor(k / 3) * 5, 6, 2.4, ["#2a6a4a", "#2a4a6a", "#3a5a3a"][k % 3])]),   // telões das câmeras
+        R(4, 16, 24, 4, "#20242c", 1), R(4, 16, 24, 1, "#3a9ad8"),                          // mesa de controle
+        R(44, 2, 10, 9, "#5a5f6a"), ...[45, 48, 51].map(x => R(x, 3, 2, 7, "#2a2e36")),       // armário de equipamentos
+        R(36, 26, 1, 14, "#6e4a2a", 1), ...[30, 34, 38].map(y => R(50, y, 4, 4, "#f4f4f4")), // estande de tiro
+        ...[30, 34, 38].map(y => R(51, y + 1, 2, 2, "#d83c3c")),
+      ],
+      deco: [{ txt: "CENTRAL DE SEGURANÇA", x: 40, y: 13.5, c: "#3a9ad8", tam: 1.6 }, { e: "🛡️", x: 34, y: 8, tam: 5 }, { e: "🕶️", x: 49, y: 15, tam: 3 }],
+      pontos: [
+        { x: 16, y: 23, r: 8, acao: "cameras", txt: "📹 Vigiar as câmeras da ilha", banco: [8, 24, 22.5] },
+        { x: 42, y: 34, r: 7, acao: "alvo", txt: "🎯 Treinar tiro ao alvo" },
+      ],
+    },
+    // ---------------- Quartel dos Bombeiros ----------------
+    bombeiros: {
+      nome: "Quartel dos Bombeiros", w: 58, h: 46, parede: 12, cor: "#e8e0d8", faixa: "#d83c3c", chao: ["#a8a8b0", "#9c9ca4"],
+      moveis: [
+        R(4, 14, 26, 10, "#d83030", 1), R(4, 14, 26, 2, "#f4f4f4"), R(22, 16, 7, 4, "#9ad0f0"),   // caminhão
+        R(6, 12, 18, 1.2, "#c8c8d0"), ...[8, 12, 16, 20].map(x => R(x, 11.6, 0.6, 2, "#c8c8d0")),  // escada
+        ...[7, 13, 21, 27].map(x => R(x, 24, 3, 2, "#202024")),                                   // rodas
+        R(44, 0, 1.2, 30, "#d8d8e0"),                                                              // poste de descida
+        R(36, 34, 18, 4, "#6e4a2a", 1), R(36, 34, 18, 1.5, "#f4f4f4"),                             // beliche
+        R(34, 14, 6, 5, "#d8a020"), R(35, 15, 4, 3, "#a87810"),                                    // mangueira enrolada
+      ],
+      deco: [{ e: "🚒", x: 17, y: 9, tam: 5 }, { e: "🧯", x: 50, y: 10, tam: 4 }, { e: "🔔", x: 30, y: 7, tam: 4 }, { txt: "193", x: 40, y: 7, c: "#d83c3c", tam: 3 }],
+      pontos: [
+        { x: 17, y: 28, r: 9, acao: "caminhao", txt: "🚒 Sair com o caminhão (sirene!)" },
+        { x: 37, y: 22, r: 6, acao: "mangueira", txt: "🧯 Treinar com a mangueira" },
+        { x: 45, y: 41, r: 7, acao: "deitar", txt: "🛏️ Descansar no beliche", banco: [38, 52, 37] },
+        { x: 30, y: 15, r: 5, acao: "alarme", txt: "🔔 Tocar o alarme" },
+      ],
+    },
+    // ---------------- Escritório de Entregas ----------------
+    entregas: {
+      nome: "Escritório de Entregas", w: 58, h: 46, parede: 12, cor: "#f0e4c8", faixa: "#e8781e", chao: ["#c8b8a0", "#bcac94"],
+      moveis: [
+        ...[3, 17, 31].flatMap(x => [R(x, 1, 12, 10, "#8a6a4a"), ...[0, 1, 2, 3].flatMap(k => [R(x + 1 + k * 2.8, 2, 2.4, 3.4, "#c89a5a"), R(x + 1 + k * 2.8, 6, 2.4, 3.4, "#b88a4a")])]),  // prateleiras de caixas
+        R(10, 17, 30, 4, "#e8781e", 1), R(10, 17, 30, 1, "#f4f4f4"),                                // balcão
+        R(46, 26, 8, 3, "#3a3a44", 1), R(46, 22, 3, 4, "#e8781e"), R(48, 29, 2, 2, "#202024"), R(52, 29, 2, 2, "#202024"),  // moto
+        R(46, 36, 8, 2, "#2a6ab8", 1),                                                              // bicicleta
+      ],
+      deco: [{ txt: "ENTREGAS", x: 50.5, y: 7, c: "#e8781e", tam: 1.8 }, { e: "📦", x: 25, y: 17, tam: 3 }, { e: "🛵", x: 50, y: 21, tam: 4 },
+             { e: "📋", x: 15, y: 17, tam: 3 }],
+      pontos: [{ x: 25, y: 24, r: 8, acao: "pegar_entrega", txt: "📦 Pegar uma entrega" }],
+    },
     // ---------------- Bar do Avaí ----------------
     avai: {
       nome: "Bar do Avaí", w: 56, h: 44, parede: 12, cor: "#2a5ac8", faixa: "#f4f4f4", chao: ["#2a4a9a", "#f0f0f0"],
@@ -196,7 +245,8 @@
     ["Livraria Café da Bruna", "livraria", "📚 Entrar na livraria-café"], ["Pub de Rock do Marcos", "pub", "🤘 Entrar no pub de rock"],
     ["Mercado Público", "mercado", "🏪 Entrar no Mercado Público"],
     ["Bar do Avaí", "avai", "⚽ Entrar no Bar do Avaí"], ["Academia de Lutas", "academia", "🥋 Entrar na Academia"],
-    ["Delegacia", "delegacia", "🚔 Entrar na Delegacia"], ["Hospital", "hospital", "🏥 Entrar no Hospital"],
+    ["Delegacia", "delegacia", "🚔 Entrar na Delegacia"], ["Central de Segurança", "seguranca", "🛡️ Entrar na Central de Segurança"],
+    ["Quartel dos Bombeiros", "bombeiros", "🚒 Entrar no Quartel"], ["Escritório de Entregas", "entregas", "📦 Entrar no Escritório de Entregas"], ["Hospital", "hospital", "🏥 Entrar no Hospital"],
     ["Espaço de Eventos", "eventos", "🎸 Entrar no Espaço de Eventos"],
   ];
 })();

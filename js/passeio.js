@@ -950,6 +950,37 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     }
     return m;
   }
+  const CAMERAS = ["📹 Câmera 2: tudo tranquilo no Mercado Público", "📹 Câmera 5: pombo suspeito na Praça 🐦", "📹 Câmera 1: capivara atravessando a rua 🦫",
+    "📹 Câmera 7: o malandro tá vendendo coco sem água de novo 🥥", "📹 Câmera 3: movimento no Pub de Rock 🤘", "📹 Câmera 4: alguém pescou uma bota no Trapiche 👢"];
+  let proxCamera = 0, entrega = null;
+  async function pegarEntrega() {
+    if (entrega) return avisar(`📦 Você já tem uma entrega para ${entrega.nome}. Siga a seta!`, 3500);
+    let insta;
+    if (logado()) { const { data, error } = await sb.rpc("comecar_entrega"); if (error) return avisar("⚠️ " + erroImersao(error), 4000); insta = data.insta; }
+    else if (modoDemo()) { const cs = casas.filter(c => c.insta); insta = cs[Math.random() * cs.length | 0].insta; }
+    else return avisar("Entre com o seu @ (botão 🔗) para fazer entregas 📦", 4000);
+    const c = casas.find(x => (x.insta || "").toLowerCase() === String(insta || "").toLowerCase());
+    if (!c) return avisar("⚠️ Não achei o endereço dessa entrega. Tente de novo.", 3500);
+    entrega = { insta, nome: c.nome, bairro: c.bairro || "", x: c.bx + 3, y: c.by + 3, t0: performance.now() };
+    irPara({ nome: "Entrega: casa de " + c.nome, x: entrega.x, y: entrega.y, e: "📦", entrega: true });
+    avisar(`📦 Entrega para ${c.nome}${entrega.bairro ? " (" + entrega.bairro.toLowerCase() + ")" : ""}! Siga a seta amarela 🛵`, 5000);
+  }
+  async function fazerEntrega() {
+    if (!entrega || acaoEmAndamento) return; acaoEmAndamento = true;
+    try {
+      let ganho;
+      if (logado()) { const { data, error } = await sb.rpc("entregar"); if (error) throw error; ganho = Number(data.ganho); moedas = Number(data.moedas); }
+      else { const falta = 35000 - (performance.now() - entrega.t0);
+        if (falta > 0) throw new Error(`CEDO: chegou rápido demais! Espere ${Math.ceil(falta / 1000)} segundos.`);
+        ganho = /entregador/.test(sem(profissao || "")) ? 5 : 2.5; moedas = Math.round((moedas + ganho) * 100) / 100; localStorage.setItem("ilha_moedas_demo", moedas); }
+      avisar(`📦 Entregue para ${entrega.nome}! +${fmt(ganho)} 🪙 · Volte ao Escritório de Entregas para pegar outra`, 5500);
+      entrega = null; destino = null; hud();
+    } catch (e) { const m = String(e && e.message || e);
+      if (m.includes("CEDO")) avisar("⏱️ " + m.replace(/^.*CEDO: /, ""), 3500);
+      else if (m.includes("EXPIROU") || m.includes("SEM_ENTREGA")) { avisar("⚠️ " + m.replace(/^.*?(EXPIROU|SEM_ENTREGA): /, ""), 4500); entrega = null; destino = null; }
+      else avisar("⚠️ " + erroImersao(e), 4000);
+    } finally { acaoEmAndamento = false; }
+  }
   const GOLS = ["⚽ GOOOOL do Avaí!!", "😱 Na trave! Quase!", "🟨 Cartão amarelo pro adversário!", "🦁 Vai, Avaí!", "🧤 Que defesa do goleiro!", "📣 A torcida canta alto!"];
   const BOS = ["📋 B.O. registrado: alguém roubou a pizza do Júlio 🍕", "📋 B.O.: um pombo fez cocô no seu carro 🐦", "📋 B.O.: barulho no pub de rock depois das 22h 🤘",
     "📋 B.O.: o malandro da praia vendeu um coco sem água 🥥", "📋 B.O.: capivara invadiu a lagoa de novo 🦫"];
@@ -988,6 +1019,12 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       case "palco": pos = { x: 30, y: 16 }; alvo = null; atividade = { e: "🎤", ate: performance.now() + 15000 }; forcar = true;
         return avisar("🎤 Você subiu no palco! A galera tá curtindo 🎵", 3500);
       case "show": atividade = { e: "🙌", ate: performance.now() + 8000 }; return avisar("🙌 Que show! 🎶", 2500);
+      case "cameras": sentar(p, "📹"); proxCamera = performance.now() + 3500; return avisar("📹 Você assumiu as câmeras da ilha. Fique de olho!", 3000);
+      case "alvo": atividade = { e: "🎯", ate: performance.now() + 5000 }; return avisar(["🎯 Na mosca!", "🎯 Quase no centro!", "🎯 Tiro certeiro!"][Math.random() * 3 | 0], 2500);
+      case "caminhao": atividade = { e: "🚨", ate: performance.now() + 6000 }; return avisar("🚒 UÓÓÓ UÓÓÓ! O caminhão saiu pra um resgate... era um gato na árvore 🐈", 4500);
+      case "mangueira": atividade = { e: "💦", ate: performance.now() + 5000 }; return avisar("🧯 Treino com a mangueira: fogo apagado! 💦", 3000);
+      case "alarme": atividade = { e: "🔔", ate: performance.now() + 3000 }; return avisar("🔔 TRIM TRIM! Todo mundo pro caminhão! 🚒", 3000);
+      case "pegar_entrega": return pegarEntrega();
     }
   }
   function escolherMateria() {
@@ -1256,6 +1293,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     else if (pp) $("sala-acao").textContent = pp.txt;
     $("sala-acao").onclick = () => { if (sentado) levantar(); else if (pp) fazerPonto(pp); };
     if (aulaT && agora - aulaT.t0 >= 60000) terminarAula();
+    if (sentado && sentado.acao === "cameras" && agora > proxCamera) { proxCamera = agora + 7000 + Math.random() * 5000; avisar(CAMERAS[Math.random() * CAMERAS.length | 0], 3500); }
+    if (entrega && agora - entrega.t0 > 15 * 60000) { entrega = null; destino = null; avisar("⌛ A entrega demorou demais e foi cancelada. Pegue outra no Escritório.", 4500); }
+    $("entrega").hidden = !entrega || !!sala || !!fute;
+    if (entrega && !sala) { const dE = Math.hypot(entrega.x - pos.x, entrega.y - pos.y);
+      $("entrega").textContent = dE < 10 ? `📦 Entregar para ${entrega.nome}` : `📦 Entrega: ${entrega.nome} · ${Math.round(dE)} m`; }
     if (sentado && sentado.acao === "jogo" && agora > proxGol) { proxGol = agora + 7000 + Math.random() * 6000; avisar(GOLS[Math.random() * GOLS.length | 0], 3000); }
     const no = naObra() && obraAt && !trab;
     $("obra").hidden = !no; if (no) $("obra").textContent = obraAt.pronta ? `${obraAt.emoji} ${obraAt.nome}: PRONTO! 🎉` : `🧱 Obra do ${obraAt.nome.replace(/ da Ilha$/, "")}: ${obraPct()}%`;
@@ -1268,6 +1310,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     setTimeout(() => { entrarSala({ id, lugar: en ? en[0] : "", dono: id === "tattoo" ? "@o_tokyo__" : null });
       const sp = qsDemo.get("salapos"); if (sp) { const [x, y] = sp.split(",").map(Number); pos = { x, y }; } }, 300); }
   $("sair").onclick = sairSala;
+  $("entrega").onclick = () => { if (!entrega) return;
+    if (Math.hypot(entrega.x - pos.x, entrega.y - pos.y) < 10) fazerEntrega();
+    else irPara({ nome: "Entrega: casa de " + entrega.nome, x: entrega.x, y: entrega.y, e: "📦", entrega: true }); };
   $("obra").onclick = abrirObra;
   $("fute").onclick = () => { if (fute) fute = null; else comecarFute(); };
 
@@ -1328,7 +1373,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   function desenharSeta(sx, sy, agora) {
     if (!destino || sala || fute) return;
     const dx = destino.x - pos.x, dy = destino.y - pos.y, d = Math.hypot(dx, dy);
-    if (d < 8) { avisar(`📍 Você chegou: ${destino.e} ${destino.nome}!`, 3500); destino = null; return; }
+    if (d < 8) { if (destino.entrega) return; avisar(`📍 Você chegou: ${destino.e} ${destino.nome}!`, 3500); destino = null; return; }
     const a = Math.atan2(dy, dx), rr = 44 + Math.sin(agora / 200) * 4, ax = sx + Math.cos(a) * rr, ay = sy - 5 * F + Math.sin(a) * rr;
     ctx.save(); ctx.translate(ax, ay); ctx.rotate(a);
     ctx.fillStyle = "#ffcd50"; ctx.strokeStyle = "#14182e"; ctx.lineWidth = 3;
