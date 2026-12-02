@@ -494,7 +494,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const ps = (await lerProdutos()).filter(p => p.loja === id); await lerMochila();
     j2(LOJAS[id].titulo, "Cada profissão ganha um salário por minuto de trabalho. O que você compra vai para a mochila 🎒");
     if (sb) sb.from("donos_loja").select("pct_dono,pct_moderador,aluguel_dia").eq("loja", id).maybeSingle().then(r => {
-      if (r.data) $("j2-rodape").textContent = `${(DONOS[id] || ["🛒", "o dono"])[0]} ${Math.round(r.data.pct_dono * 100)}% de cada venda vai para ${(DONOS[id] || ["🛒", "o dono"])[1]} (que paga ${fmt(r.data.aluguel_dia)} 🪙 de aluguel por dia), e ${Math.round(r.data.pct_moderador * 100)}% para a moderação. ` + (id === "tattoo" ? "A tatuagem aparece no braço do seu boneco e no seu nome! 🖋️" : "O que você compra vai para a mochila 🎒"); });
+      if (r.data) $("j2-rodape").textContent = `${(DONOS[id] || ["🛒", "o dono"])[0]} ${Math.round(r.data.pct_dono * 100)}% de cada venda vai para ${(DONOS[id] || ["🛒", "o dono"])[1]} ${Number(r.data.aluguel_dia) > 0 ? ` (que paga ${fmt(r.data.aluguel_dia)} 🪙 de aluguel por dia)` : ""}, e ${Math.round(r.data.pct_moderador * 100)}% para a moderação. ` + (id === "tattoo" ? "A tatuagem aparece no braço do seu boneco e no seu nome! 🖋️" : "O que você compra vai para a mochila 🎒"); });
     const ul = $("j2-lista"); ul.replaceChildren();
     if (!ps.length) { ul.append(linha("A loja abre em breve!", [])); return; }
     for (const p of ps) ul.append(linha(`${p.emoji} ${p.nome} · ${p.preco} 🪙` + (p.fome ? ` · 🍗+${p.fome}` : "") + (p.sede ? ` · 💧+${p.sede}` : "")
