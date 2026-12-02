@@ -146,10 +146,22 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     return null;
   }
   let destinoAcao = null;
+  // procura, perto de p, um ponto onde dá para ficar (a pé ou de barco)
+  function lugarValido(x, y, emBarco) { const b0 = barco; barco = emBarco; const r = anda(x, y); barco = b0; return r; }
+  function acharLugar(p, emBarco, raio = 10) {
+    for (let r = 0; r <= raio; r++)
+      for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        const x = Math.round(p.x) + dx, y = Math.round(p.y) + dy;
+        if (lugarValido(x, y, emBarco)) return { x, y };
+      }
+    return null;
+  }
   $("acao").onclick = () => {
     if (!destinoAcao) return;
-    barco = !barco; pos = { x: destinoAcao.x, y: destinoAcao.y }; alvo = null;
-    if (!anda(pos.x, pos.y)) { barco = !barco; return; }
+    const novo = !barco, p = acharLugar(destinoAcao, novo);
+    if (!p) return avisar(novo ? "⛵ Chegue mais perto da água para pegar o barco." : "🏝️ Chegue mais perto da areia para descer.", 3000);
+    barco = novo; pos = p; alvo = null; pesca = null; forcar = true;
   };
 
   // ---------- desenho do boneco (5 x 9 quadradinhos) ----------
@@ -1281,6 +1293,12 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       passo += dt * 7;
     } else passo = 0;
 
+    // destrava: se o boneco ficou num lugar impossível (barco em terra ou a pé dentro de parede), leva para o lugar certo mais perto
+    if (!sala && !anda(pos.x, pos.y)) {
+      const p = acharLugar(pos, barco, 14);
+      if (p) pos = p; else { const q = acharLugar(pos, !barco, 14); if (q) { barco = !barco; pos = q; } }
+      alvo = null; forcar = true;
+    }
     // botão do barco
     destinoAcao = sala || fute ? null : barco ? pertoDe(1, 8) : pertoDe(2, 14);
     $("acao").hidden = !destinoAcao || !!pesca;
