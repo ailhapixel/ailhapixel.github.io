@@ -1310,6 +1310,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     setTimeout(() => { entrarSala({ id, lugar: en ? en[0] : "", dono: id === "tattoo" ? "@o_tokyo__" : null });
       const sp = qsDemo.get("salapos"); if (sp) { const [x, y] = sp.split(",").map(Number); pos = { x, y }; } }, 300); }
   $("sair").onclick = sairSala;
+  if (modoDemo() && qsDemo.get("entrega")) setTimeout(() => {        // teste/vídeo no PC: entrega já em andamento, perto da casa
+    const c = casas.find(x => (x.insta || "").toLowerCase() === qsDemo.get("entrega").toLowerCase());
+    if (c) { entrega = { insta: c.insta, nome: c.nome, bairro: c.bairro || "", x: c.bx + 3, y: c.by + 3, t0: performance.now() - 60000 };
+      destino = { nome: "Entrega: casa de " + c.nome, x: entrega.x, y: entrega.y, e: "📦", entrega: true }; } }, 400);
   $("entrega").onclick = () => { if (!entrega) return;
     if (Math.hypot(entrega.x - pos.x, entrega.y - pos.y) < 10) fazerEntrega();
     else irPara({ nome: "Entrega: casa de " + entrega.nome, x: entrega.x, y: entrega.y, e: "📦", entrega: true }); };
