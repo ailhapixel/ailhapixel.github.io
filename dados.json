@@ -1,5 +1,5 @@
 {
- "moradores_total": 91,
+ "moradores_total": 92,
  "teste": false,
  "largura": 810,
  "altura": 2880,
@@ -340,6 +340,15 @@
    "lugar": "Espaço de Eventos",
    "emoji": "🎸",
    "acao": "fazendo show no palco"
+  },
+  {
+   "chave": "moderador",
+   "nome": "Moderação da ilha",
+   "padrao": "moderad",
+   "salario": 15,
+   "lugar": "Mercado Público",
+   "emoji": "🛡️",
+   "acao": "cuidando da ilha"
   },
   {
    "chave": "gcm",
@@ -1721,6 +1730,17 @@
    "prof": "fazendeiro",
    "x": 423,
    "y": 1635
+  },
+  {
+   "nome": "Juan",
+   "profissao": "Moderador da ilha",
+   "bairro": "CENTRO",
+   "insta": "@dellocurioso",
+   "dia": 6,
+   "cargo": "Moderação",
+   "prof": "moderador",
+   "x": 66,
+   "y": 498
   }
  ],
  "lugares": [
