@@ -1,5 +1,5 @@
 {
- "moradores_total": 87,
+ "moradores_total": 91,
  "teste": false,
  "largura": 810,
  "altura": 2880,
@@ -127,8 +127,8 @@
   },
   {
    "chave": "seguranca",
-   "nome": "Segurança",
-   "padrao": "seguranc",
+   "nome": "Segurança / Vigia",
+   "padrao": "seguranc|vigia",
    "salario": 10,
    "lugar": "Central de Segurança",
    "emoji": "🛡️",
@@ -340,6 +340,24 @@
    "lugar": "Espaço de Eventos",
    "emoji": "🎸",
    "acao": "fazendo show no palco"
+  },
+  {
+   "chave": "gcm",
+   "nome": "Guarda Municipal (GCM)",
+   "padrao": "gcm|guarda municipal",
+   "salario": 12,
+   "lugar": "Delegacia",
+   "emoji": "🚨",
+   "acao": "patrulhando com a Guarda Municipal"
+  },
+  {
+   "chave": "fazendeiro",
+   "nome": "Fazendeiro(a)",
+   "padrao": "fazend",
+   "salario": 10,
+   "lugar": "Parque da Lagoa",
+   "emoji": "🚜",
+   "acao": "cuidando da horta no parque"
   },
   {
    "chave": "gerente_pub",
@@ -1659,6 +1677,50 @@
    "prof": "futevolei",
    "x": 447,
    "y": 99
+  },
+  {
+   "nome": "Murilo",
+   "profissao": "Jogador de futebol",
+   "bairro": "PRAIA",
+   "insta": "@murilobessauer",
+   "dia": 6,
+   "cargo": "",
+   "prof": "jogador",
+   "x": 552,
+   "y": 873
+  },
+  {
+   "nome": "Marcos",
+   "profissao": "Guarda Municipal (GCM)",
+   "bairro": "SUL",
+   "insta": "@marcosvini.01",
+   "dia": 6,
+   "cargo": "",
+   "prof": "gcm",
+   "x": 423,
+   "y": 1506
+  },
+  {
+   "nome": "Thiago",
+   "profissao": "Vigia",
+   "bairro": "CENTRO",
+   "insta": "@thiagoredsb",
+   "dia": 6,
+   "cargo": "",
+   "prof": "seguranca",
+   "x": 132,
+   "y": 459
+  },
+  {
+   "nome": "Matheus",
+   "profissao": "Fazendeiro",
+   "bairro": "SUL",
+   "insta": "@matheus.kochenborger",
+   "dia": 6,
+   "cargo": "",
+   "prof": "fazendeiro",
+   "x": 423,
+   "y": 1635
   }
  ],
  "lugares": [
@@ -1763,7 +1825,7 @@
   },
   {
    "nome": "Bar do Avaí",
-   "desc": "Do presidente Caio · time da ilha: 4/5 jogadores · faltam 1 pra começar o estádio ⚽",
+   "desc": "Do presidente Caio · time da ilha: 5/5 jogadores · obras do estádio liberadas! ⚽",
    "prioridade": 0,
    "x0": 528,
    "y0": 1446,

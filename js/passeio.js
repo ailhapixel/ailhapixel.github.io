@@ -1085,7 +1085,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // =====================================================================
   const qsDemo = new URLSearchParams(location.search);
   async function lerObra() {
-    if (sb) { const r = await sb.rpc("obra_agora"); if (!r.error && r.data) { obraAt = r.data; return; } }
+    if (sb && !(modoDemo() && qsDemo.get("obra"))) { const r = await sb.rpc("obra_agora"); if (!r.error && r.data) { obraAt = r.data; return; } }
     if (modoDemo()) { const dd = JSON.parse(localStorage.getItem("ilha_obra_demo") || "null") || { t: +(qsDemo.get("obra") || 0), meus: 0 };
       obraAt = { id: "shopping", nome: "Shopping da Ilha", emoji: "🛍️", meta: 500, tijolos: Math.min(500, dd.t), pronta: dd.t >= 500,
         top: dd.meus ? [{ insta: "@demo", tijolos: dd.meus }] : [] }; }
@@ -1225,7 +1225,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const f = fute, Wt = tela.width, Ht = tela.height;
     if (!f.fim) { f.vy += f.g * dt; f.by += f.vy * dt; f.bx += f.vx * dt;
       if (f.bx < 0.12 || f.bx > 0.88) { f.vx = -f.vx; f.bx = Math.max(0.12, Math.min(0.88, f.bx)); }
-      if (f.by > 0.9) acabarFute(); }
+      if (f.by > 0.9) acabarFute();
+      if (modoDemo() && qsDemo.get("autofute") && f.vy > 0 && f.by > 0.62) toqueFute(); }   // só para gravar vídeo no PC
     f.px += (f.bx - f.px) * Math.min(1, dt * 6);
     const g1 = ctx.createLinearGradient(0, 0, 0, Ht); g1.addColorStop(0, "#5ab4f0"); g1.addColorStop(0.55, "#bfe6ff"); g1.addColorStop(0.56, "#2a7ab8"); g1.addColorStop(0.62, "#2a7ab8"); g1.addColorStop(0.63, "#f0dca0"); g1.addColorStop(1, "#e4cc88");
     ctx.fillStyle = g1; ctx.fillRect(0, 0, Wt, Ht);
@@ -1264,7 +1265,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
   if (modoDemo() && qsDemo.get("sala")) {           // teste no PC: ?demo=...&sala=tattoo (entra direto na sala)
     const id = qsDemo.get("sala"), en = ENTRADAS.find(e => e[1] === id);
-    setTimeout(() => entrarSala({ id, lugar: en ? en[0] : "", dono: id === "tattoo" ? "@o_tokyo__" : null }), 300); }
+    setTimeout(() => { entrarSala({ id, lugar: en ? en[0] : "", dono: id === "tattoo" ? "@o_tokyo__" : null });
+      const sp = qsDemo.get("salapos"); if (sp) { const [x, y] = sp.split(",").map(Number); pos = { x, y }; } }, 300); }
   $("sair").onclick = sairSala;
   $("obra").onclick = abrirObra;
   $("fute").onclick = () => { if (fute) fute = null; else comecarFute(); };
