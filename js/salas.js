@@ -1,0 +1,166 @@
+"use strict";
+// Interiores dos lugares da ilha (o passeio.js desenha e deixa andar dentro).
+// Medidas em "pixels do mundo". Cada sala: w, h, parede (altura da parede no topo), cores, móveis e pontos de ação.
+// Móvel: { x, y, w, h, c: cor, s: 1 se é sólido (não dá para atravessar) }  ·  texto: { txt, x, y, c, tam }  ·  emoji: { e, x, y, tam }
+// Ponto: { x, y, r, acao, txt, banco?: [x0, x1, yAssento] , so?: "professor" }
+(function () {
+  const R = (x, y, w, h, c, s) => ({ x, y, w, h, c, s: s ? 1 : 0 });
+  const mesa = (x, y, cor = "#8a5a32") => [R(x, y, 8, 4, cor, 1), R(x + 1, y + 4, 1, 1, "#5a3a1e"), R(x + 6, y + 4, 1, 1, "#5a3a1e"),
+    R(x - 2, y + 1, 2, 2, "#c84a3a"), R(x + 8, y + 1, 2, 2, "#c84a3a")];
+  const mesaPonto = (x, y) => ({ x: x + 4, y: y + 7, r: 6, acao: "sentar", txt: "🪑 Sentar à mesa", banco: [x + 1, x + 7, y + 3.5] });
+  const vitral = (x, y) => [R(x, y, 6, 8, "#3a3050"), R(x + 1, y + 1, 2, 3, "#e04848"), R(x + 3, y + 1, 2, 3, "#4880e0"),
+    R(x + 1, y + 4, 2, 3, "#f0c840"), R(x + 3, y + 4, 2, 3, "#48b060")];
+  const prateleira = (x, y, w, cores) => { const out = [R(x, y, w, 9, "#6e4a2a")];
+    for (let f = 0; f < 2; f++) for (let k = 0; k * 2 + 1 < w - 1; k++) out.push(R(x + 1 + k * 2, y + 1 + f * 4, 1.4, 3, cores[(k + f * 3) % cores.length]));
+    return out; };
+
+  const loja = (cfg) => ({
+    nome: cfg.nome, w: 56, h: 44, parede: 12, cor: cfg.parede, faixa: cfg.faixa, chao: cfg.chao, loja: cfg.loja,
+    moveis: [
+      ...(cfg.fundo || []),
+      R(8, 15, 40, 4, cfg.balcao, 1), R(8, 15, 40, 1, "#f4f4f4"),                       // balcão
+      ...mesa(8, 29), ...mesa(24, 33), ...mesa(40, 29),
+    ],
+    deco: cfg.deco,
+    pontos: [{ x: 28, y: 22, r: 7, acao: "loja", txt: cfg.botao }, mesaPonto(8, 29), mesaPonto(24, 33), mesaPonto(40, 29)],
+  });
+
+  window.SALAS = {
+    // ---------------- igreja ----------------
+    igreja: {
+      nome: "Catedral", w: 60, h: 52, parede: 12, cor: "#e8e0d0", faixa: "#c8b89a", chao: ["#8a6a4a", "#7e6044"],
+      moveis: [
+        ...vitral(5, 2), ...vitral(16, 2), ...vitral(38, 2), ...vitral(49, 2),
+        R(27, 12, 6, 40, "#a03030"),                                                    // tapete vermelho
+        R(19, 12, 22, 5, "#c8b89a", 1), R(24, 12, 12, 3, "#f4f4f4", 1),                 // altar
+        R(29.2, 2.5, 1.6, 8, "#e8b830"), R(26.8, 4.5, 6.4, 1.6, "#e8b830"),               // cruz dourada
+        ...[22, 29, 36, 43].flatMap(y => [R(5, y, 19, 2, "#6e4a2a", 1), R(36, y, 19, 2, "#6e4a2a", 1)]),
+      ],
+      deco: [{ e: "🌷", x: 20, y: 11, tam: 3 }, { e: "🌷", x: 40, y: 11, tam: 3 }],
+      velas: [[21.5, 13.5], [23, 13.5], [37, 13.5], [38.5, 13.5]],
+      pontos: [
+        { x: 30, y: 20, r: 6, acao: "vela", txt: "🕯️ Acender uma vela" },
+        ...[22, 29, 36, 43].flatMap(y => [{ x: 14, y: y + 3, r: 9, acao: "rezar", txt: "🙏 Sentar e rezar", banco: [7, 22, y + 1.5] },
+                                          { x: 46, y: y + 3, r: 9, acao: "rezar", txt: "🙏 Sentar e rezar", banco: [38, 53, y + 1.5] }]),
+      ],
+    },
+    // ---------------- sala de aula (as duas escolas) ----------------
+    escola: {
+      nome: "Sala de aula", w: 60, h: 50, parede: 12, cor: "#f0e6c8", faixa: "#c8a870", chao: ["#c8a070", "#bc9466"],
+      moveis: [
+        R(13, 1, 34, 10, "#6e4a2a"), R(14, 2, 32, 8, "#2f5a3a"),                         // lousa
+        R(24, 17, 12, 4, "#8a5a32", 1),                                                   // mesa do professor
+        ...[8, 26, 44].flatMap(x => [27, 34, 41].map(y => R(x, y, 8, 2, "#b07a42", 1))),  // carteiras
+      ],
+      lousa: [16, 4],
+      deco: [{ e: "🌎", x: 6, y: 7, tam: 5 }, { e: "🕒", x: 54, y: 6, tam: 4 }, { e: "📚", x: 33, y: 17, tam: 3 }, { e: "🍎", x: 26, y: 17, tam: 2.5 }],
+      pontos: [
+        { x: 30, y: 24, r: 5, acao: "aula_prof", txt: "📚 Escolher a matéria da aula", so: "professor" },
+        ...[8, 26, 44].flatMap(x => [27, 34, 41].map(y => ({ x: x + 4, y: y + 4, r: 4, acao: "aula", txt: "📖 Sentar e assistir aula", banco: [x + 2, x + 6, y + 1.5] }))),
+      ],
+    },
+    // ---------------- estúdio de tattoo da Tokyo ----------------
+    tattoo: {
+      nome: "Estúdio de Tattoo da Tokyo", w: 52, h: 42, parede: 12, cor: "#2a2230", faixa: "#ff4fa0", chao: ["#e8e8e8", "#202024"], loja: "tattoo",
+      moveis: [
+        ...[3, 11, 19].map(x => R(x, 2, 6, 7, "#f4ecd8")),                               // quadros de desenhos
+        R(36, 2, 9, 9, "#9ad0f0"), R(36, 2, 9, 1, "#6e6e7e"),                            // espelho
+        R(8, 20, 12, 4, "#1a1a1e", 1), R(18, 18, 3, 3, "#1a1a1e", 1),                      // cadeira de tatuagem
+        R(23, 16, 1, 8, "#888898"), R(21, 15, 5, 2, "#f0e070"),                          // luminária
+        R(30, 28, 18, 3, "#5a3a50", 1),                                                   // balcão
+      ],
+      deco: [{ e: "⚓", x: 6, y: 6.5, tam: 4 }, { e: "💀", x: 14, y: 6.5, tam: 4 }, { e: "🐉", x: 22, y: 6.5, tam: 4 },
+             { txt: "TOKYO INK", x: 30, y: 10.5, c: "#ff6ab8", tam: 3 }, { e: "🪴", x: 48, y: 15, tam: 4 }, { e: "🖋️", x: 33, y: 28, tam: 3 }],
+      pontos: [
+        { x: 14, y: 27, r: 6, acao: "loja", txt: "🖋️ Fazer uma tatuagem" },
+        { x: 40, y: 15, r: 5, acao: "espelho", txt: "🪞 Olhar no espelho" },
+      ],
+    },
+    // ---------------- lojas ----------------
+    padaria: loja({ nome: "Padaria da Ilha", loja: "padaria", parede: "#f4e4c4", faixa: "#d8a868", chao: ["#e8d8b8", "#dccbaa"], balcao: "#a87848",
+      botao: "🥖 Ver o cardápio no balcão",
+      deco: [{ e: "🥖", x: 12, y: 8, tam: 5 }, { e: "🥐", x: 22, y: 8, tam: 5 }, { e: "🍩", x: 34, y: 8, tam: 5 }, { e: "🎂", x: 44, y: 8, tam: 5 }] }),
+    pizzaria: loja({ nome: "Bella Pizza do Júlio", loja: "pizzaria", parede: "#f4f0ec", faixa: "#3a9a4a", chao: ["#c83c3c", "#f0f0f0"], balcao: "#5a3a2a",
+      botao: "🍕 Ver o cardápio no balcão", fundo: [R(40, 2, 12, 9, "#a0503a"), R(43, 6, 6, 4, "#2a1a14"), R(44, 8, 4, 2, "#ff8c28")],
+      deco: [{ e: "🍕", x: 10, y: 8, tam: 5 }, { e: "🧀", x: 22, y: 8, tam: 4 }, { e: "🔥", x: 46, y: 9.5, tam: 3 }] }),
+    livraria: loja({ nome: "Livraria Café da Bruna", loja: "livraria", parede: "#e8dcc8", faixa: "#7a5a3a", chao: ["#a87a52", "#9c6e48"], balcao: "#6e4a2a",
+      botao: "📚 Ver livros e café no balcão",
+      fundo: [...prateleira(2, 1, 16, ["#c84a3a", "#3a7ac8", "#e8c040", "#4aa860", "#8a4ac8"]), ...prateleira(38, 1, 16, ["#3a7ac8", "#e8c040", "#c84a3a", "#4aa860"])],
+      deco: [{ e: "☕", x: 28, y: 8, tam: 5 }] }),
+    pub: loja({ nome: "Pub de Rock do Marcos", loja: "pub", parede: "#1e1a22", faixa: "#e03a3a", chao: ["#3a3236", "#2e282c"], balcao: "#4a2a2a",
+      botao: "🤘 Ver o cardápio no balcão", fundo: [R(2, 2, 12, 9, "#141218")],
+      deco: [{ txt: "ROCK", x: 28, y: 8, c: "#ff4040", tam: 5 }, { e: "🎸", x: 6, y: 8, tam: 5 }, { e: "🥁", x: 11, y: 9, tam: 4 }, { e: "🤘", x: 46, y: 8, tam: 4 }] }),
+    // ---------------- Bar do Avaí ----------------
+    avai: {
+      nome: "Bar do Avaí", w: 56, h: 44, parede: 12, cor: "#2a5ac8", faixa: "#f4f4f4", chao: ["#2a4a9a", "#f0f0f0"],
+      moveis: [
+        R(17, 1, 22, 10, "#141414"), R(18, 2, 20, 8, "#3aa04a"), R(27.5, 2, 1, 8, "#f4f4f4"),   // TV com o jogo
+        R(4, 16, 4, 20, "#6e4a2a", 1),                                                     // balcão lateral
+        ...mesa(16, 30, "#2a5ac8"), ...mesa(34, 30, "#2a5ac8"),
+        ...[18, 24].map(y => R(14, y, 28, 2, "#6e4a2a", 1)),                               // bancos para ver o jogo
+      ],
+      deco: [{ txt: "AVAÍ 2 x 0", x: 28, y: 4.3, c: "#ffffff", tam: 2.2 }, { e: "⚽", x: 23, y: 8.5, tam: 2.5 }, { e: "🏆", x: 46, y: 8, tam: 5 }, { e: "🦁", x: 8, y: 8, tam: 5 }],
+      pontos: [
+        ...[18, 24].map(y => ({ x: 28, y: y + 3, r: 14, acao: "jogo", txt: "📺 Sentar e assistir o jogo", banco: [16, 40, y + 1.5] })),
+        mesaPonto(16, 30), mesaPonto(34, 30),
+      ],
+    },
+    // ---------------- Academia de Lutas ----------------
+    academia: {
+      nome: "Academia de Lutas", w: 56, h: 44, parede: 12, cor: "#d8d8e0", faixa: "#c83c3c", chao: ["#9a9aa4", "#8e8e98"],
+      moveis: [
+        R(10, 16, 36, 22, "#3a6ac8"), R(11, 17, 34, 20, "#4a7ad8"),                        // tatame
+        R(3, 14, 3, 7, "#c83c3c", 1), R(50, 14, 3, 7, "#c83c3c", 1),                        // sacos de pancada
+      ],
+      deco: [{ e: "🥋", x: 10, y: 10, tam: 5 }, { e: "🥊", x: 46, y: 10, tam: 5 }, { txt: "JIU-JITSU · BOXE", x: 28, y: 6, c: "#c83c3c", tam: 2.4 }],
+      pontos: [
+        { x: 28, y: 28, r: 9, acao: "treinar", txt: "🥋 Treinar no tatame" },
+        { x: 5, y: 24, r: 5, acao: "saco", txt: "🥊 Bater no saco" }, { x: 51, y: 24, r: 5, acao: "saco", txt: "🥊 Bater no saco" },
+      ],
+    },
+    // ---------------- Delegacia ----------------
+    delegacia: {
+      nome: "Delegacia", w: 58, h: 44, parede: 12, cor: "#c8d0e0", faixa: "#2a4a9a", chao: ["#a8b0bc", "#9ca4b0"],
+      moveis: [
+        R(6, 16, 14, 4, "#6e5a4a", 1), R(3, 2, 6, 9, "#7a8090"),                            // mesa do delegado e armário
+        R(36, 12, 1, 20, "#40444c", 1), R(36, 31, 20, 1, "#40444c", 1),                     // cela
+        ...[40, 44, 48, 52].map(x => R(x, 12, 0.6, 19, "#60646c")),
+      ],
+      deco: [{ e: "🚔", x: 24, y: 8, tam: 5 }, { txt: "DELEGACIA DA ILHA", x: 24, y: 3.5, c: "#2a4a9a", tam: 2.4 }, { e: "📋", x: 13, y: 16, tam: 3 }],
+      cela: { dentro: [46, 22], fora: [30, 26] },
+      pontos: [
+        { x: 13, y: 23, r: 6, acao: "bo", txt: "📋 Registrar um B.O." },
+        { x: 32, y: 24, r: 6, acao: "cela", txt: "🚔 Entrar na cela (de brincadeira)" },
+        { x: 46, y: 22, r: 8, acao: "sair_cela", txt: "🔓 Pagar a fiança e sair" },
+      ],
+    },
+    // ---------------- Hospital ----------------
+    hospital: {
+      nome: "Hospital", w: 56, h: 44, parede: 12, cor: "#f0f4f8", faixa: "#3aa0c8", chao: ["#e0e8ee", "#d4dde4"],
+      moveis: [...[6, 22, 38].flatMap(x => [R(x, 16, 12, 6, "#f8f8f8", 1), R(x, 16, 3, 6, "#9ad0f0", 1)]), R(20, 33, 16, 4, "#c8d4dc", 1)],
+      deco: [{ e: "🏥", x: 28, y: 8, tam: 6 }, { e: "💉", x: 10, y: 8, tam: 4 }, { e: "🩺", x: 46, y: 8, tam: 4 }],
+      pontos: [6, 22, 38].map(x => ({ x: x + 6, y: 25, r: 6, acao: "deitar", txt: "🛏️ Deitar e descansar", banco: [x + 4, x + 9, 19.5] })),
+    },
+    // ---------------- Espaço de Eventos ----------------
+    eventos: {
+      nome: "Espaço de Eventos", w: 60, h: 48, parede: 10, cor: "#1a1830", faixa: "#ffcd50", chao: ["#3a3650", "#33304a"],
+      moveis: [R(8, 10, 44, 10, "#6e4a2a"), R(8, 10, 44, 1, "#ffcd50"), R(10, 20, 2, 1, "#40404a"), R(48, 20, 2, 1, "#40404a")],
+      deco: [{ e: "🎸", x: 14, y: 8, tam: 4 }, { e: "🎤", x: 30, y: 7, tam: 4 }, { e: "🥁", x: 46, y: 8, tam: 4 }, { e: "💡", x: 22, y: 3, tam: 3 }, { e: "💡", x: 38, y: 3, tam: 3 }],
+      pontos: [
+        { x: 30, y: 23, r: 7, acao: "palco", txt: "🎤 Subir no palco e cantar" },
+        { x: 30, y: 36, r: 12, acao: "show", txt: "🙌 Curtir o show" },
+      ],
+    },
+  };
+  window.SALAS.escola2 = window.SALAS.escola;          // a Escola Central tem a sala dela (mesmo desenho)
+  // qual lugar do mapa abre qual sala
+  window.ENTRADAS = [
+    ["Catedral", "igreja", "⛪ Entrar na Catedral"],
+    ["Escola da Ilha", "escola", "🏫 Entrar na sala de aula"], ["Escola Central", "escola2", "🏫 Entrar na sala de aula"],
+    ["Padaria", "padaria", "🥖 Entrar na Padaria"], ["Bella Pizza", "pizzaria", "🍕 Entrar na Bella Pizza"],
+    ["Livraria Café da Bruna", "livraria", "📚 Entrar na livraria-café"], ["Pub de Rock do Marcos", "pub", "🤘 Entrar no pub de rock"],
+    ["Bar do Avaí", "avai", "⚽ Entrar no Bar do Avaí"], ["Academia de Lutas", "academia", "🥋 Entrar na Academia"],
+    ["Delegacia", "delegacia", "🚔 Entrar na Delegacia"], ["Hospital", "hospital", "🏥 Entrar no Hospital"],
+    ["Espaço de Eventos", "eventos", "🎸 Entrar no Espaço de Eventos"],
+  ];
+})();

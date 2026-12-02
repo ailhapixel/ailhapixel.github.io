@@ -1789,6 +1789,15 @@
    "y1": 1929
   },
   {
+   "nome": "Obra do Shopping",
+   "desc": "Obra coletiva da ilha: ajude a construir! 🧱",
+   "prioridade": 0,
+   "x0": 204,
+   "y0": 1950,
+   "x1": 345,
+   "y1": 2097
+  },
+  {
    "nome": "Lixão",
    "desc": "Recicle o lixo da pesca e ganhe uns trocados",
    "prioridade": 0,
