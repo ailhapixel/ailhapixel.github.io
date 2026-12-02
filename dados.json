@@ -1906,6 +1906,15 @@
    "y1": 2880
   },
   {
+   "nome": "Estúdio de Tattoo da Tokyo",
+   "desc": "Tatuadora: Tokyo",
+   "prioridade": 1,
+   "x0": 246,
+   "y0": 822,
+   "x1": 273,
+   "y1": 849
+  },
+  {
    "nome": "Bella Pizza",
    "desc": "Dono de pizzaria: Júlio César",
    "prioridade": 1,

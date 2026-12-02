@@ -1265,6 +1265,74 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   $("obra").onclick = abrirObra;
   $("fute").onclick = () => { if (fute) fute = null; else comecarFute(); };
 
+
+  // =====================================================================
+  // ---------- MAPA DOS LUGARES (🧭): mostra a ilha inteira e uma seta leva até o lugar ----------
+  // =====================================================================
+  const ICONES = [["Catedral", "⛪"], ["Escola", "🏫"], ["Hospital", "🏥"], ["Padaria", "🥖"], ["Pizza", "🍕"], ["Livraria", "📚"], ["Pub", "🤘"],
+    ["Avaí", "⚽"], ["Delegacia", "🚔"], ["Academia", "🥋"], ["Eventos", "🎸"], ["Segurança", "🛡️"], ["Entregas", "📦"], ["Canteiro", "🏗️"],
+    ["Shopping", "🛍️"], ["Concessionária", "🚗"], ["Lixão", "♻️"], ["Trapiche", "🎣"], ["Barraca", "🐟"], ["Mercado", "🏪"], ["Praça", "🌳"],
+    ["Parque", "🦆"], ["Prefeitura", "🏛️"], ["Quartel", "🚒"], ["Ponte", "🌉"], ["Lagoa", "💧"], ["Tattoo", "🖋️"], ["Futevôlei", "🏐"]];
+  const iconeDe = n => (ICONES.find(([k]) => n.includes(k)) || [0, "📍"])[1];
+  let destino = null;
+  function listaLugares() {
+    const vistos = new Set(), out = [];
+    for (const l of lugares) {
+      if (/^(Praia|Aeroporto|Sul Da Ilha)$|^Terreno/.test(l.nome) || vistos.has(l.nome)) continue;
+      vistos.add(l.nome); out.push({ nome: l.nome, x: (l.x0 + l.x1) / 2, y: (l.y0 + l.y1) / 2, e: iconeDe(l.nome) });
+    }
+    out.push({ nome: "Rede de Futevôlei", x: (REDE.x0 + REDE.x1) / 2, y: REDE.y + 6, e: "🏐" });
+    if (minhaCasa) out.push({ nome: "Minha casa", x: minhaCasa.x + 3, y: minhaCasa.y + 3, e: "🏠" });
+    return out;
+  }
+  function abrirLugares() {
+    refazerJanela = null;
+    j2("🧭 Lugares da ilha", "Toque num lugar (no mapa ou na lista) e siga a seta amarela na tela. Ela some quando você chega.");
+    $("j2-moedas").textContent = "";
+    const ul = $("j2-lista"); ul.replaceChildren();
+    const lista = listaLugares(), meu = sala ? sala.mundo : pos;
+    // mapa pequeno da ilha
+    const fim = Math.min(H, Math.max(...lista.map(l => l.y)) + 30);
+    const cv = document.createElement("canvas"), cw = Math.min(380, innerWidth - 60), k = cw / W;
+    cv.width = cw; cv.height = Math.round(fim * k); cv.style.cssText = "position:static;inset:auto;width:100%;height:auto;image-rendering:pixelated;border:2px solid #2a3058;display:block;margin:4px 0 8px";
+    const g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
+    g.drawImage(mapa, 0, 0, W * ESC, fim * ESC, 0, 0, cw, fim * k);
+    g.textAlign = "center"; g.textBaseline = "middle";
+    for (const l of lista) {               // bolinha clara com o ícone do lugar
+      g.fillStyle = "#14182ee0"; g.beginPath(); g.arc(l.x * k, l.y * k, 10, 0, 7); g.fill();
+      g.strokeStyle = "#ffcd50"; g.lineWidth = 1.5; g.stroke();
+      g.font = '13px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif'; g.fillStyle = "#fff"; g.fillText(l.e, l.x * k, l.y * k + 1);
+    }
+    g.fillStyle = "#ff3a3a"; g.strokeStyle = "#fff"; g.lineWidth = 2;
+    g.beginPath(); g.arc(meu.x * k, meu.y * k, 5, 0, 7); g.fill(); g.stroke();
+    g.font = "bold 11px monospace"; g.fillStyle = "#fff"; g.fillText("VOCÊ", meu.x * k, meu.y * k - 11);
+    cv.onclick = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * cw / k, y = (e.clientY - r.top) / r.height * cv.height / k;
+      let m = null, dm = 18 / k; for (const l of lista) { const d = Math.hypot(l.x - x, l.y - y); if (d < dm) { dm = d; m = l; } }
+      if (m) irPara(m); };
+    const li = document.createElement("li"); li.style.display = "block"; li.append(cv); ul.append(li);
+    // lista do mais perto ao mais longe
+    lista.map(l => ({ ...l, d: Math.hypot(l.x - meu.x, l.y - meu.y) })).sort((a, b) => a.d - b.d)
+      .forEach(l => ul.append(linha(`${l.e} ${l.nome} · ${Math.round(l.d)} m`, [["🧭 Ir", () => irPara(l)]])));
+  }
+  function irPara(l) {
+    destino = l; $("janela2").hidden = true;
+    if (sala) sairSala();
+    avisar(`🧭 Siga a seta amarela até: ${l.e} ${l.nome}`, 3500);
+  }
+  function desenharSeta(sx, sy, agora) {
+    if (!destino || sala || fute) return;
+    const dx = destino.x - pos.x, dy = destino.y - pos.y, d = Math.hypot(dx, dy);
+    if (d < 8) { avisar(`📍 Você chegou: ${destino.e} ${destino.nome}!`, 3500); destino = null; return; }
+    const a = Math.atan2(dy, dx), rr = 44 + Math.sin(agora / 200) * 4, ax = sx + Math.cos(a) * rr, ay = sy - 5 * F + Math.sin(a) * rr;
+    ctx.save(); ctx.translate(ax, ay); ctx.rotate(a);
+    ctx.fillStyle = "#ffcd50"; ctx.strokeStyle = "#14182e"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -10); ctx.lineTo(-3, 0); ctx.lineTo(-8, 10); ctx.closePath(); ctx.stroke(); ctx.fill();
+    ctx.restore();
+    ctx.font = "bold 12px ui-monospace, monospace"; ctx.textAlign = "center";
+    const t = `${destino.e} ${Math.round(d)} m`, w = ctx.measureText(t).width + 10, tx = sx + Math.cos(a) * (rr + 30), ty = sy - 5 * F + Math.sin(a) * (rr + 30);
+    ctx.fillStyle = "#14182ee6"; ctx.fillRect(tx - w / 2, ty - 10, w, 18); ctx.fillStyle = "#ffcd50"; ctx.fillText(t, tx, ty + 3);
+  }
+  $("b-lugares").onclick = abrirLugares;
   // ---------- laço do jogo ----------
   let antes = performance.now(), guardado = 0, ultimaInfo = "";
   function quadro(agora) {
@@ -1363,6 +1431,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     etiqueta(sx, topo - 4, nome + (minhaTattoo() ? " " + minhaTattoo() : ""));
     if (cargo) etiqueta(sx, topo - 22, cargo);
     $("emos").hidden = !souId();
+    desenharSeta(sx, sy, agora);
     if (fute) desenharFute(dt, agora);
 
     if (agora - guardado > 2000 && !barco && !sala) { localStorage.setItem("ilha_pos", JSON.stringify(pos)); guardado = agora; }
