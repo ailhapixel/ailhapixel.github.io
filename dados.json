@@ -1,5 +1,5 @@
 {
- "moradores_total": 93,
+ "moradores_total": 94,
  "teste": false,
  "largura": 810,
  "altura": 2880,
@@ -364,9 +364,9 @@
    "nome": "Fazendeiro(a)",
    "padrao": "fazend",
    "salario": 10,
-   "lugar": "Parque da Lagoa",
+   "lugar": "Fazenda da Ilha",
    "emoji": "🚜",
-   "acao": "cuidando da horta no parque"
+   "acao": "cuidando da fazenda"
   },
   {
    "chave": "gerente_pub",
@@ -1761,6 +1761,17 @@
    "prof": "programador",
    "x": 294,
    "y": 1041
+  },
+  {
+   "nome": "Fernando",
+   "profissao": "Professor de música",
+   "bairro": "CENTRO",
+   "insta": "@iam__fernando_lopes_99",
+   "dia": 7,
+   "cargo": "",
+   "prof": "professor",
+   "x": 99,
+   "y": 459
   }
  ],
  "lugares": [
@@ -1889,6 +1900,15 @@
    "y0": 1782,
    "x1": 507,
    "y1": 1929
+  },
+  {
+   "nome": "Fazenda da Ilha",
+   "desc": "Ovos, leite e milho fresquinhos (o Matheus trabalha aqui) 🚜",
+   "prioridade": 0,
+   "x0": 528,
+   "y0": 1950,
+   "x1": 639,
+   "y1": 2097
   },
   {
    "nome": "Obra do Shopping",

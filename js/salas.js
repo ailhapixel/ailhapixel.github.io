@@ -203,6 +203,27 @@
         mesaPonto(50, 46), mesaPonto(60, 52),
       ],
     },
+    // ---------------- Fazenda da Ilha (o Matheus trabalha aqui) ----------------
+    fazenda: {
+      nome: "Fazenda da Ilha", w: 60, h: 48, parede: 10, cor: "#9ad0f0", faixa: "#a87848", chao: ["#7ab85a", "#70ae52"], loja: "fazenda",
+      moveis: [
+        R(3, 11, 12, 9, "#b84030", 1), R(3, 11, 12, 2, "#8a2e24", 1), R(7, 15, 4, 5, "#f4e8d0", 1),            // galinheiro
+        R(22, 12, 16, 4, "#8a5a32", 1), R(22, 12, 16, 1, "#c89a62"),                                          // barraca
+        ...[0, 1, 2, 3, 4].map(k => R(23 + k * 3, 12.4, 2, 1.2, ["#f0e0b0", "#f8f8f8", "#f0c040", "#f4d070", "#e8b040"][k])),
+        ...[0, 1, 2, 3].map(k => R(6, 28 + k * 4, 30, 1.6, "#7a5030")),                                       // canteiros
+        ...[0, 1, 2, 3].flatMap(k => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(j => R(7 + j * 3, 27.4 + k * 4, 1, 1, k % 2 ? "#f0c040" : "#3a9a3a"))),
+        R(44, 30, 9, 5, "#f4f4f4", 1), R(46, 31, 2, 2, "#202020"), R(50, 32, 2, 2, "#202020"), R(52, 29, 3, 3, "#f4f4f4", 1),   // vaca
+        R(40, 12, 16, 1, "#a87848"), R(40, 12, 1, 8, "#a87848"), R(55, 12, 1, 8, "#a87848"),                  // cerquinha
+      ],
+      deco: [{ e: "☀️", x: 52, y: 7, tam: 4 }, { e: "🐔", x: 12, y: 24, tam: 3 }, { e: "🐔", x: 16, y: 22, tam: 2.5 }, { e: "🌽", x: 40, y: 44, tam: 3 },
+             { e: "🚜", x: 48, y: 19, tam: 5 }, { txt: "FAZENDA DA ILHA", x: 26, y: 7, c: "#6e3a1e", tam: 2.2 }],
+      pontos: [
+        { x: 30, y: 20, r: 7, acao: "loja", txt: "🧺 Comprar na barraca da fazenda" },
+        { x: 9, y: 24, r: 6, acao: "galinhas", txt: "🐔 Dar milho para as galinhas" },
+        { x: 48, y: 39, r: 7, acao: "vaca", txt: "🐄 Fazer carinho na vaca" },
+        { x: 21, y: 44, r: 9, acao: "colheita", txt: "🌽 Ajudar na colheita" },
+      ],
+    },
     // ---------------- Bar do Avaí ----------------
     avai: {
       nome: "Bar do Avaí", w: 56, h: 44, parede: 12, cor: "#2a5ac8", faixa: "#f4f4f4", chao: ["#2a4a9a", "#f0f0f0"],
@@ -344,7 +365,7 @@
     ["Padaria", "padaria", "🥖 Entrar na Padaria"], ["Bella Pizza", "pizzaria", "🍕 Entrar na Bella Pizza"],
     ["Confeitaria da Caroline", "confeitaria", "🧁 Entrar na Confeitaria da Caroline"],
     ["Livraria Café da Bruna", "livraria", "📚 Entrar na livraria-café"], ["Pub de Rock do Marcos", "pub", "🤘 Entrar no pub de rock"],
-    ["Mercado Público", "mercado", "🏪 Entrar no Mercado Público"],
+    ["Mercado Público", "mercado", "🏪 Entrar no Mercado Público"], ["Fazenda da Ilha", "fazenda", "🚜 Entrar na Fazenda da Ilha"],
     ["Bar do Avaí", "avai", "⚽ Entrar no Bar do Avaí"], ["Academia de Lutas", "academia", "🥋 Entrar na Academia"],
     ["Delegacia", "delegacia", "🚔 Entrar na Delegacia"], ["Central de Segurança", "seguranca", "🛡️ Entrar na Central de Segurança"],
     ["Quartel dos Bombeiros", "bombeiros", "🚒 Entrar no Quartel"], ["Escritório de Entregas", "entregas", "📦 Entrar no Escritório de Entregas"], ["Hospital", "hospital", "🏥 Entrar no Hospital"],

@@ -471,6 +471,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     mercado_bebidas: { lugar: "(mercado)", titulo: "🥤 Bebidas do Mercado" }, mercado_peixaria: { lugar: "(mercado)", titulo: "🦐 Peixaria do Mercado" },
     mercado_doces: { lugar: "(mercado)", titulo: "🍫 Doceria do Mercado" }, mercado_emporio: { lugar: "(mercado)", titulo: "🧀 Empório do Mercado" },
     confeitaria: { lugar: "Confeitaria da Caroline", titulo: "🧁 Confeitaria da Caroline", botao: "🧁 Entrar na confeitaria" },
+    fazenda: { lugar: "(fazenda)", titulo: "🧺 Barraca da Fazenda" },
     shop_roupas: { lugar: "(shopping)", titulo: "🧢 Acessórios · Shopping da Ilha" }, shop_comida: { lugar: "(shopping)", titulo: "🍔 Praça de Alimentação · Shopping" } };
   const DONOS = { pizzaria: ["🍕", "o dono, o Júlio"], livraria: ["📚", "a dona, a Bruna"], pub: ["🤘", "o dono, o Marcos"], tattoo: ["🖋️", "a tatuadora, a Tokyo"], confeitaria: ["🧁", "a dona, a Caroline"] };
   function lojaAqui() {
@@ -1087,6 +1088,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       case "festa": { const k = KARAOKE.find(x => /Dancing Queen/.test(x.nome)) || KARAOKE[0];
         return abrirTelao("🎧 DJ na cobertura", k.yt, "Festa na piscina! Quem estiver aqui vê você dançando 🎉", "🎉"); }
       case "arcade": return comecarArcade(p.jogo);
+      case "galinhas": atividade = { e: "🐔", ate: performance.now() + 4000 }; forcar = true; return avisar("🐔 Có-có-ricó! As galinhas adoraram o milho 🌽", 3000);
+      case "vaca": atividade = { e: "❤️", ate: performance.now() + 4000 }; forcar = true; return avisar("🐄 Muuu! A vaca gostou do carinho ❤️", 3000);
+      case "colheita": atividade = { e: "🌽", ate: performance.now() + 6000 }; forcar = true; return avisar("🌽 Você ajudou na colheita! A barraca agradece 🧺", 3000);
       case "recordes_games": return abrirRanking();
       case "treinar_casa": return comecarTreino(p);
       case "escritorio": return $("trabalhar").onclick();
@@ -1403,7 +1407,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // =====================================================================
   // ---------- MAPA DOS LUGARES (🧭): mostra a ilha inteira e uma seta leva até o lugar ----------
   // =====================================================================
-  const ICONES = [["Catedral", "⛪"], ["Escola", "🏫"], ["Hospital", "🏥"], ["Padaria", "🥖"], ["Pizza", "🍕"], ["Livraria", "📚"], ["Pub", "🤘"],
+  const ICONES = [["Fazenda", "🚜"], ["Catedral", "⛪"], ["Escola", "🏫"], ["Hospital", "🏥"], ["Padaria", "🥖"], ["Pizza", "🍕"], ["Livraria", "📚"], ["Pub", "🤘"],
     ["Avaí", "⚽"], ["Delegacia", "🚔"], ["Academia", "🥋"], ["Eventos", "🎸"], ["Segurança", "🛡️"], ["Entregas", "📦"], ["Canteiro", "🏗️"],
     ["Shopping", "🛍️"], ["Concessionária", "🚗"], ["Lixão", "♻️"], ["Trapiche", "🎣"], ["Barraca", "🐟"], ["Mercado", "🏪"], ["Praça", "🌳"],
     ["Parque", "🦆"], ["Prefeitura", "🏛️"], ["Quartel", "🚒"], ["Ponte", "🌉"], ["Lagoa", "💧"], ["Tattoo", "🖋️"], ["Futevôlei", "🏐"]];
