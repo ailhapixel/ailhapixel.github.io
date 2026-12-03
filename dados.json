@@ -1,5 +1,5 @@
 {
- "moradores_total": 92,
+ "moradores_total": 93,
  "teste": false,
  "largura": 810,
  "altura": 2880,
@@ -200,7 +200,7 @@
   {
    "chave": "programador",
    "nome": "Programador(a)",
-   "padrao": "programad",
+   "padrao": "programad|\bdev\b|desenvolved",
    "salario": 15,
    "lugar": "casa",
    "emoji": "💻",
@@ -441,9 +441,18 @@
    "acao": "fazendo experiências"
   },
   {
+   "chave": "confeiteira",
+   "nome": "Dona da confeitaria",
+   "padrao": "confeit",
+   "salario": 12,
+   "lugar": "Confeitaria da Caroline",
+   "emoji": "🧁",
+   "acao": "fazendo doces na confeitaria"
+  },
+  {
    "chave": "padeiro",
-   "nome": "Padeiro(a) / Confeiteiro(a)",
-   "padrao": "padeir|confeit",
+   "nome": "Padeiro(a)",
+   "padrao": "padeir",
    "salario": 10,
    "lugar": "Padaria",
    "emoji": "🥐",
@@ -1529,7 +1538,7 @@
    "insta": "@linemartins_souza",
    "dia": 3,
    "cargo": "",
-   "prof": "padeiro",
+   "prof": "confeiteira",
    "x": 99,
    "y": 627
   },
@@ -1741,6 +1750,17 @@
    "prof": "moderador",
    "x": 66,
    "y": 498
+  },
+  {
+   "nome": "Willian",
+   "profissao": "Dev (programador)",
+   "bairro": "LAGOA",
+   "insta": "@only.willll",
+   "dia": 7,
+   "cargo": "",
+   "prof": "programador",
+   "x": 294,
+   "y": 1041
   }
  ],
  "lugares": [
@@ -2004,6 +2024,15 @@
    "y0": 486,
    "x1": 564,
    "y1": 513
+  },
+  {
+   "nome": "Confeitaria da Caroline",
+   "desc": "Confeiteira: Caroline",
+   "prioridade": 1,
+   "x0": 84,
+   "y0": 615,
+   "x1": 111,
+   "y1": 642
   },
   {
    "nome": "Livraria Café da Bruna",

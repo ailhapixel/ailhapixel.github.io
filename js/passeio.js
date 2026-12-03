@@ -132,6 +132,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     for (const c of casas) { const d = Math.hypot(c.bx - pos.x, c.by - pos.y); if (d < dm) { dm = d; melhor = c; } }
     const lu = lugares.filter(l => pos.x >= l.x0 - 3 && pos.x <= l.x1 + 3 && pos.y >= l.y0 - 3 && pos.y <= l.y1 + 3)
       .sort((a, b) => (b.prioridade || 0) - (a.prioridade || 0) || (a.x1 - a.x0) * (a.y1 - a.y0) - (b.x1 - b.x0) * (b.y1 - b.y0))[0];
+    if (lu && lu.nome === "Obra do Shopping" && obraAt && obraAt.pronta) return "📍 Shopping da Ilha · construído pelos moradores! 🛍️";
     if (lu && lu.prioridade) return "📍 " + lu.nome + " · " + lu.desc;
     if (melhor) return "🏠 Casa de " + melhor.nome + " · " + melhor.profissao;
     if (lu) return "📍 " + lu.nome + " · " + lu.desc;
@@ -167,13 +168,21 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
   // ---------- desenho do boneco (5 x 9 quadradinhos) ----------
   function boneco(sx, sy, c, o) {    // sx, sy = pés na tela; o = estado de outro jogador (opcional)
-    o = o || { v: vis, ol: olhando, b: barco, ps: passo, an: !!(dir.x || dir.y), tt: minhaTattoo() };
+    o = o || { v: vis, ol: olhando, b: barco, ps: passo, an: !!(dir.x || dir.y), tt: minhaTattoo(), ac: meuAcessorio() };
     const p = (a, b, cor) => { ctx.fillStyle = cor; ctx.fillRect(sx + (a - 2.5) * c, sy + (b - 9) * c, c, c); };
     const pele = PELES[o.v.pele], cab = CABELOS[o.v.cabelo], roupa = ROUPAS[o.v.roupa], calca = "#28325a";
     for (let a = 1; a < 4; a++) { p(a, 0, cab); p(a, 1, pele); p(a, 2, pele); }
     p(o.ol > 0 ? 1 : 3, 1, cab);
     for (let a = 0; a < 5; a++) { p(a, 3, roupa); p(a, 4, roupa); }
     p(0, 5, pele); p(4, 5, pele); for (let a = 1; a < 4; a++) p(a, 5, roupa);
+    if (o.ac) {                                                    // acessório da loja do Shopping
+      const fr = o.ol > 0 ? 4 : 0;
+      if (o.ac === "🧢") { for (let a = 1; a < 4; a++) p(a, 0, "#d83030"); p(fr, 0.6, "#d83030"); }
+      else if (o.ac === "🕶️") { p(2, 1, "#141418"); p(o.ol > 0 ? 3 : 1, 1, "#141418"); }
+      else if (o.ac === "👒") { for (let a = 0; a < 5; a++) p(a, 0.4, "#e8c878"); for (let a = 1; a < 4; a++) p(a, -0.6, "#e8c878"); p(2, -0.6, "#d84a8a"); }
+      else if (o.ac === "🎧") { p(0, 1, "#30303c"); p(4, 1, "#30303c"); for (let a = 1; a < 4; a++) p(a, -0.5, "#30303c"); }
+      else if (o.ac === "👑") { for (let a = 1; a < 4; a++) p(a, -0.8, "#f0c030"); p(1, -1.6, "#f0c030"); p(3, -1.6, "#f0c030"); p(2, -1.8, "#e84040"); }
+    }
     if (o.tt && corTattoo(o.tt)) { p(4, 4, pele); ctx.fillStyle = corTattoo(o.tt); ctx.fillRect(sx + 1.75 * c, sy - 4.75 * c, c / 2, c / 2); }   // tatuagem no braço
     if (o.b) return;
     p(1, 6, calca); p(2, 6, calca); p(3, 6, calca);
@@ -449,8 +458,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     tattoo: { lugar: "(dentro do estúdio)", titulo: "🖋️ Estúdio de Tattoo da Tokyo", botao: "🖋️ Fazer uma tatuagem" },
     mercado_frutas: { lugar: "(mercado)", titulo: "🍎 Banca de frutas do Mercado" }, mercado_lanches: { lugar: "(mercado)", titulo: "🥪 Lanchonete do Mercado" },
     mercado_bebidas: { lugar: "(mercado)", titulo: "🥤 Bebidas do Mercado" }, mercado_peixaria: { lugar: "(mercado)", titulo: "🦐 Peixaria do Mercado" },
-    mercado_doces: { lugar: "(mercado)", titulo: "🍫 Doceria do Mercado" }, mercado_emporio: { lugar: "(mercado)", titulo: "🧀 Empório do Mercado" } };
-  const DONOS = { pizzaria: ["🍕", "o dono, o Júlio"], livraria: ["📚", "a dona, a Bruna"], pub: ["🤘", "o dono, o Marcos"], tattoo: ["🖋️", "a tatuadora, a Tokyo"] };
+    mercado_doces: { lugar: "(mercado)", titulo: "🍫 Doceria do Mercado" }, mercado_emporio: { lugar: "(mercado)", titulo: "🧀 Empório do Mercado" },
+    confeitaria: { lugar: "Confeitaria da Caroline", titulo: "🧁 Confeitaria da Caroline", botao: "🧁 Entrar na confeitaria" },
+    shop_roupas: { lugar: "(shopping)", titulo: "🧢 Acessórios · Shopping da Ilha" }, shop_comida: { lugar: "(shopping)", titulo: "🍔 Praça de Alimentação · Shopping" } };
+  const DONOS = { pizzaria: ["🍕", "o dono, o Júlio"], livraria: ["📚", "a dona, a Bruna"], pub: ["🤘", "o dono, o Marcos"], tattoo: ["🖋️", "a tatuadora, a Tokyo"], confeitaria: ["🧁", "a dona, a Caroline"] };
   function lojaAqui() {
     if (sala || fute || barco || pesca || trab) return null;
     for (const [id, L] of Object.entries(LOJAS)) { const ls = lugares.filter(l => l.nome === L.lugar); if (ls.length && dentro(ls)) return id; }
@@ -511,6 +522,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (sb) sb.from("donos_loja").select("pct_dono,pct_moderador,aluguel_dia").eq("loja", id).maybeSingle().then(r => {
       if (r.data && Number(r.data.pct_dono) === 0) $("j2-rodape").textContent = "🏛️ Tudo o que é vendido aqui vai para a moderação da ilha. O que você compra vai para a mochila 🎒";
       else if (r.data) $("j2-rodape").textContent = `${(DONOS[id] || ["🛒", "o dono"])[0]} ${Math.round(r.data.pct_dono * 100)}% de cada venda vai para ${(DONOS[id] || ["🛒", "o dono"])[1]}${Number(r.data.aluguel_dia) > 0 ? ` (que paga ${fmt(r.data.aluguel_dia)} 🪙 de aluguel por dia)` : ""}, e ${Math.round(r.data.pct_moderador * 100)}% para a moderação. ` + (id === "tattoo" ? "A tatuagem aparece no braço do seu boneco e no seu nome! 🖋️" : "O que você compra vai para a mochila 🎒"); });
+    if (id === "shop_roupas") setTimeout(() => { $("j2-rodape").textContent = "🧢 O acessório aparece na cabeça do seu boneco e todo mundo vê! (o mais caro que você tiver) · Vendas para a moderação da ilha"; }, 400);
     const ul = $("j2-lista"); ul.replaceChildren();
     if (!ps.length) { ul.append(linha("A loja abre em breve!", [])); return; }
     for (const p of ps) ul.append(linha(`${p.emoji} ${p.nome} · ${p.preco} 🪙` + (p.fome ? ` · 🍗+${p.fome}` : "") + (p.sede ? ` · 💧+${p.sede}` : "")
@@ -583,7 +595,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       t: typeof m.t === "string" ? m.t.slice(0, 4) : "", ol: m.ol === -1 ? -1 : 1,
       ve: typeof m.ve === "string" && ["🚲", "🛵", "🚗", "🏎️"].includes(m.ve) ? m.ve : "", vm: num(m.vm, 1, 2.5) ? m.vm : 1,
       sa: typeof m.sa === "string" && Object.prototype.hasOwnProperty.call(window.SALAS || {}, m.sa) ? m.sa : "", st: !!m.st,
-      tt: typeof m.tt === "string" && corTattoo(m.tt) ? m.tt : "", lo: Number.isInteger(m.lo) && m.lo >= 0 && m.lo < MATERIAS.length ? m.lo : null,
+      tt: typeof m.tt === "string" && corTattoo(m.tt) ? m.tt : "", ac: typeof m.ac === "string" && ACESS.some(a => a[1] === m.ac) ? m.ac : "", lo: Number.isInteger(m.lo) && m.lo >= 0 && m.lo < MATERIAS.length ? m.lo : null,
       v: Array.isArray(m.v) ? { pele: (m.v[0] | 0) % PELES.length, cabelo: (m.v[1] | 0) % CABELOS.length, roupa: (m.v[2] | 0) % ROUPAS.length } : { pele: 0, cabelo: 0, roupa: 1 },
       ts: performance.now() });
     outros.set(m.id, o);
@@ -609,14 +621,14 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const andando = !!(dir.x || dir.y);
     const est = [Math.round(dir.x * 4), Math.round(dir.y * 4), alvo ? Math.round(alvo.x) + "," + Math.round(alvo.y) : "",
       barco, !!pesca, trab ? trab.info.emoji : "", vis.pele, vis.cabelo, vis.roupa, nome, cargo, dirigindo,
-      sala ? sala.id : "", !!sentado, minhaTattoo(), trab ? minhaMateria : "", atividade && agora < atividade.ate ? atividade.e : ""].join("|");
+      sala ? sala.id : "", !!sentado, minhaTattoo(), meuAcessorio(), trab ? minhaMateria : "", atividade && agora < atividade.ate ? atividade.e : ""].join("|");
     if (agora - ultimoEnvio < 300) return;                                    // no máximo ~3 por segundo
     if (!forcar && est === ultimoEstado && agora - ultimoEnvio < (andando ? 3000 : 20000)) return;
     forcar = false; ultimoEstado = est; ultimoEnvio = agora;
     const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
     const m = { id, x: r1(pos.x), y: r1(pos.y), vx: r2(dir.x), vy: r2(dir.y), ax: alvo ? r1(alvo.x) : null, ay: alvo ? r1(alvo.y) : null,
       b: barco ? 1 : 0, p: pesca ? 1 : 0, t: trab ? trab.info.emoji : atividade && agora < atividade.ate ? atividade.e : "", v: [vis.pele, vis.cabelo, vis.roupa], ol: olhando };
-    if (sala) m.sa = sala.id; if (sentado) m.st = 1; const tt = minhaTattoo(); if (tt) m.tt = tt;
+    if (sala) m.sa = sala.id; if (sentado) m.st = 1; const tt = minhaTattoo(); if (tt) m.tt = tt; const ac = meuAcessorio(); if (ac) m.ac = ac;
     if (trab && sala && minhaMateria !== null) m.lo = minhaMateria;
     if (pesca) { m.bx = r1(pesca.bx); m.by = r1(pesca.by); }
     const vm = dirigindo ? meuVeiculo() : null; if (vm) { m.ve = vm.emoji; m.vm = VEIC[vm.item]; }
@@ -644,7 +656,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       const nm = nomesOn[o.id]; if (!nm || !filtro(o)) continue;
       if (Math.abs(o.rx - pos.x) > tela.width / F || Math.abs(o.ry - pos.y) > tela.height / F) continue;
       const sx = Math.round((o.rx - camX) * F), sy = Math.round((o.ry - camY) * F);
-      const est = { v: o.v, ol: o.ol, b: o.b, ps: o.passo, an: o.passo > 0, tt: o.tt };
+      const est = { v: o.v, ol: o.ol, b: o.b, ps: o.passo, an: o.passo > 0, tt: o.tt, ac: o.ac };
       let topo = sy - 9 * c;
       if (o.b) { const b = desenharBarco(sx, sy, agora / 1000 + 1.3); boneco(sx - 1.5 * F, sy - F + b, c, est); topo = sy - 9 * F + b; }
       else { ctx.fillStyle = "#0006"; ctx.fillRect(sx - 2 * c, sy - c * 0.3, 4 * c, c * 0.6); boneco(sx, sy, c, est);
@@ -931,6 +943,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (!SALAS[id]) continue;
       const ls = lugares.filter(l => l.nome === nomeL); if (ls.length && dentroMundo(ls)) return { id, txt, lugar: nomeL };
     }
+    if (obraAt && obraAt.pronta && obraAt.id === "shopping" && SALAS.shopping) {
+      const ls = lugares.filter(l => l.nome === "Obra do Shopping"); if (ls.length && dentroMundo(ls)) return { id: "shopping", txt: "🛍️ Entrar no Shopping da Ilha", lugar: "Obra do Shopping" }; }
     const tk = casas.find(c => (c.insta || "").toLowerCase() === "@o_tokyo__");
     if (tk && SALAS.tattoo && Math.hypot(tk.bx - pos.x, tk.by - pos.y) < 9) return { id: "tattoo", txt: "🖋️ Entrar no Estúdio de Tattoo da Tokyo", lugar: "", dono: "@o_tokyo__" };
     return null;
@@ -1029,7 +1043,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       case "sair_cela": pos = { x: def.cela.fora[0], y: def.cela.fora[1] }; alvo = null; atividade = null; forcar = true;
         return avisar("🔓 Fiança paga (de mentira). Comporte-se, hein! 😄", 3500);
       case "palco": pos = { x: 30, y: 16 }; alvo = null; atividade = { e: "🎤", ate: performance.now() + 15000 }; forcar = true;
-        return avisar("🎤 Você subiu no palco! A galera tá curtindo 🎵", 3500);
+        return abrirKaraoke();
+      case "cinema": return abrirCinema();
+      case "fonte": atividade = { e: "🪙", ate: performance.now() + 3000 };
+        return avisar(["🪙 Plim! Pedido feito: que a obra da Usina saia logo ⚡", "🪙 Plim! Você pediu um peixe raro ✨", "🪙 Plim! Pediu pra virar prefeito 🗳️", "🪙 Plim! A fonte guardou seu desejo 💫"][Math.random() * 4 | 0], 3500);
       case "show": atividade = { e: "🙌", ate: performance.now() + 8000 }; return avisar("🙌 Que show! 🎶", 2500);
       case "cameras": sentar(p, "📹"); cctv = { pag: 0, zoom: null }; return avisar("📹 Câmeras AO VIVO: quem estiver online aparece aqui. Toque numa câmera para ampliar.", 4000);
       case "alvo": atividade = { e: "🎯", ate: performance.now() + 5000 }; return avisar(["🎯 Na mosca!", "🎯 Quase no centro!", "🎯 Tiro certeiro!"][Math.random() * 3 | 0], 2500);
@@ -1072,6 +1089,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const minhasTattoos = () => TATU.filter(t => itens.some(x => x.item === t[0])).map(t => [t[1], t[2]]);
   const minhaTattoo = () => { const t = minhasTattoos(); return t.length ? t[t.length - 1][0] : ""; };
   const corTattoo = e => (TATU.find(t => t[1] === e) || [])[2];
+  const ACESS = [["Boné vermelho", "🧢"], ["Óculos escuros", "🕶️"], ["Chapéu de praia", "👒"], ["Fone de ouvido", "🎧"], ["Coroa dourada", "👑"]];
+  const meuAcessorio = () => { let a = ""; for (const [n, e] of ACESS) if (itens.some(x => x.item === n)) a = e; return a; };
   // ---------- desenho da sala ----------
   function desenharSala(agora) {
     const d = sala.def;
@@ -1092,6 +1111,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (t.e) { ctx.font = `${Math.round(t.tam * G)}px sans-serif`; ctx.fillText(t.e, ox + t.x * G, oy + t.y * G); }
       else { ctx.font = `bold ${Math.round(t.tam * G)}px monospace`; ctx.fillStyle = t.c; ctx.fillText(t.txt, ox + t.x * G, oy + t.y * G); }
     }
+    if (d.placa) { const top = (obraAt && obraAt.top || []).slice(0, 3).map(x => ((porInsta[(x.insta || "").toLowerCase()] || {}).nome || x.insta).toUpperCase());
+      const [px, py] = d.placa; R(px - 17, py - 3, 34, 6.5, "#6e4a2a"); R(px - 16.5, py - 2.5, 33, 5.5, "#f0d898");
+      ctx.fillStyle = "#4a2a10"; ctx.font = `bold ${Math.round(1.25 * G)}px monospace`; ctx.textAlign = "center";
+      ctx.fillText("CONSTRUÍDO PELOS MORADORES", ox + px * G, oy + (py - 0.6) * G);
+      ctx.fillText(top.length ? top.join(" · ") : "A ILHA INTEIRA", ox + px * G, oy + (py + 1.6) * G); }
     if (d.lousa) { const pr = professorNaSala(); ctx.fillStyle = "#eef0e8";
       ctx.font = `bold ${Math.round(2.2 * G)}px monospace`; ctx.fillText(pr ? MATERIAS[pr.m] || "AULA" : "BEM-VINDOS!", ox + 30 * G, oy + 5.5 * G);
       ctx.font = `${Math.round(1.6 * G)}px monospace`; ctx.fillText(pr ? "Prof. " + pr.nome : "a aula começa já já", ox + 30 * G, oy + 8.5 * G); }
@@ -1106,7 +1130,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         const pula = atividade && atividade.e === "🥋" && agora < atividade.ate ? Math.abs(Math.sin(agora / 110)) * G : 0;
         const sx = Math.round(ox + pos.x * G), sy = Math.round(oy + pos.y * G - pula), tt = minhaTattoo();
         if (!sentado) { ctx.fillStyle = "#0005"; ctx.fillRect(sx - 2 * c, sy - c * 0.3 + pula, 4 * c, c * 0.6); }
-        boneco(sx, sy, c, { v: vis, ol: olhando, b: !!sentado, ps: passo, an: !!(dir.x || dir.y), tt });
+        boneco(sx, sy, c, { v: vis, ol: olhando, b: !!sentado, ps: passo, an: !!(dir.x || dir.y), tt, ac: meuAcessorio() });
         const topo = sy - 9 * c, ic = trab ? trab.info.emoji : atividade && agora < atividade.ate ? atividade.e : meuEmo && agora - meuEmo.t < 3500 ? meuEmo.e : "";
         if (ic) { ctx.font = `${Math.max(16, G * 3.5)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText(ic, sx, topo - 26 - (cargo ? 18 : 0) - Math.abs(Math.sin(agora / 250)) * G * 1.5); }
         if (atividade && atividade.e === "🎤" && agora < atividade.ate) notas(sx, topo, agora, G);
@@ -1114,7 +1138,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       } else {
         const o = it.o, sx = Math.round(ox + o.rx * G), sy = Math.round(oy + o.ry * G);
         if (!o.st) { ctx.fillStyle = "#0005"; ctx.fillRect(sx - 2 * c, sy - c * 0.3, 4 * c, c * 0.6); }
-        boneco(sx, sy, c, { v: o.v, ol: o.ol, b: !!o.st, ps: o.passo, an: o.passo > 0, tt: o.tt });
+        boneco(sx, sy, c, { v: o.v, ol: o.ol, b: !!o.st, ps: o.passo, an: o.passo > 0, tt: o.tt, ac: o.ac });
         const topo = sy - 9 * c, ic = o.emo && agora < o.emoAte ? o.emo : o.t;
         if (ic) { ctx.font = `${Math.max(16, G * 3.5)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText(ic, sx, topo - 26 - (it.nm.cargo ? 18 : 0) - Math.abs(Math.sin(agora / 250)) * G * 1.5); }
         if (o.t === "🎤") notas(sx, topo, agora, G);
@@ -1435,7 +1459,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     for (const o of gente) {
       const [sx, sy] = px(o.rx, o.ry);
       if (o.b) { ctx.fillStyle = "#8c5a32"; ctx.fillRect(sx - 4 * c, sy - c, 8 * c, 2 * c); }
-      boneco(sx, sy, c, { v: o.v, ol: o.ol, b: o.b, ps: o.passo, an: o.passo > 0, tt: o.tt });
+      boneco(sx, sy, c, { v: o.v, ol: o.ol, b: o.b, ps: o.passo, an: o.passo > 0, tt: o.tt, ac: o.ac });
       if (o.p) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx + o.ol * 3 * c, sy - 6 * c); ctx.lineTo(sx + o.ol * 9 * c, sy - 2 * c); ctx.stroke(); }
       ctx.font = "bold 10px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillStyle = "#000c";
       const nm = nomesOn[o.id].nome, tw = ctx.measureText(nm).width + 6; ctx.fillRect(sx - tw / 2, sy - 9 * c - 14, tw, 12);
@@ -1483,6 +1507,50 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     else if (a.ir === "prox") cctv.pag++;
     else if (a.ir === "grade") cctv.zoom = null;
     else cctv.zoom = a.ir;
+  }
+
+  // =====================================================================
+  // ---------- CINEMA do Shopping e KARAOKÊ do palco (vídeos do YouTube, domínio público) ----------
+  // =====================================================================
+  const FILMES = [
+    { id: "cin_mickey", nome: "Steamboat Willie (1928)", desc: "o primeiro desenho do Mickey (sem falas) · 7 min", yt: "8XDaHeoy1Hw", preco: 4 },
+    { id: "cin_lua", nome: "Viagem à Lua (1902)", desc: "foguete no olho da Lua! (sem falas) · 14 min", yt: "BNLZntSdyKE", preco: 5 },
+    { id: "cin_imigrante", nome: "O Imigrante · Chaplin (1917)", desc: "comédia do Carlitos · em português · 24 min", yt: "KO2drqE7Qew", preco: 8 },
+    { id: "cin_nosferatu", nome: "Nosferatu (1922)", desc: "o vampiro original · legendado · 1h34", yt: "z4sYv8eZVmw", preco: 15 },
+    { id: "cin_general", nome: "A General · Buster Keaton (1926)", desc: "aventura de trem · legendado · 1h18", yt: "X-xMCuSL2rc", preco: 15 },
+  ];
+  const KARAOKE = [
+    { nome: "Ciranda Cirandinha", desc: "cantiga de roda", yt: "tJfNmEClHyI" },
+    { nome: "Peixe Vivo", desc: "cantiga mineira (violão)", yt: "0rYtg1UdzS0" },
+    { nome: "Se Essa Rua Fosse Minha", desc: "cantiga (piano)", yt: "Nl8B7Zht9to" },
+    { nome: "Atirei o Pau no Gato", desc: "versão rock instrumental 🤘", yt: "LZOT_JqR-BY" },
+    { nome: "Oh! Susanna", desc: "folk americano de 1848", yt: "mRzd-8G21q0" },
+  ];
+  function abrirTelao(titulo, yt, rodape, emo) {
+    $("telao-titulo").textContent = titulo; $("telao-rodape").textContent = rodape || "";
+    $("telao-frame").src = `https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0&playsinline=1&modestbranding=1&hl=pt&cc_lang_pref=pt&cc_load_policy=1`;
+    $("telao").hidden = false; atividade = { e: emo, ate: Infinity }; forcar = true;
+  }
+  function fecharTelao() { $("telao-frame").src = "about:blank"; $("telao").hidden = true; if (atividade && atividade.ate === Infinity) atividade = null; forcar = true; }
+  $("fechar-telao").onclick = fecharTelao;
+  function abrirCinema() {
+    refazerJanela = null;
+    j2("🎬 Cinema do Shopping", "Filmes clássicos de domínio público (passam pelo YouTube). O ingresso vale para a sessão. Vendas para a moderação da ilha 🍿");
+    const ul = $("j2-lista"); ul.replaceChildren();
+    for (const f of FILMES) ul.append(linha(`🎞️ ${f.nome} · ${f.desc} · ${f.preco} 🪙`, [[`▶ Assistir`, async () => {
+      if (logado()) { const { data, error } = await sb.rpc("comprar", { p_id: f.id }); if (error) throw error; moedas = Number(data);
+        sb.rpc("descartar", { p_item: "Ingresso: " + f.nome.split(" (")[0].split(" · ")[0], p_qtd: 1 }).then(() => lerMochila()); }
+      else if (modoDemo()) { if (moedas < f.preco) throw new Error("SEM_MOEDAS"); moedas -= f.preco; localStorage.setItem("ilha_moedas_demo", moedas); }
+      else throw new Error("ENTRE");
+      $("janela2").hidden = true; hud();
+      abrirTelao(`🎬 ${f.nome}`, f.yt, "Bom filme! 🍿 Feche o telão para voltar ao Shopping.", "🍿"); }]]));
+  }
+  function abrirKaraoke() {
+    refazerJanela = null;
+    j2("🎤 Karaokê do Palco", "Músicas de domínio público (cantigas e folk antigo), pelo YouTube. Quem estiver no Espaço de Eventos vê você cantando! 🎶");
+    const ul = $("j2-lista"); ul.replaceChildren();
+    for (const k of KARAOKE) ul.append(linha(`🎵 ${k.nome} · ${k.desc}`, [["🎤 Cantar", async () => {
+      $("janela2").hidden = true; abrirTelao(`🎤 ${k.nome}`, k.yt, "Solta a voz! Quem está no palco aparece com 🎤 para os outros moradores.", "🎤"); }]]));
   }
   // ---------- laço do jogo ----------
   let antes = performance.now(), guardado = 0, ultimaInfo = "";

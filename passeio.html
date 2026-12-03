@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://jzejikkxjgrjzijqvycg.supabase.co wss://jzejikkxjgrjzijqvycg.supabase.co; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://jzejikkxjgrjzijqvycg.supabase.co wss://jzejikkxjgrjzijqvycg.supabase.co; frame-src https://www.youtube-nocookie.com https://www.youtube.com; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Ilha Pixel · Passeio pela ilha</title>
@@ -54,6 +54,9 @@
   .emos .emo { font-size: 16px; padding: 3px 6px; border-color: var(--borda); }
   body.jogando .dpad, body.jogando .cores, body.jogando #hud, body.jogando .emos, body.jogando #info { display: none !important; }
   body.jogando .acoes { bottom: 16px; }
+  .janela .telao { max-width: 760px; background: #000; }
+  .video { position: relative; padding-top: 56.25%; background: #000; border: 2px solid var(--borda); }
+  .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .zap { display: block; text-align: center; margin-top: 12px; border-color: #25d366 !important; color: #5ee88e !important; }
 </style>
 </head>
@@ -99,6 +102,14 @@
     </div>
     <a class="bt zap" href="https://chat.whatsapp.com/HRYWUnSzxkO5TVKkVlkvO3" target="_blank" rel="noopener">💬 ENTRAR NO GRUPO DO WHATSAPP</a>
     <p class="mini">Use só o seu próprio @. Se alguém pegar o boneco de outra pessoa, a moderação desfaz e pode banir.</p>
+  </div>
+</div>
+<div class="janela" id="telao" hidden>
+  <div class="caixa telao">
+    <button class="bt fechar" id="fechar-telao">✕</button>
+    <h2 id="telao-titulo"></h2>
+    <div class="video"><iframe id="telao-frame" title="Telão" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    <p class="mini" id="telao-rodape"></p>
   </div>
 </div>
 <div class="acoes">
@@ -147,7 +158,7 @@
   <button class="bt" id="visual" style="font-size:12px;padding:5px 8px">🎲 trocar visual</button>
 </div>
 <script src="js/supabase-2.119.2.js"></script>
-<script src="js/salas.js?v=3"></script>
-<script src="js/passeio.js?v=42"></script>
+<script src="js/salas.js?v=4"></script>
+<script src="js/passeio.js?v=43"></script>
 </body>
 </html>

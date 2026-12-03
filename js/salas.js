@@ -174,6 +174,35 @@
              { e: "📋", x: 15, y: 17, tam: 3 }],
       pontos: [{ x: 25, y: 24, r: 8, acao: "pegar_entrega", txt: "📦 Pegar uma entrega" }],
     },
+    confeitaria: loja({ nome: "Confeitaria da Caroline", loja: "confeitaria", parede: "#fbe0ea", faixa: "#e65a8c", chao: ["#fff4f8", "#f8dce6"], balcao: "#c86a96",
+      botao: "🧁 Ver os doces no balcão",
+      fundo: [R(4, 2, 14, 9, "#f8f0f4"), ...[0, 1, 2].map(k => R(5 + k * 4.4, 6, 3.4, 3, ["#8a4a2a", "#f4a0c0", "#f8e080"][k]))],
+      deco: [{ e: "🧁", x: 26, y: 8, tam: 5 }, { e: "🎂", x: 36, y: 8, tam: 5 }, { e: "🍰", x: 46, y: 8, tam: 4 }, { txt: "DOCES DA CAROL", x: 11, y: 4.6, c: "#c84a7a", tam: 1.5 }] }),
+    // ---------------- Shopping da Ilha (obra coletiva!) ----------------
+    shopping: {
+      nome: "Shopping da Ilha", w: 72, h: 60, parede: 16, cor: "#e8e4f0", faixa: "#8a4ac8", chao: ["#f4f2f8", "#e2deea"],
+      moveis: [
+        R(2, 2, 21, 13, "#f0c0d8"), R(3, 6, 19, 8, "#bfe6ff"), R(2, 2, 21, 3, "#d84a8a"),                 // loja de acessórios (vitrine)
+        R(25, 1, 22, 14, "#1a1420"), R(26, 2, 20, 4, "#2a2030"), R(32, 9, 8, 6, "#5a1020"),               // cinema (porta vermelha)
+        R(49, 2, 21, 13, "#f8e0b0"), R(50, 6, 19, 8, "#fff4dc"), R(49, 2, 21, 3, "#e8781e"),              // praça de alimentação
+        R(50, 15, 19, 3, "#c86a2a", 1),                                                                    // balcão da praça
+        R(31, 30, 10, 7, "#9ad0f0", 1), R(32, 31, 8, 5, "#5ab0e8"), R(35.5, 29, 1, 3, "#f4f4f4"),          // fonte
+        R(6, 40, 3, 3, "#3a8a3a", 1), R(63, 40, 3, 3, "#3a8a3a", 1),                                         // plantas
+        ...mesa(50, 46, "#e8781e"), ...mesa(60, 52, "#e8781e"),
+      ],
+      deco: [{ txt: "ACESSÓRIOS", x: 12.5, y: 4.4, c: "#ffffff", tam: 1.5 }, { e: "🧢", x: 8, y: 13, tam: 3.5 }, { e: "🕶️", x: 13, y: 13, tam: 3.5 }, { e: "👑", x: 18, y: 13, tam: 3.5 },
+             { txt: "CINEMA", x: 36, y: 5.2, c: "#ffcd50", tam: 2.2 }, { e: "🎬", x: 28.5, y: 9, tam: 3 }, { e: "🍿", x: 43.5, y: 9, tam: 3 },
+             { txt: "PRAÇA DE ALIMENTAÇÃO", x: 59.5, y: 4.4, c: "#ffffff", tam: 1.1 }, { e: "🍔", x: 54, y: 12, tam: 3.5 }, { e: "🍣", x: 59.5, y: 12, tam: 3.5 }, { e: "🥤", x: 65, y: 12, tam: 3.5 },
+             { e: "🪴", x: 7.5, y: 43, tam: 4 }, { e: "🪴", x: 64.5, y: 43, tam: 4 }],
+      placa: [36, 24],                                   // placa com quem mais ajudou na obra
+      pontos: [
+        { x: 12.5, y: 19, r: 7, acao: "loja", loja: "shop_roupas", txt: "🧢 Loja de acessórios" },
+        { x: 36, y: 19, r: 6, acao: "cinema", txt: "🎬 Entrar no cinema" },
+        { x: 59.5, y: 22, r: 7, acao: "loja", loja: "shop_comida", txt: "🍔 Praça de alimentação" },
+        { x: 36, y: 40, r: 6, acao: "fonte", txt: "🪙 Fazer um pedido na fonte" },
+        mesaPonto(50, 46), mesaPonto(60, 52),
+      ],
+    },
     // ---------------- Bar do Avaí ----------------
     avai: {
       nome: "Bar do Avaí", w: 56, h: 44, parede: 12, cor: "#2a5ac8", faixa: "#f4f4f4", chao: ["#2a4a9a", "#f0f0f0"],
@@ -242,6 +271,7 @@
     ["Catedral", "igreja", "⛪ Entrar na Catedral"],
     ["Escola da Ilha", "escola", "🏫 Entrar na sala de aula"], ["Escola Central", "escola2", "🏫 Entrar na sala de aula"],
     ["Padaria", "padaria", "🥖 Entrar na Padaria"], ["Bella Pizza", "pizzaria", "🍕 Entrar na Bella Pizza"],
+    ["Confeitaria da Caroline", "confeitaria", "🧁 Entrar na Confeitaria da Caroline"],
     ["Livraria Café da Bruna", "livraria", "📚 Entrar na livraria-café"], ["Pub de Rock do Marcos", "pub", "🤘 Entrar no pub de rock"],
     ["Mercado Público", "mercado", "🏪 Entrar no Mercado Público"],
     ["Bar do Avaí", "avai", "⚽ Entrar no Bar do Avaí"], ["Academia de Lutas", "academia", "🥋 Entrar na Academia"],
