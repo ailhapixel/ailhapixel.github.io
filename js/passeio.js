@@ -1783,9 +1783,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     } else passo = 0;
 
     // destrava: se o boneco ficou num lugar impossível (barco em terra ou a pé dentro de parede), leva para o lugar certo mais perto
-    if (!sala && !anda(pos.x, pos.y)) {
+    if (!sentado && !anda(pos.x, pos.y)) {          // também dentro das salas: ao levantar do sofá/banco, sai de cima do móvel
       const p = acharLugar(pos, barco, 14);
-      if (p) pos = p; else { const q = acharLugar(pos, !barco, 14); if (q) { barco = !barco; pos = q; } }
+      if (p) pos = p; else if (!sala) { const q = acharLugar(pos, !barco, 14); if (q) { barco = !barco; pos = q; } }
       alvo = null; forcar = true;
     }
     // botão do barco

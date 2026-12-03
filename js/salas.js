@@ -267,15 +267,20 @@
   };
   window.SALAS.escola2 = window.SALAS.escola;          // a Escola Central tem a sala dela (mesmo desenho)
   // ---------------- andares dos sobrados e prédios dos moradores ----------------
+  const sofa = (x, y, w, cor, esc) => {           // sofá em pixel art: encosto, assento, braços e almofadas (o boneco senta em y + 4.5)
+    const out = [R(x - 1.5, y + 1, 1.5, 6, esc, 1), R(x + w, y + 1, 1.5, 6, esc, 1), R(x, y, w, 3.2, esc, 1), R(x, y + 3, w, 3.5, cor, 1), R(x, y + 6.2, w, 0.6, esc)];
+    for (let k = 1; k < Math.round(w / 6); k++) out.push(R(x + k * w / Math.round(w / 6) - 0.15, y + 0.4, 0.3, 2.4, cor), R(x + k * w / Math.round(w / 6) - 0.15, y + 3.3, 0.3, 2.8, esc));
+    return out;
+  };
   const ELEV = [R(51, 1, 8, 11, "#9a9aa8"), R(52, 2, 2.8, 10, "#c8c8d4"), R(55.2, 2, 2.8, 10, "#c8c8d4"), R(54.8, 2, 0.4, 10, "#6a6a78")];
   const ELEV_P = { x: 55, y: 16, r: 6, acao: "elevador", txt: "🛗 Elevador (trocar de andar)" };
   const andar = (cfg) => ({ w: 60, h: 48, parede: 12, ...cfg, moveis: [...ELEV, ...(cfg.moveis || [])], pontos: [ELEV_P, ...(cfg.pontos || [])] });
   window.ANDARES = {
     terreo: andar({ nome: "Sala de estar", cor: "#f0e4d0", faixa: "#a87848", chao: ["#c89a62", "#bc8e58"],
-      moveis: [R(6, 20, 18, 5, "#5a6ab8", 1), R(6, 18, 18, 3, "#4a5aa8", 1), R(10, 30, 10, 5, "#8a5a32", 1), R(28, 2, 14, 8, "#141418"), R(29, 3, 12, 6, "#3a7ac8"),
+      moveis: [...sofa(6, 17, 22, "#6a7ad0", "#3a4a98"), R(10, 31, 12, 4, "#8a5a32", 1), R(10, 31, 12, 0.8, "#a87848"), R(28, 2, 14, 8, "#141418"), R(29, 3, 12, 6, "#3a7ac8"),
                R(3, 2, 6, 9, "#d8c8a8"), R(44, 30, 8, 8, "#c84a4a")],
-      deco: [{ e: "🪴", x: 46, y: 15, tam: 4 }, { e: "🖼️", x: 6, y: 8, tam: 4 }, { e: "📺", x: 35, y: 7, tam: 3 }, { e: "🛋️", x: 15, y: 18, tam: 3 }],
-      pontos: [{ x: 15, y: 27, r: 8, acao: "sentar", txt: "🛋️ Sentar no sofá", banco: [8, 22, 23.5] },
+      deco: [{ e: "🪴", x: 46, y: 15, tam: 4 }, { e: "🖼️", x: 6, y: 8, tam: 4 }, { e: "📺", x: 35, y: 7, tam: 3 }],
+      pontos: [{ x: 17, y: 27, r: 9, acao: "sentar", txt: "🛋️ Sentar no sofá", banco: [8, 26, 21.5] },
                { x: 35, y: 15, r: 6, acao: "convidar", txt: "📨 Convidar amigos (pelo @)", dono: true }] }),
     obra: andar({ nome: "Andar em obra", cor: "#c8c0b0", faixa: "#f0a030", chao: ["#a8a098", "#9c948c"],
       moveis: [R(8, 20, 8, 6, "#d8b878", 1), R(30, 26, 12, 3, "#8a8a90", 1), R(20, 36, 5, 5, "#c8a060", 1)],
@@ -292,10 +297,10 @@
       deco: [{ e: "☀️", x: 12, y: 8, tam: 5 }, { e: "🌻", x: 46, y: 20, tam: 4 }, { e: "🥕", x: 46, y: 32, tam: 3.5 }, { e: "🍅", x: 46, y: 40, tam: 3.5 }],
       pontos: [{ x: 24, y: 24, r: 14, acao: "horta", txt: "🌱 Colher a horta", dono: true }] }),
     cinema: andar({ nome: "Home cinema", cor: "#141018", faixa: "#8a2a2a", chao: ["#2a1a24", "#24161e"],
-      moveis: [R(6, 1, 40, 10, "#f4f4f4"), R(7, 2, 38, 8, "#1a2a4a"), ...[22, 32].map(y => R(8, y, 36, 4, "#8a2a2a", 1))],
+      moveis: [R(6, 1, 40, 10, "#f4f4f4"), R(7, 2, 38, 8, "#1a2a4a"), ...[19, 31].flatMap(y => sofa(8, y, 36, "#b83a3a", "#7a1e24"))],
       deco: [{ txt: "CINEMA EM CASA", x: 26, y: 6.6, c: "#ffcd50", tam: 2 }, { e: "🍿", x: 48, y: 30, tam: 4 }],
-      pontos: [{ x: 26, y: 17, r: 6, acao: "cinema_casa", txt: "🎬 Escolher um filme (de graça)" },
-               ...[22, 32].map(y => ({ x: 26, y: y + 6, r: 10, acao: "sentar", txt: "🛋️ Sentar no sofá", banco: [10, 42, y + 2.5] }))] }),
+      pontos: [{ x: 26, y: 14, r: 6, acao: "cinema_casa", txt: "🎬 Escolher um filme (de graça)" },
+               ...[19, 31].map(y => ({ x: 26, y: y + 9, r: 11, acao: "sentar", txt: "🛋️ Sentar no sofá", banco: [10, 42, y + 4.5] }))] }),
     piscina: andar({ nome: "Piscina na cobertura", cor: "#ffcf8a", faixa: "#e8781e", chao: ["#f0e0c0", "#e8d4b0"],
       moveis: [R(8, 18, 32, 18, "#5ab0e8"), R(9, 19, 30, 16, "#7ac8f4"), R(44, 20, 4, 9, "#f4f4f4", 1), R(44, 32, 4, 9, "#f4f4f4", 1)],
       deco: [{ e: "☀️", x: 10, y: 9, tam: 5 }, { e: "🌴", x: 46, y: 18, tam: 5 }, { e: "🍹", x: 48, y: 44, tam: 3 }, { e: "🎧", x: 26, y: 9, tam: 4 }, { txt: "DJ", x: 32, y: 8, c: "#e84a8a", tam: 2.4 }],
