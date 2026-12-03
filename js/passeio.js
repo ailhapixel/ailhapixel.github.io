@@ -293,9 +293,15 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
   // ---------- trabalho: cada profissão trabalha num lugar da ilha ----------
   const sem = t => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const souModerador = () => (logado() || modoDemo()) && moedas >= 999999;   // moderação (moeda infinita): trabalha em qualquer profissão
   function meuTrabalho() {
     if (!profissao) return null;
     const P = dados.profissoes || [];
+    if (souModerador()) {                                       // o trabalho do lugar onde ele está agora
+      for (const pr of P) { if (!pr.lugar || pr.lugar === "casa") continue;
+        const ls = lugares.filter(l => l.nome.includes(pr.lugar));
+        if (ls.length && dentro(ls)) return { emoji: pr.emoji, acao: pr.acao, salario: pr.salario, profNome: pr.nome + " (moderação)", onde: ls, nome: ls[0].nome }; }
+    }
     const pr = P.find(x => x.chave === profChave) || P.find(x => x.padrao && new RegExp(x.padrao).test(sem(profissao)))
       || P.find(x => x.chave === "outros");
     if (!pr) return null;
