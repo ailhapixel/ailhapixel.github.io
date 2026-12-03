@@ -264,7 +264,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
   // ---------- moedas e peixes ----------
   let moedas = 0, online = false, peixes = +(localStorage.getItem("ilha_peixes") || 0);
-  const fmt = v => Number(v).toLocaleString("pt-BR", { minimumFractionDigits: Number(v) % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  const fmt = v => Number(v) >= 999999 ? "∞" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: Number(v) % 1 ? 2 : 0, maximumFractionDigits: 2 });
   // fome e sede: caem com o tempo (fome -1 a cada 3 min, sede -1 a cada 2 min), igual ao banco
   let vit = null;   // { fome, sede, em }
   const vitAgora = () => { if (!vit) return null; const s = (Date.now() - vit.em) / 1000;
@@ -1376,6 +1376,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       vistos.add(l.nome); out.push({ nome: l.nome, x: (l.x0 + l.x1) / 2, y: (l.y0 + l.y1) / 2, e: iconeDe(l.nome) });
     }
     out.push({ nome: "Rede de Futevôlei", x: (REDE.x0 + REDE.x1) / 2, y: REDE.y + 6, e: "🏐" });
+    const ev = lugares.find(l => l.nome === "Espaço de Eventos");
+    if (ev) out.push({ nome: "Karaokê (no Espaço de Eventos)", x: (ev.x0 + ev.x1) / 2, y: (ev.y0 + ev.y1) / 2 + 2, e: "🎤" });
+    const sh = lugares.find(l => l.nome === "Obra do Shopping");
+    if (sh && obraAt && obraAt.pronta) out.push({ nome: "Cinema (no Shopping)", x: (sh.x0 + sh.x1) / 2, y: (sh.y0 + sh.y1) / 2 + 2, e: "🎬" });
     if (minhaCasa) out.push({ nome: "Minha casa", x: minhaCasa.x + 3, y: minhaCasa.y + 3, e: "🏠" });
     return out;
   }
@@ -1512,19 +1516,32 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // =====================================================================
   // ---------- CINEMA do Shopping e KARAOKÊ do palco (vídeos do YouTube, domínio público) ----------
   // =====================================================================
+  // filmes e karaokês publicados pelos donos dos direitos (Europa Filmes, Museu Mazzaropi, Canal Brasil, Zoom Karaoke, Party Tyme Karaokê)
   const FILMES = [
-    { id: "cin_mickey", nome: "Steamboat Willie (1928)", desc: "o primeiro desenho do Mickey (sem falas) · 7 min", yt: "8XDaHeoy1Hw", preco: 4 },
-    { id: "cin_lua", nome: "Viagem à Lua (1902)", desc: "foguete no olho da Lua! (sem falas) · 14 min", yt: "BNLZntSdyKE", preco: 5 },
-    { id: "cin_imigrante", nome: "O Imigrante · Chaplin (1917)", desc: "comédia do Carlitos · em português · 24 min", yt: "KO2drqE7Qew", preco: 8 },
-    { id: "cin_nosferatu", nome: "Nosferatu (1922)", desc: "o vampiro original · legendado · 1h34", yt: "z4sYv8eZVmw", preco: 15 },
-    { id: "cin_general", nome: "A General · Buster Keaton (1926)", desc: "aventura de trem · legendado · 1h18", yt: "X-xMCuSL2rc", preco: 15 },
+    { nome: "Muita Calma Nessa Hora (2010)", desc: "comédia · praia e confusão", yt: "BnZykHTFgnI" },
+    { nome: "Ó Paí Ó (2007)", desc: "comédia baiana com Lázaro Ramos", yt: "KZJ0yHf5-pk" },
+    { nome: "O Diário de Tati (2012)", desc: "comédia adolescente", yt: "Txi5SOYgnkY" },
+    { nome: "Entrando Numa Roubada (2015)", desc: "comédia de ação", yt: "hLHBKC04T8c" },
+    { nome: "Vendo ou Alugo (2013)", desc: "comédia carioca", yt: "QA1N2CEi9a8" },
+    { nome: "Magal e os Formigas (2016)", desc: "comédia", yt: "E4Bd21MNRAM" },
+    { nome: "Uma Aventura do Zico (1998)", desc: "comédia com o Zico ⚽", yt: "dWMdwbPR50M" },
+    { nome: "Os Três Cangaceiros (1961)", desc: "comédia clássica", yt: "XnECqg-jRwQ" },
+    { nome: "Jeca Contra o Capeta · Mazzaropi (1975)", desc: "comédia caipira clássica", yt: "TXxFzjcNxqs" },
+    { nome: "Casinha Pequenina · Mazzaropi (1963)", desc: "comédia caipira clássica", yt: "I9OugTbIBhU" },
   ];
+  const PRECO_CINEMA = 10;
   const KARAOKE = [
-    { nome: "Ciranda Cirandinha", desc: "cantiga de roda", yt: "tJfNmEClHyI" },
-    { nome: "Peixe Vivo", desc: "cantiga mineira (violão)", yt: "0rYtg1UdzS0" },
-    { nome: "Se Essa Rua Fosse Minha", desc: "cantiga (piano)", yt: "Nl8B7Zht9to" },
-    { nome: "Atirei o Pau no Gato", desc: "versão rock instrumental 🤘", yt: "LZOT_JqR-BY" },
-    { nome: "Oh! Susanna", desc: "folk americano de 1848", yt: "mRzd-8G21q0" },
+    { nome: "Evidências · Chitãozinho & Xororó", yt: "K43BHoNhUHI" }, { nome: "Há Tempos · Legião Urbana", yt: "LFFdF2Khoz0" },
+    { nome: "Índios · Legião Urbana", yt: "W-taEu-fb48" }, { nome: "Exagerado · Cazuza", yt: "0sXPSndsfWs" },
+    { nome: "Primavera · Tim Maia", yt: "JQsiNtjhJdE" }, { nome: "Garota Nacional · Skank", yt: "X6r8ZdUMXc8" },
+    { nome: "Vira Vira · Mamonas Assassinas", yt: "ia-z7la-nxA" }, { nome: "Chopis Centis · Mamonas Assassinas", yt: "U0PTGEYShzY" },
+    { nome: "W Brasil · Jorge Ben Jor", yt: "g_wkKrLZkiM" }, { nome: "Fio Maravilha · Jorge Ben Jor", yt: "B_0SzhJTXY4" },
+    { nome: "Debaixo dos Caracóis · Roberto Carlos", yt: "KCkmcJ6nBqs" },
+    { nome: "Bohemian Rhapsody · Queen", yt: "yvEcMrstp80" }, { nome: "Livin' on a Prayer · Bon Jovi", yt: "CvQn4tv7ftc" },
+    { nome: "Dancing Queen · ABBA", yt: "a3vO3thiYV4" }, { nome: "I Will Survive · Gloria Gaynor", yt: "ehqhfZvaPNM" },
+    { nome: "Don't Stop Believin' · Journey", yt: "gzsSSqAN-jI" }, { nome: "Hey Jude · The Beatles", yt: "9bZTdq3kW4E" },
+    { nome: "Imagine · John Lennon", yt: "Adb4fbt4Y0g" }, { nome: "Sweet Caroline · Neil Diamond", yt: "4Vgstvv3u1M" },
+    { nome: "I Want It That Way · Backstreet Boys", yt: "Jour9Cxc8xM" },
   ];
   function abrirTelao(titulo, yt, rodape, emo) {
     $("telao-titulo").textContent = titulo; $("telao-rodape").textContent = rodape || "";
@@ -1535,21 +1552,21 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   $("fechar-telao").onclick = fecharTelao;
   function abrirCinema() {
     refazerJanela = null;
-    j2("🎬 Cinema do Shopping", "Filmes clássicos de domínio público (passam pelo YouTube). O ingresso vale para a sessão. Vendas para a moderação da ilha 🍿");
+    j2("🎬 Cinema do Shopping", `Filmes brasileiros completos, liberados pelos donos (Europa Filmes, Museu Mazzaropi e Canal Brasil). Ingresso: ${PRECO_CINEMA} 🪙 por sessão · vendas para a moderação 🍿`);
     const ul = $("j2-lista"); ul.replaceChildren();
-    for (const f of FILMES) ul.append(linha(`🎞️ ${f.nome} · ${f.desc} · ${f.preco} 🪙`, [[`▶ Assistir`, async () => {
-      if (logado()) { const { data, error } = await sb.rpc("comprar", { p_id: f.id }); if (error) throw error; moedas = Number(data);
-        sb.rpc("descartar", { p_item: "Ingresso: " + f.nome.split(" (")[0].split(" · ")[0], p_qtd: 1 }).then(() => lerMochila()); }
-      else if (modoDemo()) { if (moedas < f.preco) throw new Error("SEM_MOEDAS"); moedas -= f.preco; localStorage.setItem("ilha_moedas_demo", moedas); }
+    for (const f of FILMES) ul.append(linha(`🎞️ ${f.nome} · ${f.desc}`, [[`▶ ${PRECO_CINEMA} 🪙`, async () => {
+      if (logado()) { const { data, error } = await sb.rpc("comprar", { p_id: "cin_ingresso" }); if (error) throw error; moedas = Number(data);
+        sb.rpc("descartar", { p_item: "Ingresso de cinema", p_qtd: 1 }).then(() => lerMochila()); }
+      else if (modoDemo()) { if (moedas < PRECO_CINEMA) throw new Error("SEM_MOEDAS"); moedas -= PRECO_CINEMA; localStorage.setItem("ilha_moedas_demo", moedas); }
       else throw new Error("ENTRE");
       $("janela2").hidden = true; hud();
       abrirTelao(`🎬 ${f.nome}`, f.yt, "Bom filme! 🍿 Feche o telão para voltar ao Shopping.", "🍿"); }]]));
   }
   function abrirKaraoke() {
     refazerJanela = null;
-    j2("🎤 Karaokê do Palco", "Músicas de domínio público (cantigas e folk antigo), pelo YouTube. Quem estiver no Espaço de Eventos vê você cantando! 🎶");
+    j2("🎤 Karaokê do Palco", "Clássicos brasileiros e internacionais em versão karaokê (canais licenciados de karaokê). Quem estiver no Espaço de Eventos vê você cantando! 🎶");
     const ul = $("j2-lista"); ul.replaceChildren();
-    for (const k of KARAOKE) ul.append(linha(`🎵 ${k.nome} · ${k.desc}`, [["🎤 Cantar", async () => {
+    for (const k of KARAOKE) ul.append(linha(`🎵 ${k.nome}`, [["🎤 Cantar", async () => {
       $("janela2").hidden = true; abrirTelao(`🎤 ${k.nome}`, k.yt, "Solta a voz! Quem está no palco aparece com 🎤 para os outros moradores.", "🎤"); }]]));
   }
   // ---------- laço do jogo ----------

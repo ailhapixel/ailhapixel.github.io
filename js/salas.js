@@ -260,7 +260,7 @@
       moveis: [R(8, 10, 44, 10, "#6e4a2a"), R(8, 10, 44, 1, "#ffcd50"), R(10, 20, 2, 1, "#40404a"), R(48, 20, 2, 1, "#40404a")],
       deco: [{ e: "🎸", x: 14, y: 8, tam: 4 }, { e: "🎤", x: 30, y: 7, tam: 4 }, { e: "🥁", x: 46, y: 8, tam: 4 }, { e: "💡", x: 22, y: 3, tam: 3 }, { e: "💡", x: 38, y: 3, tam: 3 }],
       pontos: [
-        { x: 30, y: 23, r: 7, acao: "palco", txt: "🎤 Subir no palco e cantar" },
+        { x: 30, y: 23, r: 7, acao: "palco", txt: "🎤 Karaokê: subir no palco e cantar" },
         { x: 30, y: 36, r: 12, acao: "show", txt: "🙌 Curtir o show" },
       ],
     },
