@@ -1569,7 +1569,18 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     { nome: "Jeca Contra o Capeta · Mazzaropi (1975)", desc: "comédia caipira clássica", yt: "TXxFzjcNxqs" },
     { nome: "Casinha Pequenina · Mazzaropi (1963)", desc: "comédia caipira clássica", yt: "I9OugTbIBhU" },
   ];
-  const PRECO_CINEMA = 10;
+  const PRECO_CINEMA = 10, PRECO_VIP = 20;
+  // Sala VIP sem propaganda: animações de licença livre da Blender Studio, no site de vídeos da própria Blender (sem anúncios)
+  const FILMES_VIP = [
+    { nome: "Wing It! (2023)", desc: "um gato, um cachorro e um foguete caseiro", bl: "bd0084a5-1d26-4816-ab5e-1bad9e2fb990" },
+    { nome: "Charge (2022)", desc: "ação num futuro sem energia", bl: "04da454b-9893-4184-98f3-248d00625efe" },
+    { nome: "Sprite Fright (2021)", desc: "terror e comédia na floresta", bl: "a69d68a5-a0e0-4a80-9d66-49f093c97aaf" },
+    { nome: "Coffee Run (2020)", desc: "a corrida mais doida pelo café", bl: "ff8fe61b-026f-4f07-b66b-2a790d6f6ab1" },
+    { nome: "Spring (2019)", desc: "fantasia nas montanhas", bl: "3d95fb3d-c866-42c8-9db1-fe82f48ccb95" },
+    { nome: "Agent 327: Operação Barbearia (2017)", desc: "espião trapalhão", bl: "264ff760-803e-430e-8d81-15648e904183" },
+    { nome: "Cosmos Laundromat (2015)", desc: "uma ovelha e um vendedor misterioso", bl: "f507dfdc-e73e-45a4-9778-d758cbe1ce96" },
+    { nome: "Big Buck Bunny 4K", desc: "o coelho gigante contra os valentões", bl: "6402b77c-b61f-4a06-96ca-c8420a2becf4" },
+  ];
   const KARAOKE = [
     { nome: "Evidências · Chitãozinho & Xororó", yt: "K43BHoNhUHI" }, { nome: "Há Tempos · Legião Urbana", yt: "LFFdF2Khoz0" },
     { nome: "Índios · Legião Urbana", yt: "W-taEu-fb48" }, { nome: "Exagerado · Cazuza", yt: "0sXPSndsfWs" },
@@ -1583,9 +1594,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     { nome: "Imagine · John Lennon", yt: "Adb4fbt4Y0g" }, { nome: "Sweet Caroline · Neil Diamond", yt: "4Vgstvv3u1M" },
     { nome: "I Want It That Way · Backstreet Boys", yt: "Jour9Cxc8xM" },
   ];
-  function abrirTelao(titulo, yt, rodape, emo) {
+  function abrirTelao(titulo, yt, rodape, emo, blender) {
     $("telao-titulo").textContent = titulo; $("telao-rodape").textContent = rodape || "";
-    $("telao-frame").src = `https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0&playsinline=1&modestbranding=1&hl=pt&cc_lang_pref=pt&cc_load_policy=1`;
+    $("telao-frame").src = blender ? `https://video.blender.org/videos/embed/${blender}?autoplay=1&warningTitle=0&p2p=0&peertubeLink=0`
+      : `https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0&playsinline=1&modestbranding=1&hl=pt&cc_lang_pref=pt&cc_load_policy=1`;
     $("telao").hidden = false; atividade = { e: emo, ate: Infinity }; forcar = true;
   }
   function fecharTelao() { $("telao-frame").src = "about:blank"; $("telao").hidden = true; if (atividade && atividade.ate === Infinity) atividade = null; forcar = true; }
@@ -1594,7 +1606,19 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     refazerJanela = null;
     j2(emCasa ? "🎬 Home cinema" : "🎬 Cinema do Shopping", emCasa ? "No cinema de casa os filmes são de graça! 🍿" : `Filmes brasileiros completos, liberados pelos donos (Europa Filmes, Museu Mazzaropi e Canal Brasil). Ingresso: ${PRECO_CINEMA} 🪙 por sessão · vendas para a moderação 🍿`);
     const ul = $("j2-lista"); ul.replaceChildren();
-    if (emCasa) { for (const f of FILMES) ul.append(linha(`🎞️ ${f.nome} · ${f.desc}`, [["▶ Assistir", async () => { $("janela2").hidden = true; abrirTelao(`🎬 ${f.nome}`, f.yt, "Sessão em casa 🍿", "🍿"); }]])); return; }
+    if (emCasa) { for (const f of FILMES) ul.append(linha(`🎞️ ${f.nome} · ${f.desc}`, [["▶ Assistir", async () => { $("janela2").hidden = true; abrirTelao(`🎬 ${f.nome}`, f.yt, "Sessão em casa 🍿", "🍿"); }]]));
+      ul.append(linha("⭐ SEM PROPAGANDA", []));
+      for (const f of FILMES_VIP) ul.append(linha(`⭐ ${f.nome} · ${f.desc}`, [["▶ Assistir", async () => { $("janela2").hidden = true; abrirTelao(`⭐ ${f.nome}`, null, "Sessão em casa, sem propaganda 🍿", "🍿", f.bl); }]]));
+      return; }
+    ul.append(linha(`⭐ SALA VIP · SEM PROPAGANDA · ${PRECO_VIP} 🪙 (animações recentes, licença livre)`, []));
+    for (const f of FILMES_VIP) ul.append(linha(`⭐ ${f.nome} · ${f.desc}`, [[`▶ ${PRECO_VIP} 🪙`, async () => {
+      if (logado()) { const { data, error } = await sb.rpc("comprar", { p_id: "cin_vip" }); if (error) throw error; moedas = Number(data);
+        sb.rpc("descartar", { p_item: "Ingresso VIP sem propaganda", p_qtd: 1 }).then(() => lerMochila()); }
+      else if (modoDemo()) { if (moedas < PRECO_VIP) throw new Error("SEM_MOEDAS"); moedas -= PRECO_VIP; localStorage.setItem("ilha_moedas_demo", moedas); }
+      else throw new Error("ENTRE");
+      $("janela2").hidden = true; hud();
+      abrirTelao(`⭐ ${f.nome}`, null, "Sala VIP: sem propaganda! 🍿 Feche o telão para voltar ao Shopping.", "🍿", f.bl); }]]));
+    ul.append(linha(`🎟️ SESSÃO COMUM · ${PRECO_CINEMA} 🪙 (filmes brasileiros completos, com a propaganda do YouTube)`, []));
     for (const f of FILMES) ul.append(linha(`🎞️ ${f.nome} · ${f.desc}`, [[`▶ ${PRECO_CINEMA} 🪙`, async () => {
       if (logado()) { const { data, error } = await sb.rpc("comprar", { p_id: "cin_ingresso" }); if (error) throw error; moedas = Number(data);
         sb.rpc("descartar", { p_item: "Ingresso de cinema", p_qtd: 1 }).then(() => lerMochila()); }
