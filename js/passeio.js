@@ -267,7 +267,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const fmt = v => Number(v) >= 999999 ? "∞" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: Number(v) % 1 ? 2 : 0, maximumFractionDigits: 2 });
   // fome e sede: caem com o tempo (fome -1 a cada 3 min, sede -1 a cada 2 min), igual ao banco
   let vit = null;   // { fome, sede, em }
-  const vitAgora = () => { if (!vit) return null; const s = (Date.now() - vit.em) / 1000;
+  const vitAgora = () => { if (!vit) return null; if (moedas >= 999999) return { fome: 100, sede: 100 };   // moderação: comida e água infinitas
+    const s = (Date.now() - vit.em) / 1000;
     return { fome: Math.max(0, vit.fome - Math.floor(s / 180)), sede: Math.max(0, vit.sede - Math.floor(s / 120)) }; };
   function vitDemoSalvar() { localStorage.setItem("ilha_vitais_demo", JSON.stringify(vit)); }
   let avisouFome = false;
