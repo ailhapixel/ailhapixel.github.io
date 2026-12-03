@@ -85,7 +85,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // ---------- estado do jogador ----------
   const inicio = { x: 123, y: 132 };                 // saída da ponte, na ilha
   let pos = JSON.parse(localStorage.getItem("ilha_pos") || "null");
-  let barco = false, sala = null, sentado = null, atividade = null, fute = null, obraAt = null, cctv = null;   // sala = dentro de um lugar; fute = jogando futevôlei
+  let barco = false, sala = null, sentado = null, atividade = null, fute = null, obraAt = null, cctv = null, arcade = null, treinoT = null;   // sala = dentro de um lugar; fute = jogando futevôlei
   if (!pos || ![1, 3].includes(chao(pos.x, pos.y))) pos = { ...inicio };
   const ok = v => barco ? (v === 2 || v === 3) : (v === 1 || v === 3);
   const anda = (x, y) => sala ? salaAnda(x, y) : ok(chao(x - 1, y)) && ok(chao(x + 1, y)) && ok(chao(x, y - 1));
@@ -297,6 +297,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   function meuTrabalho() {
     if (!profissao) return null;
     const P = dados.profissoes || [];
+    if (sala && sala.casa && sala.casa.tipo === "escritorio" && sala.casa.insta === meuInsta()) {   // escritório em casa: a própria profissão
+      const pr = P.find(x => x.chave === profChave) || P.find(x => x.padrao && new RegExp(x.padrao).test(sem(profissao))) || P.find(x => x.chave === "outros");
+      if (pr) return { emoji: pr.emoji, acao: pr.acao + " (no escritório)", salario: pr.salario, profNome: pr.nome, onde: [{ escritorio: true }], nome: "seu escritório" };
+    }
     if (souModerador()) {                                       // o trabalho do lugar onde ele está agora
       for (const pr of P) { if (!pr.lugar || pr.lugar === "casa") continue;
         const ls = lugares.filter(l => l.nome.includes(pr.lugar));
@@ -310,7 +314,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (minhaCasa) return { ...base, onde: [{ x0: minhaCasa.x - 7, y0: minhaCasa.y - 7, x1: minhaCasa.x + 7, y1: minhaCasa.y + 7, casa: true }], nome: "sua casa" };
     return null;
   }
-  const dentro = ls => sala ? ls.some(l => (l.nome && l.nome === sala.lugar) || (l.casa && sala.dono && sala.dono === meuInsta())) : ls.some(l => pos.x >= l.x0 - 3 && pos.x <= l.x1 + 3 && pos.y >= l.y0 - 3 && pos.y <= l.y1 + 3);
+  const dentro = ls => sala ? ls.some(l => l.escritorio || (l.nome && l.nome === sala.lugar) || (l.casa && sala.dono && sala.dono === meuInsta())) : ls.some(l => pos.x >= l.x0 - 3 && pos.x <= l.x1 + 3 && pos.y >= l.y0 - 3 && pos.y <= l.y1 + 3);
   let trab = null, pagando = false;
   const MINUTO = 60000;
   const erroTrab = e => { const m = String(e.message || e);
@@ -601,7 +605,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       ax: num(m.ax, 0, W) ? m.ax : null, ay: num(m.ay, 0, H) ? m.ay : null, b: !!m.b, p: !!m.p,
       t: typeof m.t === "string" ? m.t.slice(0, 4) : "", ol: m.ol === -1 ? -1 : 1,
       ve: typeof m.ve === "string" && ["🚲", "🛵", "🚗", "🏎️"].includes(m.ve) ? m.ve : "", vm: num(m.vm, 1, 2.5) ? m.vm : 1,
-      sa: typeof m.sa === "string" && Object.prototype.hasOwnProperty.call(window.SALAS || {}, m.sa) ? m.sa : "", st: !!m.st,
+      sa: typeof m.sa === "string" && (Object.prototype.hasOwnProperty.call(window.SALAS || {}, m.sa) || /^casa:@[\w.]{1,30}:[0-4]$/.test(m.sa)) ? m.sa : "", st: !!m.st,
       tt: typeof m.tt === "string" && corTattoo(m.tt) ? m.tt : "", ac: typeof m.ac === "string" && ACESS.some(a => a[1] === m.ac) ? m.ac : "", lo: Number.isInteger(m.lo) && m.lo >= 0 && m.lo < MATERIAS.length ? m.lo : null,
       v: Array.isArray(m.v) ? { pele: (m.v[0] | 0) % PELES.length, cabelo: (m.v[1] | 0) % CABELOS.length, roupa: (m.v[2] | 0) % ROUPAS.length } : { pele: 0, cabelo: 0, roupa: 1 },
       ts: performance.now() });
@@ -649,7 +653,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (o.ax !== null) { const dx = o.ax - o.x, dy = o.ay - o.y, d = Math.hypot(dx, dy); if (d < 1) { o.ax = null; vx = vy = 0; } else { vx = dx / d; vy = dy / d; } }
       else if (agora - o.ts > 4000) vx = vy = 0;                             // sem notícia: para
       if (o.p || o.st) vx = vy = 0;
-      const ok2 = v => o.b ? (v === 2 || v === 3) : (v === 1 || v === 3), sd = o.sa && (window.SALAS || {})[o.sa];
+      const ok2 = v => o.b ? (v === 2 || v === 3) : (v === 1 || v === 3), sd = o.sa && ((window.SALAS || {})[o.sa] || (/^casa:/.test(o.sa) ? { w: 60, h: 48, parede: 12 } : null));
       const pode = sd ? (x, y) => x >= 1 && x <= sd.w - 1 && y >= sd.parede && y <= sd.h : (x, y) => ok2(chao(x - 1, y)) && ok2(chao(x + 1, y)) && ok2(chao(x, y - 1));
       if (vx || vy) { const vo = sd ? VEL * 0.6 : VEL * (o.ve ? o.vm || 1 : 1), nx = o.x + vx * vo * dt, ny = o.y + vy * vo * dt;
         if (pode(nx, ny)) { o.x = nx; o.y = ny; } else if (vx && pode(nx, o.y)) o.x = nx; else if (vy && pode(o.x, ny)) o.y = ny; else o.ax = null;
@@ -873,7 +877,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (modoDemo() && qs2.get("casa")) qs2.get("casa").split(",").forEach(c => niveis[c.toLowerCase()] = +qs2.get("nivel") || 2);
   }
   lerCasas(); setInterval(lerCasas, 90000);
-  const meuInsta = () => vinc && vinc.status === "aprovado" ? vinc.insta.toLowerCase() : modoDemo() ? "@demo" : null;
+  const meuInsta = () => vinc && vinc.status === "aprovado" ? vinc.insta.toLowerCase() : modoDemo() ? (new URLSearchParams(location.search).get("eu") || "@demo").toLowerCase() : null;
   const nivelMeu = () => niveis[meuInsta()] || 1;
   function pertoDeCasa() {
     if (!minhaCasa && !modoDemo()) return false; if (sala || fute || barco || pesca || trab) return false;
@@ -922,7 +926,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     for (const [tit, lista, fmtV] of [["💰 Mais ricos", d.ricos, x => `${fmt(x.moedas)} 🪙`], ["🎣 Maiores pescadores", d.pescadores, x => `${x.peixes} peixes`],
                                       ["💼 Mais trabalhadores", d.trabalhadores, x => `${x.minutos} min`],
                                       ["🧱 Quem mais ajudou na obra", d.obra, x => `${x.tijolos} tijolos`], ["🏐 Recorde no futevôlei", d.futevolei, x => `${x.fute} toques`],
-                                      ["📜 Mais estudiosos", d.estudiosos, x => `${x.aulas} aulas`]].filter(r => Array.isArray(r[1]))) {
+                                      ["🕹️ Recorde no Desvie dos Pombos", d.games, x => `${x.games} s`], ["📜 Mais estudiosos", d.estudiosos, x => `${x.aulas} aulas`]].filter(r => Array.isArray(r[1]))) {
       ul.append(linha(tit, []));
       if (!lista.length) ul.append(linha("   ninguém ainda: seja o primeiro!", []));
       lista.forEach((x, k) => ul.append(linha(`${med(k)} ${nomeDe(x.insta)} · ${fmtV(x)}`, [])));
@@ -952,21 +956,31 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     }
     if (obraAt && obraAt.pronta && obraAt.id === "shopping" && SALAS.shopping) {
       const ls = lugares.filter(l => l.nome === "Obra do Shopping"); if (ls.length && dentroMundo(ls)) return { id: "shopping", txt: "🛍️ Entrar no Shopping da Ilha", lugar: "Obra do Shopping" }; }
+    const eu = meuInsta(), mod = souModerador();
+    let perto = null, dp = 9;
+    for (const c of casas) { const ins = (c.insta || "").toLowerCase(); if (!ins) continue;
+      if (ins === "@o_tokyo__" && eu !== ins) continue;                        // na casa da Tokyo entra o estúdio
+      if (!(ins === eu || mod || convidadoDe.has(ins))) continue;
+      const d = Math.hypot(c.bx - pos.x, c.by - pos.y); if (d < dp) { dp = d; perto = c; } }
+    if (perto) { const ins = perto.insta.toLowerCase(), nv = niveis[ins] || 1, tipo = nv >= 3 ? "prédio" : nv === 2 ? "sobrado" : "casa";
+      return { id: "casa", casa: ins, nomeDono: perto.nome, txt: ins === eu ? `🏠 Entrar no seu ${tipo}` : `🏠 Entrar no ${tipo} de ${perto.nome}` + (mod && !convidadoDe.has(ins) ? " (moderação)" : "") }; }
     const tk = casas.find(c => (c.insta || "").toLowerCase() === "@o_tokyo__");
     if (tk && SALAS.tattoo && Math.hypot(tk.bx - pos.x, tk.by - pos.y) < 9) return { id: "tattoo", txt: "🖋️ Entrar no Estúdio de Tattoo da Tokyo", lugar: "", dono: "@o_tokyo__" };
     return null;
   }
   function entrarSala(s) {
+    if (s.id === "casa") return irAndar(s.casa, s.nomeDono, 0, true);
     const def = SALAS[s.id]; if (!def) return;
     sala = { id: s.id, def, lugar: s.lugar, dono: s.dono || null, mundo: { x: pos.x, y: pos.y } };
     pos = { x: def.w / 2, y: def.h - 3 }; alvo = null; dirigindo = false; sentado = null; atividade = null; forcar = true;
     avisar(`🚪 Você entrou: ${def.nome}`, 2500);
   }
   function sairSala() {
-    if (!sala) return; pos = { ...sala.mundo }; sala = null; sentado = null; atividade = null; aulaT = null; alvo = null; forcar = true;
+    if (!sala) return; pos = { ...sala.mundo }; sala = null; sentado = null; atividade = null; aulaT = null; treinoT = null; arcade = null; alvo = null; forcar = true;
     avisar("🚪 Você saiu", 1500);
   }
-  function levantar() { if (aulaT) avisar("Você levantou antes do fim da aula 📖", 2500); sentado = null; atividade = null; aulaT = null; forcar = true; }
+  function levantar() { if (aulaT) avisar("Você levantou antes do fim da aula 📖", 2500); if (treinoT) avisar("Você parou o treino antes de 1 minuto 🏋️", 2500);
+    sentado = null; atividade = null; aulaT = null; treinoT = null; forcar = true; }
   function sentar(p, emo) {
     const [a, b, y] = p.banco; pos = { x: Math.max(a, Math.min(b, pos.x)), y }; alvo = null;
     sentado = { acao: p.acao }; atividade = emo ? { e: emo, ate: Infinity } : null; forcar = true;
@@ -979,6 +993,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (p.so === "professor" && !souProfessor()) continue;
       if (p.acao === "cela" && naCela) continue;
       if (p.acao === "sair_cela" && !naCela) continue;
+      if (p.dono && !(sala.casa && sala.casa.insta === meuInsta())) continue;      // só o dono usa
       const d = Math.hypot(p.x - pos.x, p.y - pos.y); if (d < p.r && d < dm) { dm = d; m = p; }
     }
     return m;
@@ -1061,6 +1076,20 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       case "mangueira": atividade = { e: "💦", ate: performance.now() + 5000 }; return avisar("🧯 Treino com a mangueira: fogo apagado! 💦", 3000);
       case "alarme": atividade = { e: "🔔", ate: performance.now() + 3000 }; return avisar("🔔 TRIM TRIM! Todo mundo pro caminhão! 🚒", 3000);
       case "pegar_entrega": return pegarEntrega();
+      case "elevador": return abrirElevador();
+      case "reformar": return abrirReforma();
+      case "convidar": return abrirConvites();
+      case "cozinhar": return abrirCozinha();
+      case "horta": return colherHorta();
+      case "cinema_casa": return abrirCinema(true);
+      case "estudio": return abrirKaraoke();
+      case "nadar": atividade = { e: "🏊", ate: performance.now() + 9000 }; forcar = true; return avisar("🏊 Tchibum! Que água gostosa 💦", 3000);
+      case "festa": { const k = KARAOKE.find(x => /Dancing Queen/.test(x.nome)) || KARAOKE[0];
+        return abrirTelao("🎧 DJ na cobertura", k.yt, "Festa na piscina! Quem estiver aqui vê você dançando 🎉", "🎉"); }
+      case "arcade": return comecarArcade(p.jogo);
+      case "recordes_games": return abrirRanking();
+      case "treinar_casa": return comecarTreino(p);
+      case "escritorio": return $("trabalhar").onclick();
     }
   }
   function escolherMateria() {
@@ -1134,7 +1163,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     lista.sort((a, b) => a.y - b.y);
     for (const it of lista) {
       if (it.eu) {
-        const pula = atividade && atividade.e === "🥋" && agora < atividade.ate ? Math.abs(Math.sin(agora / 110)) * G : 0;
+        const pula = atividade && (atividade.e === "🥋" || atividade.e === "🏋️") && agora < atividade.ate ? Math.abs(Math.sin(agora / 110)) * G : 0;
         const sx = Math.round(ox + pos.x * G), sy = Math.round(oy + pos.y * G - pula), tt = minhaTattoo();
         if (!sentado) { ctx.fillStyle = "#0005"; ctx.fillRect(sx - 2 * c, sy - c * 0.3 + pula, 4 * c, c * 0.6); }
         boneco(sx, sy, c, { v: vis, ol: olhando, b: !!sentado, ps: passo, an: !!(dir.x || dir.y), tt, ac: meuAcessorio() });
@@ -1327,18 +1356,22 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // ---------- botões da imersão (a cada quadro) ----------
   function botoesImersao(agora) {
     document.body.classList.toggle("jogando", !!fute || !!cctv);
+    $("arcade-sair").hidden = !arcade;
+    if (treinoT && agora - treinoT.t0 >= 60000) terminarTreino();
     const sp = salaPerto();
     $("entrar").hidden = !sp; if (sp) { $("entrar").textContent = sp.txt; $("entrar").onclick = () => entrarSala(sp); }
     $("sair").hidden = !sala || !!fute;
     const pp = pontoPerto();
     $("sala-acao").hidden = !(sentado || pp);
-    if (sentado) $("sala-acao").textContent = aulaT ? `📖 Na aula · ${Math.max(0, Math.ceil((60000 - (agora - aulaT.t0)) / 1000))}s (toque para levantar)` : "🧍 Levantar";
+    if (sentado && treinoT) $("sala-acao").textContent = `🏋️ Treinando · ${Math.max(0, Math.ceil((60000 - (agora - treinoT.t0)) / 1000))}s (toque para parar)`;
+    else if (sentado) $("sala-acao").textContent = aulaT ? `📖 Na aula · ${Math.max(0, Math.ceil((60000 - (agora - aulaT.t0)) / 1000))}s (toque para levantar)` : "🧍 Levantar";
     else if (pp) $("sala-acao").textContent = pp.txt;
     $("sala-acao").onclick = () => { if (sentado) levantar(); else if (pp) fazerPonto(pp); };
     if (aulaT && agora - aulaT.t0 >= 60000) terminarAula();
     if (cctv && !(sentado && sentado.acao === "cameras")) cctv = null;
     $("cctv").hidden = !cctv;
-    if (cctv) { $("sair").hidden = true; $("sala-acao").hidden = true; }
+    if (cctv || arcade) { $("sair").hidden = true; $("sala-acao").hidden = true; }
+    if (arcade) $("arcade-sair").textContent = arcade.fim ? "✕ Fechar o placar" : "✕ Parar o jogo";
     if (entrega && agora - entrega.t0 > 15 * 60000) { entrega = null; destino = null; avisar("⌛ A entrega demorou demais e foi cancelada. Pegue outra no Escritório.", 4500); }
     $("entrega").hidden = !entrega || !!sala || !!fute;
     if (entrega && !sala) { const dE = Math.hypot(entrega.x - pos.x, entrega.y - pos.y);
@@ -1557,10 +1590,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
   function fecharTelao() { $("telao-frame").src = "about:blank"; $("telao").hidden = true; if (atividade && atividade.ate === Infinity) atividade = null; forcar = true; }
   $("fechar-telao").onclick = fecharTelao;
-  function abrirCinema() {
+  function abrirCinema(emCasa) {
     refazerJanela = null;
-    j2("🎬 Cinema do Shopping", `Filmes brasileiros completos, liberados pelos donos (Europa Filmes, Museu Mazzaropi e Canal Brasil). Ingresso: ${PRECO_CINEMA} 🪙 por sessão · vendas para a moderação 🍿`);
+    j2(emCasa ? "🎬 Home cinema" : "🎬 Cinema do Shopping", emCasa ? "No cinema de casa os filmes são de graça! 🍿" : `Filmes brasileiros completos, liberados pelos donos (Europa Filmes, Museu Mazzaropi e Canal Brasil). Ingresso: ${PRECO_CINEMA} 🪙 por sessão · vendas para a moderação 🍿`);
     const ul = $("j2-lista"); ul.replaceChildren();
+    if (emCasa) { for (const f of FILMES) ul.append(linha(`🎞️ ${f.nome} · ${f.desc}`, [["▶ Assistir", async () => { $("janela2").hidden = true; abrirTelao(`🎬 ${f.nome}`, f.yt, "Sessão em casa 🍿", "🍿"); }]])); return; }
     for (const f of FILMES) ul.append(linha(`🎞️ ${f.nome} · ${f.desc}`, [[`▶ ${PRECO_CINEMA} 🪙`, async () => {
       if (logado()) { const { data, error } = await sb.rpc("comprar", { p_id: "cin_ingresso" }); if (error) throw error; moedas = Number(data);
         sb.rpc("descartar", { p_item: "Ingresso de cinema", p_qtd: 1 }).then(() => lerMochila()); }
@@ -1576,6 +1610,150 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     for (const k of KARAOKE) ul.append(linha(`🎵 ${k.nome}`, [["🎤 Cantar", async () => {
       $("janela2").hidden = true; abrirTelao(`🎤 ${k.nome}`, k.yt, "Solta a voz! Quem está no palco aparece com 🎤 para os outros moradores.", "🎤"); }]]));
   }
+
+  // =====================================================================
+  // ---------- CASAS, SOBRADOS E PRÉDIOS POR DENTRO: andares, reformas, convites ----------
+  // =====================================================================
+  const ANDARES = window.ANDARES || {}, TIPOS_ANDAR = window.TIPOS_ANDAR || [];
+  let andaresDe = {}, convidadoDe = new Set(), meusConvidados = [];
+  async function lerAndares() {
+    const eu = meuInsta();
+    if (sb) { const r = await sb.from("casa_andares").select("insta,andar,tipo");
+      if (!r.error) { const m = {}; r.data.forEach(x => { const k = x.insta.toLowerCase(); (m[k] = m[k] || {})[x.andar] = x.tipo; }); andaresDe = m; }
+      if (eu) { const c = await sb.from("casa_convidados").select("dono,convidado").or(`convidado.eq."${eu}",dono.eq."${eu}"`);
+        if (!c.error) { convidadoDe = new Set(c.data.filter(x => x.convidado === eu).map(x => x.dono.toLowerCase())); meusConvidados = c.data.filter(x => x.dono === eu).map(x => x.convidado); } } }
+    if (modoDemo()) { const d = JSON.parse(localStorage.getItem("ilha_andares_demo") || "{}"); if (Object.keys(d).length) andaresDe[meuInsta()] = d; }
+  }
+  lerAndares(); setInterval(lerAndares, 90000);
+  const maxAndar = ins => { const nv = niveis[ins] || 1; return nv >= 3 ? 4 : nv === 2 ? 1 : 0; };
+  function irAndar(ins, nomeDono, n, novo) {
+    const tipo = n === 0 ? "terreo" : (andaresDe[ins] || {})[n] || "obra", base = ANDARES[tipo]; if (!base) return;
+    const def = { ...base, nome: (n === 0 ? base.nome : `${n}º andar · ${base.nome}`) + ` de ${nomeDono}` };
+    const mundo = novo || !sala ? { x: pos.x, y: pos.y } : sala.mundo;
+    sala = { id: `casa:${ins}:${n}`, def, lugar: "", dono: ins, casa: { insta: ins, nome: nomeDono, andar: n, tipo }, mundo };
+    pos = { x: 55, y: 19 }; alvo = null; dirigindo = false; sentado = null; atividade = null; aulaT = null; treinoT = null; arcade = null; forcar = true;
+    avisar(n === 0 ? `🏠 Você entrou: ${def.nome}` : `🛗 ${n}º andar: ${base.nome}`, 2500);
+  }
+  function abrirElevador() {
+    const c = sala.casa, mx = maxAndar(c.insta); refazerJanela = null;
+    j2("🛗 Elevador", mx ? (c.insta === meuInsta() ? "Os andares em obra você reforma do jeito que quiser. Cada reforma custa moedas, que saem de circulação." : "Andares do imóvel.")
+      : "Esta casa só tem o térreo. Vire sobrado (1 andar) ou prédio (4 andares) com o botão 🏗️ perto de casa!");
+    const ul = $("j2-lista"); ul.replaceChildren();
+    for (let n = 0; n <= mx; n++) {
+      const t = n === 0 ? "terreo" : (andaresDe[c.insta] || {})[n] || "obra", info = TIPOS_ANDAR.find(x => x[0] === t);
+      const rot = n === 0 ? "🏠 Térreo · Sala de estar" : `${n}º andar · ${info ? info[1] : "🏗️ em obra"}`;
+      ul.append(linha(rot + (n === c.andar ? " (você está aqui)" : ""), n === c.andar ? [] : [["Ir", () => { $("janela2").hidden = true; irAndar(c.insta, c.nome, n); }]]));
+    }
+  }
+  function abrirReforma() {
+    const c = sala.casa; refazerJanela = abrirReforma;
+    j2(`🏗️ Reformar o ${c.andar}º andar`, "Escolha o que vai ter neste andar. Dá para trocar depois (pagando a nova reforma). O dinheiro da reforma sai de circulação.");
+    const ul = $("j2-lista"); ul.replaceChildren();
+    for (const [tipo, nome, preco, desc] of TIPOS_ANDAR) ul.append(linha(`${nome} · ${preco} 🪙 — ${desc}`, [["Construir", async () => {
+      if (!confirm(`Construir ${nome} no ${c.andar}º andar por ${preco} 🪙?`)) return;
+      if (logado()) { const { data, error } = await sb.rpc("reformar_andar", { p_andar: c.andar, p_tipo: tipo }); if (error) throw new Error(erroAndar(error)); moedas = Number(data.moedas); }
+      else if (modoDemo()) { if (moedas < preco) throw new Error("SEM_MOEDAS"); moedas -= preco; localStorage.setItem("ilha_moedas_demo", moedas);
+        const d = JSON.parse(localStorage.getItem("ilha_andares_demo") || "{}"); d[c.andar] = tipo; localStorage.setItem("ilha_andares_demo", JSON.stringify(d)); }
+      else throw new Error("ENTRE");
+      (andaresDe[c.insta] = andaresDe[c.insta] || {})[c.andar] = tipo; hud(); $("janela2").hidden = true;
+      irAndar(c.insta, c.nome, c.andar); avisar(`🎉 Reforma pronta! ${nome} no ${c.andar}º andar`, 4500); }]]));
+  }
+  const erroAndar = e => { const m = String(e && e.message || e); return m.replace(/^[A-Z_]+: /, ""); };
+  function abrirConvites() {
+    refazerJanela = abrirConvites;
+    j2("📨 Convidados da sua casa", "Quem você convidar pode entrar na sua casa e visitar todos os andares. Só você usa a cozinha, a horta, a academia e o escritório.");
+    const ul = $("j2-lista"); ul.replaceChildren();
+    ul.append(linha("➕ Convidar um morador pelo @", [["Convidar", async () => {
+      const i = (prompt("Digite o @ do morador que você quer convidar:") || "").trim(); if (!i) return;
+      if (logado()) { const { error } = await sb.rpc("convidar", { p_insta: i, p_sim: true }); if (error) throw new Error(erroAndar(error)); }
+      await lerAndares(); avisar(`📨 ${i} agora pode entrar na sua casa!`, 3500); await abrirConvites(); }]]));
+    if (!meusConvidados.length) ul.append(linha("   ninguém convidado ainda", []));
+    for (const cv of meusConvidados) ul.append(linha(`👤 ${(porInsta[cv] || {}).nome || cv} (${cv})`, [["Tirar", async () => {
+      if (logado()) { const { error } = await sb.rpc("convidar", { p_insta: cv, p_sim: false }); if (error) throw new Error(erroAndar(error)); }
+      await lerAndares(); await abrirConvites(); }]]));
+  }
+  async function abrirCozinha() {
+    refazerJanela = abrirCozinha; await lerMochila();
+    j2("🍳 Cozinha gourmet", "Cada peixe vira uma moqueca (🍗 +60). Peixe raro ✨ vira um banquete do mar (🍗 +100). Os pratos vão para a mochila.");
+    const ul = $("j2-lista"); ul.replaceChildren();
+    const peixes = itens.filter(it => precoPeixe(it.item) > 0);
+    if (!peixes.length) { ul.append(linha("Você não tem peixe na mochila. Vá pescar! 🎣", [])); return; }
+    for (const it of peixes) ul.append(linha(`${it.emoji} ${it.item} ×${it.qtd}`, [["🍳 Cozinhar", async () => {
+      let prato;
+      if (logado()) { const { data, error } = await sb.rpc("cozinhar", { p_peixe: it.item }); if (error) throw new Error(erroAndar(error)); prato = data; }
+      else { const l = demoMochila(), i = l.find(x => x.item === it.item); if (i && --i.qtd <= 0) l.splice(l.indexOf(i), 1); salvarDemo(l);
+        prato = /Tucunaré|Garoupa|Marlim/.test(it.item) ? { prato: "Banquete do mar", emoji: "🦞" } : { prato: "Moqueca caseira", emoji: "🍲" }; demoDar(prato.prato, prato.emoji); }
+      atividade = { e: "🍳", ate: performance.now() + 3000 }; avisar(`${prato.emoji} Ficou pronto: ${prato.prato}! Está na mochila 🎒`, 4000); await abrirCozinha(); }]]));
+  }
+  async function colherHorta() {
+    try {
+      if (logado()) { const { error } = await sb.rpc("colher_horta"); if (error) throw error; }
+      else { const ult = +(localStorage.getItem("ilha_horta_demo") || 0); if (Date.now() - ult < 30 * 60000) throw new Error("CEDO: a horta ainda está crescendo.");
+        localStorage.setItem("ilha_horta_demo", Date.now()); demoDar("Cesta da horta", "🥗"); }
+      await lerMochila(); atividade = { e: "🥕", ate: performance.now() + 3000 }; avisar("🥗 Você colheu uma cesta da horta! Volta a dar em 30 minutos 🌱", 4000);
+    } catch (e) { avisar("🌱 " + erroAndar(e), 4000); }
+  }
+  async function comecarTreino(p) {
+    if (logado()) { const { error } = await sb.rpc("comecar_treino"); if (error) return avisar("⚠️ " + erroAndar(error), 4000); }
+    sentado = { acao: "treino" }; atividade = { e: "🏋️", ate: Infinity }; treinoT = { t0: performance.now(), pedindo: false }; alvo = null; forcar = true;
+    avisar("🏋️ Bora treinar! Fique 1 minuto para ganhar +10% no salário por 30 minutos 💪", 4000);
+  }
+  async function terminarTreino() {
+    if (!treinoT || treinoT.pedindo) return; treinoT.pedindo = true;
+    try { if (logado()) { const { error } = await sb.rpc("terminar_treino"); if (error) throw error; }
+      avisar("💪 Treino completo! Seu salário está +10% pelos próximos 30 minutos", 5000);
+    } catch (e) { avisar("⚠️ " + erroAndar(e), 4000); }
+    treinoT = null; sentado = null; atividade = null; forcar = true;
+  }
+
+  // ---------- 🕹️ SALA DE GAMES: os minijogos acontecem DENTRO da sala, com o seu boneco ----------
+  // pombos: desvie dos pombos que caem do teto (1 ponto por segundo) · peixes: pegue os peixes e fuja das botas (3 vidas)
+  let recordeArcade = +(localStorage.getItem("ilha_arcade_rec") || 0);
+  async function comecarArcade(tipo) {
+    arcade = { tipo: tipo || "pombos", t0: performance.now(), objs: [], prox: 1.2, fim: false, pts: 0, vidas: 3, oficial: false };
+    atividade = { e: "🕹️", ate: Infinity }; sentado = null; forcar = true;
+    avisar(tipo === "peixes" ? "🐟 Chuva de Peixes! Ande pela sala para pegar os peixes e fuja das botas 👢" : "🐦 Desvie dos Pombos! Ande pela sala e não deixe nenhum pombo te acertar", 4000);
+    if (logado()) { const { error } = await sb.rpc("comecar_games"); arcade.oficial = !error; }
+  }
+  async function acabarArcade() {
+    const a = arcade; a.fim = true; atividade = null; forcar = true;
+    if (a.pts > recordeArcade) { recordeArcade = a.pts; localStorage.setItem("ilha_arcade_rec", recordeArcade); }
+    a.msg = `Fim! ${a.pts} ${a.tipo === "peixes" ? "peixes" : "segundos"} · seu recorde: ${recordeArcade}`;
+    if (a.oficial) { const { data, error } = await sb.rpc("fim_games", { p_pontos: a.pts }); if (!error && data) a.msg = `Fim! ${data.pontos} pontos · recorde da semana: ${data.recorde} 🏆`; }
+    avisar("🕹️ " + a.msg + " · ande até a máquina para jogar de novo", 6000);
+  }
+  function atualizarArcade(dt, agora) {
+    const a = arcade; if (!a || a.fim || !sala) return;
+    const d = sala.def, t = (agora - a.t0) / 1000;
+    a.prox -= dt;
+    if (a.prox <= 0) {
+      if (a.tipo === "pombos") { a.prox = Math.max(0.25, 0.9 - t * 0.02); a.objs.push({ e: "🐦", x: 3 + Math.random() * (d.w - 6), y: d.parede, v: 9 + t * 0.35 + Math.random() * 4 }); }
+      else { a.prox = 1.0; const r = Math.random(); a.objs.push({ e: r < 0.25 ? "👢" : r < 0.33 ? "🐠" : "🐟", x: 3 + Math.random() * (d.w - 6), y: d.parede, v: 8 + t * 0.15 + Math.random() * 3 }); }
+    }
+    for (const o of a.objs) o.y += o.v * dt;
+    const cx = pos.x, cy = pos.y - 2.5;
+    for (const o of a.objs) {
+      if (o.pego || Math.hypot(o.x - cx, o.y - cy) > 2.8) continue;
+      o.pego = true;
+      if (a.tipo === "pombos") { acabarArcade(); return; }
+      if (o.e === "👢") { a.vidas--; avisar(`👢 Bota! Restam ${a.vidas} vida${a.vidas === 1 ? "" : "s"}`, 1500); if (a.vidas <= 0) { acabarArcade(); return; } }
+      else a.pts += o.e === "🐠" ? 2 : 1;
+    }
+    a.objs = a.objs.filter(o => !o.pego && o.y < d.h + 2);
+    if (a.tipo === "pombos") a.pts = Math.floor(t);
+  }
+  function desenharArcade(dt, agora) {
+    const a = arcade; atualizarArcade(dt, agora);
+    const { G, ox, oy } = salaView;
+    ctx.textAlign = "center"; ctx.font = `${Math.max(14, Math.round(G * 3.2))}px sans-serif`;
+    for (const o of a.objs) ctx.fillText(o.e, ox + o.x * G, oy + o.y * G);
+    const txt = a.fim ? a.msg : a.tipo === "peixes" ? `🐟 ${a.pts} peixes · ❤️ ${a.vidas} · recorde ${recordeArcade}` : `🐦 ${a.pts} s · recorde ${recordeArcade}`;
+    ctx.font = "bold 14px ui-monospace, monospace"; const w = ctx.measureText(txt).width + 20;
+    ctx.fillStyle = "#14182ef0"; ctx.fillRect(tela.width / 2 - w / 2, oy - 34, w, 26);
+    ctx.strokeStyle = "#4af0e8"; ctx.lineWidth = 2; ctx.strokeRect(tela.width / 2 - w / 2, oy - 34, w, 26);
+    ctx.fillStyle = "#4af0e8"; ctx.fillText(txt, tela.width / 2, oy - 16);
+  }
+  $("arcade-sair").onclick = () => { if (arcade && !arcade.fim) { arcade.fim = true; arcade.msg = "Jogo parado"; } arcade = null; atividade = null; forcar = true; };
   // ---------- laço do jogo ----------
   let antes = performance.now(), guardado = 0, ultimaInfo = "";
   function quadro(agora) {
@@ -1649,7 +1827,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const inf = pertoBicho && agora > infoAte ? `${EMOJI[pertoBicho.tipo]} ${pertoBicho.nome} · morador do Parque da Lagoa` : infoPerto();
     if (agora > infoAte && inf !== ultimaInfo) { $("info").textContent = inf; ultimaInfo = inf; }
 
-    if (sala) { desenharSala(agora); if (cctv) desenharCCTV(agora); $("emos").hidden = !souId(); requestAnimationFrame(quadro); return; }
+    if (sala) { desenharSala(agora); if (cctv) desenharCCTV(agora); if (arcade) desenharArcade(dt, agora); $("emos").hidden = !souId(); requestAnimationFrame(quadro); return; }
     // câmera
     camX = Math.max(0, Math.min(W - tela.width / F, pos.x - tela.width / F / 2));
     camY = Math.max(0, Math.min(H - tela.height / F, pos.y - tela.height / F / 2));
