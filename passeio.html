@@ -48,7 +48,7 @@
   .itens .bts { display: flex; gap: 4px; flex-shrink: 0; }
   .mini-bt { font-size: 12px !important; padding: 5px 8px !important; }
   #loja { border-color: #ffb050; color: #ffc878; } #vender { border-color: #6ec8ff; color: #9ad8ff; } #colher { border-color: #8cd860; color: #b4f08c; } #pombo, #entregar { border-color: #b0b0c8; color: #d8d8f0; } #reciclar { border-color: #78c878; color: #a8f0a8; } #dirigir { border-color: #ff9a50; color: #ffc090; } #casa { border-color: #ffcd50; color: #ffe090; }
-  #entrar, #sair { border-color: #c8a0ff; color: #dcc4ff; } #sala-acao { border-color: #ff9ad0; color: #ffc0e0; } #obra { border-color: #f0a030; color: #ffc870; } #entrega { border-color: #e8781e; color: #ffb070; } #fute { border-color: #f4e060; color: #fff0a0; }
+  #entrar, #sair { border-color: #c8a0ff; color: #dcc4ff; } #sala-acao { border-color: #ff9ad0; color: #ffc0e0; } #obra { border-color: #f0a030; color: #ffc870; } #entrega { border-color: #e8781e; color: #ffb070; } #mic, #telao-mic { border-color: #ff4a8a; color: #ffa0c8; } #ouvir { border-color: #4af0e8; color: #a0fff8; } #fute { border-color: #f4e060; color: #fff0a0; }
   .emos { position: fixed; right: 8px; bottom: 215px; z-index: 2; display: flex; flex-direction: column; gap: 4px; }
   .emos[hidden] { display: none; }
   .emos .emo { font-size: 16px; padding: 3px 6px; border-color: var(--borda); }
@@ -110,6 +110,7 @@
     <h2 id="telao-titulo"></h2>
     <div class="video"><iframe id="telao-frame" title="Telão" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
     <p class="mini" id="telao-rodape"></p>
+    <button class="bt" id="telao-mic" hidden>🎙️ Cantar AO VIVO (microfone)</button>
   </div>
 </div>
 <div class="acoes">
@@ -132,6 +133,8 @@
   <button class="bt" id="acao" hidden></button>
   <button class="bt" id="cctv" hidden>✕ Sair das câmeras</button>
   <button class="bt" id="arcade-sair" hidden>✕ Sair do fliperama</button>
+  <button class="bt" id="mic" hidden></button>
+  <button class="bt" id="ouvir" hidden></button>
   <button class="bt" id="sair" hidden>🚪 Sair</button>
 </div>
 <div id="hud"></div>
@@ -160,6 +163,6 @@
 </div>
 <script src="js/supabase-2.119.2.js"></script>
 <script src="js/salas.js?v=9"></script>
-<script src="js/passeio.js?v=51"></script>
+<script src="js/passeio.js?v=52"></script>
 </body>
 </html>

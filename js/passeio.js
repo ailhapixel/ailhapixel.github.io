@@ -622,6 +622,12 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       .on("broadcast", { event: "pombo" }, ({ payload: m }) => aoReceberPombo(m))
       .on("broadcast", { event: "casa" }, () => setTimeout(() => lerCasas(), 800))
       .on("broadcast", { event: "obra" }, () => setTimeout(() => lerObra(), 800))
+      .on("broadcast", { event: "voz-ao-vivo" }, ({ payload: m }) => aoVozAoVivo(m))
+      .on("broadcast", { event: "voz-quero" }, ({ payload: m }) => aoVozQuero(m))
+      .on("broadcast", { event: "voz-oferta" }, ({ payload: m }) => aoVozOferta(m))
+      .on("broadcast", { event: "voz-resposta" }, ({ payload: m }) => aoVozResposta(m))
+      .on("broadcast", { event: "voz-ice" }, ({ payload: m }) => aoVozIce(m))
+      .on("broadcast", { event: "voz-fim" }, ({ payload: m }) => aoVozFim(m))
       .on("broadcast", { event: "vela" }, ({ payload: m }) => { if (m && typeof m.s === "string" && Number.isInteger(m.i) && m.i >= 0 && m.i < 8 && (window.SALAS || {})[m.s]) velasAcesas[m.s + m.i] = performance.now() + 120000; })
       .on("broadcast", { event: "sai" }, ({ payload: m }) => { if (m && typeof m.id === "string") outros.delete(m.id); })
       .on("broadcast", { event: "oi" }, () => { forcar = true; })      // alguém chegou: todo mundo se apresenta
@@ -977,7 +983,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     avisar(`🚪 Você entrou: ${def.nome}`, 2500);
   }
   function sairSala() {
-    if (!sala) return; pos = { ...sala.mundo }; sala = null; sentado = null; atividade = null; aulaT = null; treinoT = null; arcade = null; alvo = null; forcar = true;
+    if (!sala) return; if (cantando) desligarMic(); pos = { ...sala.mundo }; sala = null; sentado = null; atividade = null; aulaT = null; treinoT = null; arcade = null; alvo = null; forcar = true;
     avisar("🚪 Você saiu", 1500);
   }
   function levantar() { if (aulaT) avisar("Você levantou antes do fim da aula 📖", 2500); if (treinoT) avisar("Você parou o treino antes de 1 minuto 🏋️", 2500);
@@ -1359,6 +1365,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
   // ---------- botões da imersão (a cada quadro) ----------
   function botoesImersao(agora) {
+    botoesVoz(agora);
     document.body.classList.toggle("jogando", !!fute || !!cctv);
     $("arcade-sair").hidden = !arcade;
     if (treinoT && agora - treinoT.t0 >= 60000) terminarTreino();
@@ -1604,7 +1611,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       : `https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0&playsinline=1&modestbranding=1&hl=pt&cc_lang_pref=pt&cc_load_policy=1`;
     $("telao").hidden = false; atividade = { e: emo, ate: Infinity }; forcar = true;
   }
-  function fecharTelao() { $("telao-frame").src = "about:blank"; $("telao").hidden = true; if (atividade && atividade.ate === Infinity) atividade = null; forcar = true; }
+  function fecharTelao() { if (cantando) desligarMic(); $("telao-frame").src = "about:blank"; $("telao").hidden = true; if (atividade && atividade.ate === Infinity) atividade = null; forcar = true; }
   $("fechar-telao").onclick = fecharTelao;
   function abrirCinema(emCasa) {
     refazerJanela = null;
@@ -1636,7 +1643,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     j2("🎤 Karaokê do Palco", "Clássicos brasileiros e internacionais em versão karaokê (canais licenciados de karaokê). Quem estiver no Espaço de Eventos vê você cantando! 🎶");
     const ul = $("j2-lista"); ul.replaceChildren();
     for (const k of KARAOKE) ul.append(linha(`🎵 ${k.nome}`, [["🎤 Cantar", async () => {
-      $("janela2").hidden = true; abrirTelao(`🎤 ${k.nome}`, k.yt, "Solta a voz! Quem está no palco aparece com 🎤 para os outros moradores.", "🎤"); }]]));
+      $("janela2").hidden = true; musicaAtual = k.nome; if (cantando) { cantando.musica = k.nome; anunciarMic(); }
+      abrirTelao(`🎤 ${k.nome}`, k.yt, naSalaEventos() ? "Toque em 🎙️ para cantar AO VIVO: todo mundo no Espaço de Eventos ouve você (nada é gravado)." : "Solta a voz! 🎶", "🎤"); }]]));
   }
 
   // =====================================================================
@@ -1782,6 +1790,111 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     ctx.fillStyle = "#4af0e8"; ctx.fillText(txt, tela.width / 2, oy - 16);
   }
   $("arcade-sair").onclick = () => { if (arcade && !arcade.fim) { arcade.fim = true; arcade.msg = "Jogo parado"; } arcade = null; atividade = null; forcar = true; };
+
+  // =====================================================================
+  // ---------- 🎙️ MICROFONE AO VIVO NO KARAOKÊ ----------
+  // O som vai direto do aparelho do cantor para o de cada ouvinte (WebRTC). O canal da ilha só
+  // serve para os aparelhos se encontrarem. Nada é gravado. Só funciona no Espaço de Eventos.
+  // =====================================================================
+  const ICE_SERVIDORES = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }];
+  let micStream = null, cantando = null, musicaAtual = "", cantorAoVivo = null, ouvindo = null, silenciado = false, ultimoPedido = 0;
+  const vozConexoes = new Map();
+  const naSalaEventos = () => !!(sala && sala.id === "eventos");
+  const idValido = id => typeof id === "string" && (UUID.test(id) || (TESTE && id.startsWith("teste-")));
+  const nomeDe = id => (nomesOn[id] && nomesOn[id].nome) || "Alguém";
+  const mandarVoz = (event, payload) => { if (conectado) canal.send({ type: "broadcast", event, payload }); };
+  async function ligarMic() {
+    if (!souId() || !conectado) return avisar("Entre com o seu @ (botão 🔗) para cantar ao vivo 🎤", 4000);
+    if (!naSalaEventos()) return avisar("🎤 O microfone ao vivo funciona no palco do Espaço de Eventos", 4000);
+    if (cantorAoVivo && cantorAoVivo.id !== souId() && Date.now() - cantorAoVivo.ts < 12000) return avisar(`🎤 O palco está ocupado: ${nomeDe(cantorAoVivo.id)} está cantando. Espere a vez!`, 4000);
+    if (!confirm("Ligar o microfone? Todo mundo que estiver no Espaço de Eventos vai ouvir você AO VIVO. Nada é gravado.")) return;
+    try {
+      if (modoDemo() && qsDemo.get("micfake")) {                    // teste no PC: um tom no lugar do microfone
+        const ac = new AudioContext(), os = ac.createOscillator(), dest = ac.createMediaStreamDestination(); os.frequency.value = 440; os.connect(dest); os.start(); micStream = dest.stream;
+      } else micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    } catch (e) { return avisar("🎙️ Não deu para usar o microfone (permissão negada ou o aparelho não tem microfone).", 5000); }
+    cantando = { musica: musicaAtual }; atividade = { e: "🎙️", ate: Infinity }; forcar = true;
+    if (ouvindo) pararOuvir();
+    anunciarMic(); avisar("🎙️ Microfone LIGADO! Quem está no Espaço de Eventos está te ouvindo ao vivo 🎶", 5000);
+  }
+  function anunciarMic() { if (cantando) mandarVoz("voz-ao-vivo", { id: souId(), musica: cantando.musica || "", n: TESTE ? nome : undefined }); }
+  function desligarMic() {
+    if (!cantando) return; cantando = null;
+    if (micStream) micStream.getTracks().forEach(t => t.stop()); micStream = null;
+    for (const pc of vozConexoes.values()) pc.close(); vozConexoes.clear();
+    mandarVoz("voz-fim", { id: souId() }); if (atividade && atividade.e === "🎙️") atividade = null; forcar = true;
+    avisar("🎙️ Microfone desligado. Valeu pelo show! 👏", 3000);
+  }
+  setInterval(() => { if (cantando) { if (!naSalaEventos()) desligarMic(); else anunciarMic(); } }, 4000);
+  // cantor: alguém da plateia quer ouvir
+  async function aoVozQuero(m) {
+    if (!cantando || !m || m.para !== souId() || !idValido(m.de) || banidos.has(m.de) || vozConexoes.size >= 15) return;
+    const velho = vozConexoes.get(m.de); if (velho) velho.close();
+    const pc = new RTCPeerConnection({ iceServers: ICE_SERVIDORES }); vozConexoes.set(m.de, pc);
+    micStream.getTracks().forEach(t => pc.addTrack(t, micStream));
+    pc.onicecandidate = e => { if (e.candidate) mandarVoz("voz-ice", { de: souId(), para: m.de, c: e.candidate.toJSON() }); };
+    pc.onconnectionstatechange = () => { if (["failed", "closed", "disconnected"].includes(pc.connectionState)) { pc.close(); vozConexoes.delete(m.de); } };
+    await pc.setLocalDescription(await pc.createOffer());
+    mandarVoz("voz-oferta", { de: souId(), para: m.de, sdp: pc.localDescription.sdp });
+  }
+  async function aoVozResposta(m) {
+    if (!m || m.para !== souId() || typeof m.sdp !== "string" || m.sdp.length > 20000) return;
+    const pc = vozConexoes.get(m.de); if (pc) try { await pc.setRemoteDescription({ type: "answer", sdp: m.sdp }); } catch (e) { }
+  }
+  // ouvinte
+  function aoVozAoVivo(m) {
+    if (!m || !idValido(m.id) || m.id === souId() || banidos.has(m.id)) return;
+    resolverNome(m.id, m);
+    cantorAoVivo = { id: m.id, musica: typeof m.musica === "string" ? m.musica.slice(0, 60) : "", ts: Date.now() };
+  }
+  function pedirVoz() { if (!cantorAoVivo || !souId()) return; ultimoPedido = Date.now(); mandarVoz("voz-quero", { de: souId(), para: cantorAoVivo.id }); }
+  async function aoVozOferta(m) {
+    if (!m || m.para !== souId() || !idValido(m.de) || banidos.has(m.de) || typeof m.sdp !== "string" || m.sdp.length > 20000) return;
+    if (!naSalaEventos() || silenciado || cantando) return;
+    if (ouvindo) pararOuvir();
+    const pc = new RTCPeerConnection({ iceServers: ICE_SERVIDORES }), audio = new Audio(); audio.autoplay = true;
+    ouvindo = { de: m.de, pc, audio, travado: false, conectou: false };
+    pc.ontrack = e => { audio.srcObject = e.streams[0]; audio.play().catch(() => { if (ouvindo) ouvindo.travado = true; }); };
+    pc.onicecandidate = e => { if (e.candidate) mandarVoz("voz-ice", { de: souId(), para: m.de, c: e.candidate.toJSON() }); };
+    pc.onconnectionstatechange = () => { if (!ouvindo || ouvindo.pc !== pc) return;
+      if (pc.connectionState === "connected") ouvindo.conectou = true;
+      if (pc.connectionState === "failed") { avisar("🔇 Não deu para ouvir o cantor por esta rede de internet 😕", 4000); pararOuvir(); } };
+    try { await pc.setRemoteDescription({ type: "offer", sdp: m.sdp }); await pc.setLocalDescription(await pc.createAnswer());
+      mandarVoz("voz-resposta", { de: souId(), para: m.de, sdp: pc.localDescription.sdp }); } catch (e) { pararOuvir(); }
+  }
+  async function aoVozIce(m) {
+    if (!m || m.para !== souId() || !m.c) return;
+    const pc = vozConexoes.get(m.de) || (ouvindo && ouvindo.de === m.de ? ouvindo.pc : null);
+    if (pc) try { await pc.addIceCandidate(m.c); } catch (e) { }
+  }
+  function aoVozFim(m) { if (!m) return; if (ouvindo && ouvindo.de === m.id) pararOuvir(); if (cantorAoVivo && cantorAoVivo.id === m.id) cantorAoVivo = null; }
+  function pararOuvir() { if (!ouvindo) return; try { ouvindo.pc.close(); } catch (e) { } ouvindo.audio.srcObject = null; ouvindo = null; }
+  // a cada quadro: botões e conexão automática de quem entra na plateia
+  function botoesVoz(agora) {
+    if (cantorAoVivo && Date.now() - cantorAoVivo.ts > 12000) { if (ouvindo && ouvindo.de === cantorAoVivo.id) pararOuvir(); cantorAoVivo = null; }
+    if (ouvindo && !naSalaEventos()) pararOuvir();
+    if (naSalaEventos() && cantorAoVivo && !cantando && !silenciado && !ouvindo && Date.now() - ultimoPedido > 5000) pedirVoz();
+    const mic = $("mic"), ouv = $("ouvir"), tmic = $("telao-mic");
+    mic.hidden = !naSalaEventos() || !!fute;
+    mic.textContent = cantando ? "🎙️ Desligar o microfone" : "🎙️ Cantar AO VIVO (microfone)";
+    tmic.hidden = !naSalaEventos(); tmic.textContent = mic.textContent;
+    ouv.hidden = !(naSalaEventos() && cantorAoVivo && !cantando);
+    if (!ouv.hidden) ouv.textContent = silenciado ? `🔊 Ouvir ${nomeDe(cantorAoVivo.id)} cantando` : ouvindo && ouvindo.travado ? "🔊 Toque para ouvir o cantor" : `🔇 Silenciar ${nomeDe(cantorAoVivo.id)}`;
+  }
+  function desenharVozSala() {
+    if (!naSalaEventos() || !(cantorAoVivo || cantando)) return;
+    const txt = cantando ? `🎙️ VOCÊ ESTÁ AO VIVO${cantando.musica ? " · " + cantando.musica : ""}` : `🎤 ${nomeDe(cantorAoVivo.id)} AO VIVO${cantorAoVivo.musica ? " · " + cantorAoVivo.musica : ""}${ouvindo && ouvindo.conectou ? " 🔊" : ""}`;
+    ctx.font = "bold 13px ui-monospace, monospace"; ctx.textAlign = "center"; const w = ctx.measureText(txt).width + 20, oy = salaView.oy;
+    ctx.fillStyle = "#3a0a2af0"; ctx.fillRect(tela.width / 2 - w / 2, oy - 34, w, 26); ctx.strokeStyle = "#ff4a8a"; ctx.lineWidth = 2; ctx.strokeRect(tela.width / 2 - w / 2, oy - 34, w, 26);
+    ctx.fillStyle = "#ffe0ee"; ctx.fillText(txt, tela.width / 2, oy - 16);
+  }
+  $("mic").onclick = $("telao-mic").onclick = () => cantando ? desligarMic() : ligarMic();
+  $("ouvir").onclick = () => {
+    if (ouvindo && ouvindo.travado) { ouvindo.audio.play().then(() => { ouvindo.travado = false; }).catch(() => { }); return; }
+    silenciado = !silenciado; if (silenciado) pararOuvir(); else pedirVoz();
+  };
+  addEventListener("pagehide", () => { if (cantando) mandarVoz("voz-fim", { id: souId() }); });
+  if (modoDemo()) window.__voz = () => ({ cantando: !!cantando, conexoes: [...vozConexoes.values()].map(p => p.connectionState), ouvindo: ouvindo && { estado: ouvindo.pc.connectionState, tem: !!ouvindo.audio.srcObject, travado: ouvindo.travado }, cantor: cantorAoVivo && cantorAoVivo.id });
   // ---------- laço do jogo ----------
   let antes = performance.now(), guardado = 0, ultimaInfo = "";
   function quadro(agora) {
@@ -1855,7 +1968,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const inf = pertoBicho && agora > infoAte ? `${EMOJI[pertoBicho.tipo]} ${pertoBicho.nome} · morador do Parque da Lagoa` : infoPerto();
     if (agora > infoAte && inf !== ultimaInfo) { $("info").textContent = inf; ultimaInfo = inf; }
 
-    if (sala) { desenharSala(agora); if (cctv) desenharCCTV(agora); if (arcade) desenharArcade(dt, agora); $("emos").hidden = !souId(); requestAnimationFrame(quadro); return; }
+    if (sala) { desenharSala(agora); desenharVozSala(); if (cctv) desenharCCTV(agora); if (arcade) desenharArcade(dt, agora); $("emos").hidden = !souId(); requestAnimationFrame(quadro); return; }
     // câmera
     camX = Math.max(0, Math.min(W - tela.width / F, pos.x - tela.width / F / 2));
     camY = Math.max(0, Math.min(H - tela.height / F, pos.y - tela.height / F / 2));
