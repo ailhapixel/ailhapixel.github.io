@@ -110,13 +110,24 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
   // câmera e escala
   let F = 5, camX = 0, camY = 0;
+  let tamAtual = "";
   function redimensionar() {
-    tela.width = innerWidth; tela.height = innerHeight;
-    F = Math.max(4, Math.round(Math.min(innerWidth / 70, innerHeight / 110)));
+    const w = innerWidth, h = innerHeight; tamAtual = w + "x" + h;
+    tela.width = w; tela.height = h;
+    // o desenho segue SEMPRE o tamanho real da área visível (no iPhone o "100vh" do CSS muda com a barra de endereço e esticava a tela)
+    for (const c of [tela, document.getElementById("tela3d")]) if (c) { c.style.width = w + "px"; c.style.height = h + "px"; }
+    F = Math.max(4, Math.round(Math.min(w / 70, h / 110)));
     ctx.imageSmoothingEnabled = false;
-    if (window.Ilha3D) window.Ilha3D.tamanho(innerWidth, innerHeight);
+    if (window.Ilha3D) window.Ilha3D.tamanho(w, h);
   }
+  const conferirTamanho = () => { if (innerWidth + "x" + innerHeight !== tamAtual) redimensionar(); };
   addEventListener("resize", redimensionar); redimensionar();
+  addEventListener("orientationchange", () => [60, 300, 800].forEach(ms => setTimeout(redimensionar, ms)));   // ao girar o celular, o tamanho novo chega atrasado
+  if (window.visualViewport) visualViewport.addEventListener("resize", conferirTamanho);
+  setInterval(conferirTamanho, 700);                                                                         // rede de segurança: se mudou e ninguém avisou
+  addEventListener("pageshow", redimensionar);
+  document.addEventListener("gesturestart", e => e.preventDefault());                                       // iPhone: impede o zoom de pinça que "travava" a tela
+  document.addEventListener("dblclick", e => e.preventDefault());
 
   // tocar no mapa = andar até lá
   let modo3d = false;                                  // modo 3D (opcional): mesma ilha em blocos, mesmo jogo
