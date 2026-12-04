@@ -991,6 +991,60 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
   $("b-missoes").onclick = abrirMissoes;
   // =====================================================================
+  // ---------- 🗳️ URNA DA PREFEITURA: eleição de prefeito (3 candidatos, 3 dias) ----------
+  // =====================================================================
+  let eleicaoAt = null;
+  const demoEleicao = () => { const d = JSON.parse(localStorage.getItem("ilha_eleicao_demo") || "null"); if (d) return d;
+    const agora = Date.now(); return { id: 1, cargo: "Prefeito(a)", status: "aberta", abre_em: new Date(agora - 3600e3).toISOString(), fecha_em: new Date(agora + 2.9 * 86400e3).toISOString(),
+      agora: new Date(agora).toISOString(), total: 23, meu_voto: null, candidatos: [
+        { insta: "@candidato_a", nome: "Ana", frase: "Vou construir o metrô da ilha!", votos: 9 },
+        { insta: "@candidato_b", nome: "Beto", frase: "Pombo zero no Centro 🐦", votos: 8 },
+        { insta: "@candidato_c", nome: "Carla", frase: "Praia limpa e futevôlei todo dia 🏐", votos: 6 }] }; };
+  async function lerEleicao() {
+    if (modoDemo() && qsDemo.get("eleicao")) { eleicaoAt = demoEleicao(); return eleicaoAt; }
+    if (!sb) return eleicaoAt = { status: "em_breve" };
+    const { data, error } = await sb.rpc("eleicao_atual");
+    eleicaoAt = error ? { status: "em_breve" } : data; return eleicaoAt;
+  }
+  const faltaTxt = ms => { if (ms <= 0) return "encerrada"; const h = Math.floor(ms / 3600e3), d = Math.floor(h / 24), m = Math.floor(ms / 60e3) % 60;
+    return d ? `${d}d ${h % 24}h` : h ? `${h}h ${m}min` : `${m} min`; };
+  async function votarEm(insta) {
+    if (!confirm(`Confirmar seu voto em ${insta}? O voto não pode ser mudado.`)) return;
+    if (modoDemo() && qsDemo.get("eleicao")) { const d = demoEleicao(); d.meu_voto = insta; d.total++; d.candidatos.find(c => c.insta === insta).votos++;
+      localStorage.setItem("ilha_eleicao_demo", JSON.stringify(d)); }
+    else { const { error } = await sb.rpc("votar", { p_candidato: insta }); if (error) throw new Error(String(error.message || "").replace(/^[A-Z_]+: /, "")); }
+    atividade = { e: "🗳️", ate: performance.now() + 3000 }; avisar(`🗳️ Voto registrado em ${insta}! Obrigado por votar 🏛️`, 4000);
+    await abrirUrna();
+  }
+  async function abrirUrna() {
+    refazerJanela = abrirUrna; await lerEleicao(); const e = eleicaoAt || { status: "em_breve" };
+    j2("🗳️ Urna da Prefeitura", "Regra: os 3 comentários mais curtidos no reel do Dia 7 viram candidatos. A votação dura 3 dias e cada morador com boneco ativado vota UMA vez. Quem tiver mais votos vira Prefeito(a)!");
+    const ul = $("j2-lista"); ul.replaceChildren();
+    if (e.status === "em_breve" || !e.candidatos) {
+      ul.append(linha("🏛️ A ilha chegou a 100 moradores: vem aí a ELEIÇÃO DE PREFEITO!", []));
+      ul.append(linha("💬 Quer ser candidato? Comenta no reel do Dia 7 por que votar em você. Os 3 mais curtidos entram na urna!", []));
+      return; }
+    const tot = Math.max(1, e.total || 0), fim = new Date(e.fecha_em).getTime() - (new Date(e.agora).getTime() - Date.now()) - Date.now();
+    const ordem = [...e.candidatos].sort((a, b) => b.votos - a.votos);
+    if (e.status === "encerrada") {
+      const top = ordem[0], empate = ordem[1] && ordem[1].votos === top.votos;
+      ul.append(linha(empate ? `🤝 EMPATE com ${top.votos} votos! A moderação vai decidir o desempate.` : `🏆 ${top.nome} (${top.insta}) é o novo PREFEITO(A) da ilha com ${top.votos} votos!`, []));
+    } else ul.append(linha(`⏳ Votação aberta · termina em ${faltaTxt(fim)} · ${e.total || 0} voto${e.total === 1 ? "" : "s"}`, []));
+    const podeVotar = e.status === "aberta" && !e.meu_voto && (logado() || (modoDemo() && qsDemo.get("eleicao")));
+    for (const c of e.candidatos) {
+      const pct = Math.round(100 * (c.votos || 0) / tot), meu = e.meu_voto && e.meu_voto.toLowerCase() === c.insta.toLowerCase();
+      const li = linha(`${meu ? "✅ " : ""}${c.nome} (${c.insta}) · ${c.votos || 0} votos (${pct}%)${c.frase ? ` · "${c.frase}"` : ""}`, podeVotar ? [["🗳️ Votar", () => votarEm(c.insta)]] : []);
+      const barra = document.createElement("div"), cheio = document.createElement("div");
+      barra.style.cssText = "flex:0 0 70px;height:10px;border:2px solid #ffcd50;background:#0b0d1c";
+      cheio.style.cssText = `height:100%;width:${pct}%;background:${meu ? "#7ae05a" : "linear-gradient(90deg,#f0a030,#ffcd50)"}`;
+      barra.append(cheio); li.prepend(barra); ul.append(li);
+    }
+    if (e.meu_voto) ul.append(linha(`✅ Você já votou em ${e.meu_voto}. Obrigado!`, []));
+    else if (e.status === "aberta" && !logado() && !modoDemo()) ul.append(linha("Entre com o seu @ para votar", [["🔗 Entrar", () => { $("janela2").hidden = true; $("meu").onclick(); }]]));
+  }
+  if ($("urna")) $("urna").onclick = abrirUrna;
+
+  // =====================================================================
   // ---------- 🏦 BANCO DA ILHA: conta ligada ao boneco, caixa eletrônico, PIX e extrato ----------
   // =====================================================================
   const PIX_MAX = 500, PIX_DIA = 1000;
@@ -2278,12 +2332,26 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     for (const x of [x0 + 0.5, x1 - 0.5]) { C(x - 1, 0, z1 + 9, x + 1, 1.2, z1 + 11, "#c8bca4"); R3.bola(x, 2.1, z1 + 10, 1.25, 1, "#4aa04a", 7); }   // vasos
     return { txt: "BANCO DA ILHA", x: cx, y: 12.6, z: z1 + 0.6, grande: true };
   }
+  // 🗳️ Prefeitura no 3D: bandeiras, placa e a urna na calçada da frente
+  function prefeitura3D() {
+    const lp = lugares.find(l => l.nome === "Prefeitura"); if (!lp) return null;
+    const cx = (lp.x0 + lp.x1) / 2, zf = lp.y1 - 5; if (Math.abs(cx - pos.x) > 170 || Math.abs(zf - pos.y) > 210) return null;
+    const C = R3.caixa, ux = cx + 7, uz = lp.y1 - 2;
+    C(ux - 1.6, 0, uz - 1, ux + 1.6, 1.6, uz + 1, "#6a4a2a"); C(ux - 1.7, 1.6, uz - 1.1, ux + 1.7, 1.75, uz + 1.1, "#8a6238");        // mesa
+    C(ux - 1.1, 1.75, uz - 0.8, ux + 1.1, 3.4, uz + 0.8, "#f4f4f8"); C(ux - 1.12, 2.3, uz + 0.78, ux + 1.12, 2.9, uz + 0.84, "#2a64d0"); // urna
+    C(ux - 0.6, 3.4, uz - 0.12, ux + 0.6, 3.45, uz + 0.12, "#20242c");                                                                   // fenda
+    R3.cil(ux + 2.6, uz, 0, 4.2, 0.1, 6, "#d8d8dc"); C(ux + 2.0, 3.0, uz - 0.05, ux + 3.2, 4.2, uz + 0.05, "#2a64d0");                   // plaquinha
+    for (const x of [lp.x0 + 6, lp.x1 - 6]) { R3.cil(x, zf + 1.5, 0, 16, 0.15, 6, "#d8d8dc");                                           // mastros
+      C(x + 0.15, 13.2, zf + 1.45, x + 3.8, 15.6, zf + 1.55, x < cx ? "#2aa050" : "#ffffff"); C(x + 1.4, 13.9, zf + 1.4, x + 2.6, 14.9, zf + 1.6, x < cx ? "#f0d030" : "#c83c3c"); }
+    return [{ txt: "PREFEITURA", x: cx, y: 11, z: zf + 0.3, grande: true }, { txt: "🗳️ URNA", x: ux, y: 4.6, z: uz }];
+  }
   function obra3D() {
     const t = performance.now() / 1000, out = [];
     concessionaria3D(); nuvens3D(t);
     const sh = shopping3D(); if (sh) out.push(sh);
     const es = estadio3D(t); if (es) out.push(es);
     const bc = banco3D(); if (bc) out.push(bc);
+    const pf = prefeitura3D(); if (pf) out.push(...pf);
     const ct = lugares.find(l => l.nome === "Canteiro de Obras");                 // o canteiro de obras do centro também ganha vida
     if (ct && Math.abs((ct.x0 + ct.x1) / 2 - pos.x) < 200 && Math.abs((ct.y0 + ct.y1) / 2 - pos.y) < 240) canteiro3D([ct.x0 + 2, ct.y0 + 2, ct.x1 - 2, ct.y1 - 2], t, false, null);
     return out;
@@ -2793,6 +2861,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     $("pescar").textContent = pescaAuto ? `⏹ Parar de pescar${pescados ? ` (${pescados} 🐟)` : ""}` : "🎣 Pescar";
     const lj = lojaAqui(); $("loja").hidden = !lj;
     if ($("atm")) $("atm").hidden = !atmAqui();
+    if ($("urna")) $("urna").hidden = !naPrefeitura();
     $("vender").hidden = !naBarraca();
     $("reciclar").hidden = !(noLixao() && qtdLixo() > 0);
     if (!$("reciclar").hidden) $("reciclar").textContent = `♻️ Reciclar ${qtdLixo()} lixo${qtdLixo() > 1 ? "s" : ""}`;
