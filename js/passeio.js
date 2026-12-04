@@ -3,6 +3,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 // Passeio pela ilha: o boneco anda pelas ruas, calçadas e praia; na praia dá para pegar o barquinho.
 (async function () {
   const ESC = 3;                       // mapa.png tem 3 pixels por pixel do mundo
+  const PORTA = 6.5;                   // casa: o botão de entrar/melhorar só aparece colado na porta (a calçada da frente fica a ~6 do centro)
   const tela = document.getElementById("tela"), ctx = tela.getContext("2d");
   const $ = id => document.getElementById(id);
   const carregarImg = src => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = src; });
@@ -323,7 +324,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (minhaCasa) return { ...base, onde: [{ x0: minhaCasa.x - 7, y0: minhaCasa.y - 7, x1: minhaCasa.x + 7, y1: minhaCasa.y + 7, casa: true }], nome: "sua casa" };
     return null;
   }
-  const dentro = ls => sala ? ls.some(l => l.escritorio || (l.nome && l.nome === sala.lugar) || (l.casa && sala.dono && sala.dono === meuInsta())) : ls.some(l => pos.x >= l.x0 - 3 && pos.x <= l.x1 + 3 && pos.y >= l.y0 - 3 && pos.y <= l.y1 + 3);
+  const dentro = ls => sala ? ls.some(l => l.escritorio || (l.nome && l.nome === sala.lugar) || (l.casa && sala.dono && sala.dono === meuInsta())) : ls.some(l => pos.x >= l.x0 && pos.x <= l.x1 && pos.y >= l.y0 && pos.y <= l.y1);   // só em cima do lugar (antes: 3 passos fora já mostrava o botão)
   let trab = null, pagando = false;
   const MINUTO = 60000;
   const erroTrab = e => { const m = String(e.message || e);
@@ -942,7 +943,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   function pertoDeCasa() {
     if (!minhaCasa && !modoDemo()) return false; if (sala || fute || barco || pesca || trab) return false;
     const c = minhaCasa || { x: pos.x, y: pos.y };
-    return Math.hypot(c.x - pos.x, c.y - pos.y) < 12;
+    return Math.hypot(c.x - pos.x, c.y - pos.y) < PORTA;
   }
   $("casa").onclick = async () => {
     const n = nivelMeu(); if (n >= 3 || acaoEmAndamento) return;
@@ -1164,7 +1165,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const SALAS = window.SALAS || {}, ENTRADAS = window.ENTRADAS || [];
   const MATERIAS = ["MATEMÁTICA", "PORTUGUÊS", "HISTÓRIA DE FLORIPA", "GEOGRAFIA", "CIÊNCIAS", "INGLÊS", "ED. FÍSICA", "ARTES"];
   let salaView = { G: 6, ox: 0, oy: 0 }, aulaT = null, minhaMateria = null, velasAcesas = {}, proxGol = 0;
-  const dentroMundo = ls => ls.some(l => pos.x >= l.x0 - 3 && pos.x <= l.x1 + 3 && pos.y >= l.y0 - 3 && pos.y <= l.y1 + 3);
+  const dentroMundo = ls => ls.some(l => pos.x >= l.x0 && pos.x <= l.x1 && pos.y >= l.y0 && pos.y <= l.y1);   // entrar: só em cima do lugar
   const souProfessor = () => /professor/.test(sem(profissao || ""));
   function salaAnda(x, y) {
     const d = sala.def;
@@ -1175,7 +1176,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   function salaPerto() {
     if (sala || barco || pesca || fute) return null;
     const fe0 = SALAS.musica && casas.find(c => (c.insta || "").toLowerCase() === FERNANDO);   // a escola fica colada no pub do Marcos: na porta do Fernando, a escola tem prioridade
-    if (fe0 && Math.hypot(fe0.bx - pos.x, fe0.by - pos.y) < 6.5)
+    if (fe0 && Math.hypot(fe0.bx - pos.x, fe0.by - pos.y) < PORTA)
       return { id: "musica", txt: meuInsta() === FERNANDO ? "🎵 Entrar na sua Escola de Música" : "🎵 Entrar na Escola de Música do Fernando", lugar: "", dono: FERNANDO };
     for (const [nomeL, id, txt] of ENTRADAS) {
       if (!SALAS[id]) continue;
@@ -1184,7 +1185,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (SALAS.shopping) {                                  // o Shopping ficou pronto (03/12): sempre aberto
       const ls = lugares.filter(l => l.nome === "Obra do Shopping"); if (ls.length && dentroMundo(ls)) return { id: "shopping", txt: "🛍️ Entrar no Shopping da Ilha", lugar: "Obra do Shopping" }; }
     const eu = meuInsta(), mod = souModerador();
-    let perto = null, dp = 9;
+    let perto = null, dp = PORTA;
     for (const c of casas) { const ins = (c.insta || "").toLowerCase(); if (!ins) continue;
       if (ins === "@o_tokyo__" && eu !== ins) continue;                        // na casa da Tokyo entra o estúdio
       if (ins === FERNANDO && SALAS.musica) continue;                          // na casa do Fernando entra a Escola de Música (ele vai pra casa por dentro)
@@ -1193,9 +1194,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (perto) { const ins = perto.insta.toLowerCase(), nv = niveis[ins] || 1, tipo = nv >= 3 ? "prédio" : nv === 2 ? "sobrado" : "casa";
       return { id: "casa", casa: ins, nomeDono: perto.nome, txt: ins === eu ? `🏠 Entrar no seu ${tipo}` : `🏠 Entrar no ${tipo} de ${perto.nome}` + (mod && !convidadoDe.has(ins) ? " (moderação)" : "") }; }
     const tk = casas.find(c => (c.insta || "").toLowerCase() === "@o_tokyo__");
-    if (tk && SALAS.tattoo && Math.hypot(tk.bx - pos.x, tk.by - pos.y) < 9) return { id: "tattoo", txt: "🖋️ Entrar no Estúdio de Tattoo da Tokyo", lugar: "", dono: "@o_tokyo__" };
+    if (tk && SALAS.tattoo && Math.hypot(tk.bx - pos.x, tk.by - pos.y) < PORTA) return { id: "tattoo", txt: "🖋️ Entrar no Estúdio de Tattoo da Tokyo", lugar: "", dono: "@o_tokyo__" };
     const fe = casas.find(c => (c.insta || "").toLowerCase() === FERNANDO);
-    if (fe && SALAS.musica && Math.hypot(fe.bx - pos.x, fe.by - pos.y) < 9)
+    if (fe && SALAS.musica && Math.hypot(fe.bx - pos.x, fe.by - pos.y) < PORTA)
       return { id: "musica", txt: eu === FERNANDO ? "🎵 Entrar na sua Escola de Música" : "🎵 Entrar na Escola de Música do Fernando", lugar: "", dono: FERNANDO };
     return null;
   }

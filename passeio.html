@@ -63,6 +63,26 @@
   .cam3d .bt { padding: 4px 9px; font-size: 16px; border-color: var(--borda); color: var(--texto); }
   body.jogando .cam3d { display: none; }
   .zap { display: block; text-align: center; margin-top: 12px; border-color: #25d366 !important; color: #5ee88e !important; }
+  /* ---------- celular DEITADO (tela baixinha): tudo menor e nas bordas, o meio fica livre para ver o boneco ---------- */
+  @media (orientation: landscape) and (max-height: 520px) {
+    .barra { top: 4px; left: max(6px, env(safe-area-inset-left)); right: max(6px, env(safe-area-inset-right)); gap: 4px; }
+    .barra a, .barra .bt { padding: 3px 7px; font-size: 11px; border-width: 1px; }
+    .barra .eu { padding: 3px 8px; font-size: 11px; border-width: 1px; max-width: 28vw; }
+    #info { top: 34px; font-size: 11px; padding: 3px 10px; max-width: 46vw; border-width: 1px; }
+    .acoes { left: auto; right: max(56px, calc(env(safe-area-inset-right) + 50px)); transform: none; bottom: 8px; top: auto; gap: 4px; align-items: flex-end; max-width: 40vw; }
+    .acoes .bt { font-size: 12px; padding: 6px 10px; border-width: 1px; }
+    #hud { left: max(8px, env(safe-area-inset-left)); bottom: 124px; font-size: 11px; padding: 2px 6px; border-width: 1px; }
+    .dpad { left: max(10px, env(safe-area-inset-left)); bottom: 8px; transform: scale(0.72); transform-origin: left bottom; }
+    .cores { right: max(6px, env(safe-area-inset-right)); bottom: 8px; }
+    .cores .fraco, .cores .linha { display: none; }                  /* as cores de roupa ficam só no celular em pé (o 🎲 continua) */
+    #visual { font-size: 0 !important; padding: 4px 7px !important; } #visual::before { content: "🎲"; font-size: 15px; }
+    .emos { right: max(6px, env(safe-area-inset-right)); bottom: 48px; flex-direction: column; gap: 3px; }
+    .emos .emo { font-size: 13px; padding: 1px 4px; }
+    .cam3d { right: auto; left: max(8px, env(safe-area-inset-left)); top: 34px; flex-direction: row; gap: 4px; }
+    .cam3d .bt { padding: 2px 7px; font-size: 13px; border-width: 1px; }
+    .janela .caixa { max-height: 94vh; padding: 10px 14px; font-size: 13px; }
+    body.jogando .acoes { bottom: 8px; }
+  }
 </style>
 </head>
 <body>
@@ -173,6 +193,6 @@
 <script src="js/supabase-2.119.2.js"></script>
 <script src="js/salas.js?v=13"></script>
 <script src="js/ilha3d.js?v=10"></script>
-<script src="js/passeio.js?v=66"></script>
+<script src="js/passeio.js?v=67"></script>
 </body>
 </html>
