@@ -21,6 +21,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const ROUPAS = ["#dc5046", "#468cdc", "#f0c846", "#5abe6e", "#c86ec8", "#f0f0f0", "#ff8c28", "#2a2a3a"];
   let vis = JSON.parse(localStorage.getItem("ilha_visual") || "null") || { pele: 0, cabelo: 0, roupa: 1 };
   const salvarVis = () => localStorage.setItem("ilha_visual", JSON.stringify(vis));
+  { const lb = document.querySelector(".cores .fraco");      // cores de roupa ficam recolhidas: toca em 👕 para abrir
+    if (lb) { lb.textContent = "👕 roupa"; lb.className = "bt rotulo-roupa"; lb.onclick = () => document.querySelector(".cores").classList.toggle("aberta"); } }
   ROUPAS.forEach((c, k) => { const b = document.createElement("button"); b.className = "c"; b.style.background = c;
     b.onclick = () => { vis.roupa = k; salvarVis(); }; $("cores").appendChild(b); });
   $("visual").onclick = () => { vis.pele = (vis.pele + 1 + (Math.random() * 3 | 0)) % PELES.length;
@@ -119,6 +121,12 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     F = Math.max(4, Math.round(Math.min(w / 70, h / 110)));
     ctx.imageSmoothingEnabled = false;
     if (window.Ilha3D) window.Ilha3D.tamanho(w, h);
+    if (typeof posAcoes === "function") setTimeout(posAcoes, 50);
+  }
+  function posAcoes() {                         // os botões de ação ficam SEMPRE acima da barra de status (ela pode quebrar em 2 linhas)
+    const h = document.getElementById("hud"), a = document.querySelector(".acoes"); if (!h || !a) return;
+    if (matchMedia("(orientation: landscape) and (max-height: 520px)").matches) { a.style.bottom = ""; return; }
+    const topo = h.getBoundingClientRect().top; if (topo > 0) a.style.bottom = Math.max(200, Math.round(innerHeight - topo + 10)) + "px";
   }
   const conferirTamanho = () => { if (innerWidth + "x" + innerHeight !== tamAtual) redimensionar(); };
   addEventListener("resize", redimensionar); redimensionar();
@@ -303,8 +311,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const v = vitAgora(), alerta = x => x < 20 ? "⚠️" : "";
     $("hud").textContent = (v ? `🍗 ${alerta(v.fome)}${v.fome} 💧 ${alerta(v.sede)}${v.sede} · ` : "")
       + (logado() || modoDemo() ? `🎒 ${n}` : `🐟 ${peixes}`) + (profissao || moedas ? ` · 🪙 ${fmt(moedas)}` : "")
-      + (nOnline() ? ` · 👥 ${nOnline() + (souId() ? 1 : 0)} online` : "")
+      + (nOnline() ? ` · 👥 ${nOnline() + (souId() ? 1 : 0)}` : "")
       + (obraAt && !obraAt.pronta ? ` · 🧱 ${Math.floor(100 * obraAt.tijolos / obraAt.meta)}%` : "");
+    posAcoes();
     if (v && (v.fome === 0 || v.sede === 0) && !avisouFome) { avisouFome = true;
       setTimeout(() => avisar(`${v.fome === 0 ? "🍗 Você está com fome" : "💧 Você está com sede"}! Passe na Padaria ou na Bella Pizza. Assim você trabalha pela metade do salário.`, 6000), 1500); }
     if (v && v.fome > 0 && v.sede > 0) avisouFome = false; };
