@@ -216,6 +216,14 @@ window.Ilha3D = (function () {
   function bola(g, x, y, z, r, sy, cor, seed) { cor = rgb(cor);
     const vv = ICO.v.map((a, k) => { const j = 1 + (Math.sin(seed * 7.13 + k * 3.7) * 0.5) * 0.18; return [x + a[0] * r * j, y + a[1] * r * sy * j, z + a[2] * r * j]; });
     for (const [a, b, c] of ICO.f) tri(g, vv[a], vv[b], vv[c], cor); }
+  // elipsoide liso (bola esticada e girada): corpo e cabeça dos bichos
+  const ICO2 = (() => { const v = ICO.v.map(a => a.slice()), f = []; const meio = new Map(), m = (a, b) => { const k = a < b ? a + "_" + b : b + "_" + a; if (meio.has(k)) return meio.get(k);
+      const p = v[a].map((x, i) => (x + v[b][i]) / 2), l = Math.hypot(...p); v.push(p.map(x => x / l)); meio.set(k, v.length - 1); return v.length - 1; };
+    for (const [a, b, c] of ICO.f) { const ab = m(a, b), bc = m(b, c), ca = m(c, a); f.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); } return { v, f }; })();
+  function elip(g, x, y, z, rx, ry, rz, ang, cor, pit) { cor = rgb(cor); const cs = Math.cos(ang), sn = Math.sin(ang), cp = Math.cos(pit || 0), sp = Math.sin(pit || 0);
+    const vv = ICO2.v.map(a => { const lx = a[0] * rx, ly0 = a[1] * ry, lz0 = a[2] * rz, ly = ly0 * cp + lz0 * sp, lz = lz0 * cp - ly0 * sp;
+      return [x + lx * cs + lz * sn, y + ly, z - lx * sn + lz * cs]; });
+    for (const [a, b, c] of ICO2.f) tri(g, vv[a], vv[b], vv[c], cor); }
   const hashN = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
   const PAREDES = [[246, 214, 120], [150, 210, 140], [134, 196, 232], [242, 164, 160], [248, 242, 228], [200, 170, 232], [248, 186, 120], [120, 200, 190]];
   const TELHAS = [[186, 72, 58], [92, 100, 120], [150, 92, 64], [64, 126, 140], [196, 96, 70]];
@@ -245,6 +253,8 @@ window.Ilha3D = (function () {
     if (andares >= 2) { caixa(g, cx - 2.2, 3.85, z1, cx + 2.2, 4.05, z1 + 1.3, BRANCO);                     // sacada
       for (let a = cx - 2.1; a <= cx + 2.11; a += 0.6) caixa(g, a - 0.05, 4.05, z1 + 1.2, a + 0.05, 5.0, z1 + 1.3, BRANCO);
       caixa(g, cx - 2.2, 4.95, z1 + 1.15, cx + 2.2, 5.1, z1 + 1.3, BRANCO); }
+    const quatro = hashN(sd, 6) < 0.6;                    // 60% das casas: telhado de 4 águas com telha de barro (estilo brasileiro)
+    if (quatro) { telhadoQuatro(g, x0, z0, x1, z1, Ht, hashN(sd, 7) < 0.35, hashN(sd, 8) < 0.5); muroCasa(g, x0, z0, x1, z1, sd); return; }
     // telhado de duas águas (cumeeira ao longo do X), com beiral
     const ox = 0.6, oz = 0.75, hr = Math.min(3.4, (z1 - z0) * 0.42), xa = x0 - ox, xb = x1 + ox, za = z0 - oz, zb = z1 + oz, yr = Ht + hr, esc = escurece(telha, 0.8);
     quad(g, [xa, Ht - 0.15, zb], [xb, Ht - 0.15, zb], [xb, yr, mz], [xa, yr, mz], telha, 1); quad(g, [xa, Ht - 0.15, za], [xb, Ht - 0.15, za], [xb, yr, mz], [xa, yr, mz], telha, 1);
@@ -253,6 +263,35 @@ window.Ilha3D = (function () {
     for (const xx of [x0 + 0.05, x1 - 0.05]) tri(g, [xx, Ht, z0], [xx, Ht, z1], [xx, yr - 0.3, mz], parede);   // oitão
     caixa(g, xa - 0.05, yr - 0.25, mz - 0.25, xb + 0.05, yr + 0.15, mz + 0.25, esc);                       // cumeeira
     caixa(g, x1 - 2.4, Ht + 0.5, z0 + 0.6, x1 - 1.4, yr + 1.0, z0 + 1.6, [196, 120, 100]); caixa(g, x1 - 2.55, yr + 1.0, z0 + 0.45, x1 - 1.25, yr + 1.25, z0 + 1.75, [150, 150, 150]);
+  }
+  const TELHA_BARRO = [204, 104, 66], TELHA_RISCO = [168, 80, 50];
+  function telhadoQuatro(g, x0, z0, x1, z1, Ht, solar, caixaDagua) {
+    const o = 0.7, xa = x0 - o, xb = x1 + o, za = z0 - o, zb = z1 + o, mz = (za + zb) / 2, r = (zb - za) / 2, hr = r * 0.55, yr = Ht + hr;
+    const ra = Math.min(r, (xb - xa) / 2 - 0.3), P = (t, lado, ex) => [ex, Ht - 0.1 + hr * t, lado < 0 ? za + (mz - za) * t : zb - (zb - mz) * t];
+    const A = [xa, Ht - 0.1, za], B = [xb, Ht - 0.1, za], C = [xb, Ht - 0.1, zb], D = [xa, Ht - 0.1, zb], E = [xa + ra, yr, mz], F = [xb - ra, yr, mz];
+    quad(g, A, B, F, E, TELHA_BARRO, 1); quad(g, D, C, F, E, TELHA_BARRO, 1); tri(g, A, D, E, TELHA_BARRO); tri(g, B, C, F, TELHA_BARRO);
+    for (let t = 0.08; t < 0.95; t += 0.13) for (const lado of [-1, 1]) {            // fileiras de telha (canal de barro)
+      const t2 = t + 0.035, p1 = P(t, lado, xa + ra * t + 0.05), p2 = P(t, lado, xb - ra * t - 0.05), p3 = P(t2, lado, xb - ra * t2 - 0.05), p4 = P(t2, lado, xa + ra * t2 + 0.05);
+      for (const q of [p1, p2, p3, p4]) q[1] += 0.06; quad(g, p1, p2, p3, p4, TELHA_RISCO, 1); }
+    caixa(g, xa + ra - 0.1, yr - 0.1, mz - 0.22, xb - ra + 0.1, yr + 0.18, mz + 0.22, TELHA_RISCO);
+    caixa(g, xa, Ht - 0.45, za, xb, Ht - 0.1, za + 0.25, [240, 236, 228]); caixa(g, xa, Ht - 0.45, zb - 0.25, xb, Ht - 0.1, zb, [240, 236, 228]);   // beiral
+    if (solar) { const t0 = 0.22, t1 = 0.72, xs0 = xa + ra * t1 + 0.4, xs1 = Math.min(xb - ra * t1 - 0.4, xs0 + 4.2);
+      if (xs1 > xs0 + 1) { const p1 = P(t0, 1, xs0), p2 = P(t0, 1, xs1), p3 = P(t1, 1, xs1), p4 = P(t1, 1, xs0); for (const q of [p1, p2, p3, p4]) q[1] += 0.14;
+        quad(g, p1, p2, p3, p4, [34, 56, 120], 1);
+        for (let k = 1; k < 3; k++) { const xm = xs0 + (xs1 - xs0) * k / 3, a = P(t0, 1, xm), b = P(t1, 1, xm); a[1] += 0.16; b[1] += 0.16;
+          quad(g, [a[0] - 0.05, a[1], a[2]], [a[0] + 0.05, a[1], a[2]], [b[0] + 0.05, b[1], b[2]], [b[0] - 0.05, b[1], b[2]], [190, 200, 215], 1); }
+        const m1 = P((t0 + t1) / 2, 1, xs0), m2 = P((t0 + t1) / 2, 1, xs1); m1[1] += 0.16; m2[1] += 0.16;
+        quad(g, [m1[0], m1[1], m1[2] - 0.05], [m2[0], m2[1], m2[2] - 0.05], [m2[0], m2[1], m2[2] + 0.05], [m1[0], m1[1], m1[2] + 0.05], [190, 200, 215], 1); } }
+    if (caixaDagua) { const cx = x0 + 1.6, cz = z0 + 1.6; caixa(g, cx - 0.9, Ht, cz - 0.9, cx + 0.9, yr - 0.2, cz + 0.9, [214, 206, 196]);
+      cil(g, cx, cz, yr - 0.2, yr + 1.3, 1.0, 10, [50, 110, 200], 0.95); cil(g, cx, cz, yr + 1.3, yr + 1.55, 0.95, 10, [40, 90, 170], 0.5); }
+  }
+  // muro baixo na frente do lote, com pilares e portão de grade
+  function muroCasa(g, x0, z0, x1, z1, sd) {
+    const cor = [[236, 230, 218], [214, 206, 192], [200, 200, 204], [232, 214, 190]][Math.floor(hashN(sd, 9) * 4)], z = z1 + 1.55, cx = (x0 + x1) / 2;
+    caixa(g, x0 - 0.5, 0, z - 0.15, cx - 1.6, 1.3, z + 0.15, cor); caixa(g, cx + 1.6, 0, z - 0.15, x1 + 0.5, 1.3, z + 0.15, cor);
+    for (const a of [x0 - 0.5, cx - 1.6, cx + 1.3, x1 + 0.2]) caixa(g, a, 0, z - 0.25, a + 0.35, 1.6, z + 0.25, [176, 96, 66]);
+    for (let a = cx - 1.2; a < cx + 1.25; a += 0.32) caixa(g, a, 0.1, z - 0.04, a + 0.07, 1.4, z + 0.04, [60, 64, 74]);
+    caixa(g, cx - 1.25, 1.3, z - 0.05, cx + 1.25, 1.42, z + 0.05, [60, 64, 74]);
   }
   // prédio residencial: paredes claras, varandas em todos os andares, telhado com caixa d'água
   function predioBloco(g, x0, z0, x1, z1, h) {
@@ -305,6 +344,15 @@ window.Ilha3D = (function () {
         : corLimpa(cor[i * 4], cor[i * 4 + 1], cor[i * 4 + 2]);
       if (t === 0 && corTopo[i][0] === 232 && corTopo[i][1] === 231) { topoA[i] = 0.3; deckA[i] = 0.3; }   // calçada com meio-fio
     }
+    // água: mais clara (turquesa) perto da areia e azul forte no fundo
+    { const dist = new Uint8Array(N).fill(255), fila = [];
+      for (let i = 0; i < N; i++) if (tipoA[i] !== 3 && tipoA[i] !== 4) { dist[i] = 0; fila.push(i); }
+      for (let q = 0; q < fila.length; q++) { const j = fila[q], x = j % W, z = (j / W) | 0, d = dist[j]; if (d >= 9) continue;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, zz = z + dz, k = zz * W + xx;
+          if (xx >= 0 && zz >= 0 && xx < W && zz < H && dist[k] > d + 1) { dist[k] = d + 1; fila.push(k); } } }
+      const ESC = [[126, 218, 214], [104, 206, 220], [84, 190, 224], [70, 174, 224], [60, 160, 220], [54, 148, 216], [48, 136, 210]];
+      for (let i = 0; i < N; i++) { if (tipoA[i] !== 3 && tipoA[i] !== 4) continue; if (corTopo[i][0] === 236) continue;   // espuma da praia fica branca
+        const d = Math.min(ESC.length - 1, Math.max(0, dist[i] - 1)); corTopo[i] = tipoA[i] === 4 ? mistura(ESC[Math.min(d, 3)], [120, 200, 230], 0.3) : ESC[d]; } }
     const casasB = [], enfeites = [];
     for (const rx of [8, 62, 116, 170]) for (let k = 0; k < 15; k++) { const rz = 140 + 56 * k;     // postes nas esquinas (ruas do mundo.py)
       for (const [px, pz] of [[rx - 1.2, rz - 1.2], [rx + 7.2, rz + 7.2]]) enfeites.push(["poste", px, pz, 0]); }
@@ -407,7 +455,7 @@ window.Ilha3D = (function () {
       pedacos.push({ g, z0, z1: z0 + PEDACO });
     }
     mar = new Geo(64);
-    quad(mar, [-700, AGUA - 0.05, -700], [W + 700, AGUA - 0.05, -700], [W + 700, AGUA - 0.05, H + 700], [-700, AGUA - 0.05, H + 700], [46, 128, 206], 1, 0);
+    quad(mar, [-700, AGUA - 0.05, -700], [W + 700, AGUA - 0.05, -700], [W + 700, AGUA - 0.05, H + 700], [-700, AGUA - 0.05, H + 700], [48, 136, 210], 1, 0);
     for (const [hx, hz, hr, hs, k] of [[-30, -60, 55, 0.6, 0], [70, -105, 70, 0.7, 1], [175, -75, 50, 0.55, 2], [290, -120, 85, 0.65, 3], [-140, 180, 70, 0.5, 4],
       [W + 170, 260, 90, 0.55, 5], [W + 150, 640, 80, 0.6, 6], [-150, 560, 75, 0.5, 7], [-120, 900, 70, 0.55, 8], [W + 140, 980, 95, 0.6, 9]]) {
       bola(mar, hx, AGUA - hr * 0.15, hz, hr, hs, k % 3 === 2 ? [150, 160, 140] : [96, 166, 84], k + 1);
@@ -703,6 +751,7 @@ window.Ilha3D = (function () {
     montarIlha, tamanho, proj, tocar, comecar, boneco, barco, veiculo, sprite, render, chao, aguaEm, pontosMar, objeto, luzCaixa, poca, feixe,
     caixa: (x0, y0, z0, x1, y1, z1, c) => caixa(dyn, x0, y0, z0, x1, y1, z1, c),
     caixaR: (ox, oy, oz, ang, x0, y0, z0, x1, y1, z1, c) => caixaR(dyn, ox, oy, oz, ang, x0, y0, z0, x1, y1, z1, c),
+    elip: (x, y, z, rx, ry, rz, ang, c, pit) => elip(dyn, x, y, z, rx, ry, rz, ang || 0, c, pit),
     cil: (x, z, y0, y1, r, n, c, r2) => cil(dyn, x, z, y0, y1, r, n, c, r2), bola: (x, y, z, r, sy, c, seed) => bola(dyn, x, y, z, r, sy, c, seed || 1),
     tri: (a, b, c, cor) => tri(dyn, a, b, c, cor), arvore: (x, z, s, seed) => arvoreBloco(dyn, x, z, s, seed || 1),
     sombra, alturaSala: (d, x, z) => montarSala(d).topoEm(x - 0.3, z - 0.3, x + 0.3, z + 0.3),

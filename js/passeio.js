@@ -990,6 +990,76 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     await abrirMissoes();
   }
   $("b-missoes").onclick = abrirMissoes;
+  // =====================================================================
+  // ---------- 🏦 BANCO DA ILHA: conta ligada ao boneco, caixa eletrônico, PIX e extrato ----------
+  // =====================================================================
+  const PIX_MAX = 500, PIX_DIA = 1000;
+  let bancoAt = null, verExtrato = false;
+  const demoBanco = () => JSON.parse(localStorage.getItem("ilha_banco_demo") || "null") || { saldo: 0, movs: [], pix: 0 };
+  const salvarBancoDemo = b => localStorage.setItem("ilha_banco_demo", JSON.stringify(b));
+  const msgBanco = e => String(e && e.message || e).replace(/^[A-Z_]+: /, "");
+  async function lerBanco() {
+    if (logado()) { const { data, error } = await sb.rpc("banco_conta"); if (error) throw new Error(/function|relation|column/.test(error.message) ? "O banco abre em breve! 🏦" : msgBanco(error)); bancoAt = data; moedas = Number(data.carteira); }
+    else { const b = demoBanco(); bancoAt = { carteira: moedas, banco: b.saldo, pix_hoje: b.pix, extrato: b.movs.slice(0, 12), rendeu: 0 }; }
+    hud(); return bancoAt;
+  }
+  async function bancoOp(tipo, valor, para) {
+    valor = Math.round(Number(valor) * 100) / 100;
+    if (!(valor > 0)) throw new Error("Digite um valor maior que zero.");
+    if (logado()) {
+      const { data, error } = tipo === "pix" ? await sb.rpc("banco_pix", { p_insta: para, p_valor: valor }) : await sb.rpc(tipo === "dep" ? "banco_depositar" : "banco_sacar", { p_valor: valor });
+      if (error) throw new Error(msgBanco(error)); moedas = Number(data.carteira);
+    } else {
+      const b = demoBanco();
+      if (tipo === "dep") { if (moedas < valor) throw new Error("Você não tem tudo isso na carteira."); moedas -= valor; b.saldo += valor; }
+      else { if (b.saldo < valor) throw new Error("Saldo do banco insuficiente."); if (tipo === "pix" && valor > PIX_MAX) throw new Error(`O PIX vai até ${PIX_MAX} 🪙 por vez.`);
+        if (tipo === "pix" && b.pix + valor > PIX_DIA) throw new Error(`Limite de PIX do dia: ${PIX_DIA} 🪙.`); b.saldo -= valor; if (tipo === "saq") moedas += valor; else b.pix += valor; }
+      b.saldo = Math.round(b.saldo * 100) / 100; moedas = Math.round(moedas * 100) / 100;
+      b.movs.unshift({ tipo, valor, outro: para || null, quando: new Date().toISOString() }); b.movs = b.movs.slice(0, 30);
+      salvarBancoDemo(b); localStorage.setItem("ilha_moedas_demo", moedas);
+    }
+    hud(); atividade = { e: tipo === "pix" ? "💸" : "🏧", ate: performance.now() + 2500 };
+    avisar(tipo === "dep" ? `🏦 Depositou ${fmt(valor)} 🪙 no banco` : tipo === "saq" ? `🏧 Sacou ${fmt(valor)} 🪙` : `💸 PIX de ${fmt(valor)} 🪙 enviado para ${para}!`, 3500);
+    await abrirBanco();
+  }
+  const NOME_MOV = { dep: ["⬇️", "Depósito"], saq: ["⬆️", "Saque"], pix: ["💸", "PIX enviado"], pix_in: ["💰", "PIX recebido"], rend: ["📈", "Rendimento"] };
+  async function abrirBanco() {
+    refazerJanela = abrirBanco;
+    j2("🏦 Banco da Ilha", `Dinheiro no banco fica guardado na sua conta (ligada ao seu boneco). PIX: até ${PIX_MAX} 🪙 por vez e ${fmt(PIX_DIA)} por dia. A poupança rende 0,5% ao dia (até 5 🪙).`);
+    const ul = $("j2-lista"); ul.replaceChildren();
+    if (!logado() && !modoDemo()) { ul.append(linha("Entre com o seu @ para abrir sua conta no banco", [["🔗 Entrar", () => { $("janela2").hidden = true; $("meu").onclick(); }]])); return; }
+    if (souModerador()) { ul.append(linha("🛡️ A moderação tem moeda infinita ∞ e não usa o banco 😉", [])); return; }
+    try { await lerBanco(); } catch (e) { ul.append(linha("⚠️ " + msgBanco(e), [])); return; }
+    const b = bancoAt, ban = Number(b.banco) || 0, cart = Number(b.carteira) || 0;
+    $("j2-moedas").textContent = `Carteira ${fmt(cart)} 🪙 · Banco ${fmt(ban)} 🪙`;
+    if (Number(b.rendeu) > 0) ul.append(linha(`📈 Sua poupança rendeu +${fmt(b.rendeu)} 🪙 hoje!`, []));
+    ul.append(linha(`👛 Na carteira: ${fmt(cart)} 🪙`, [["⬇️ 10", () => bancoOp("dep", 10)], ["⬇️ 50", () => bancoOp("dep", 50)], ["⬇️ Tudo", () => bancoOp("dep", cart)]]));
+    ul.append(linha(`🏦 No banco: ${fmt(ban)} 🪙`, [["⬆️ 10", () => bancoOp("saq", 10)], ["⬆️ 50", () => bancoOp("saq", 50)], ["⬆️ Tudo", () => bancoOp("saq", ban)]]));
+    ul.append(linha("✍️ Outro valor", [["⬇️ Depositar", () => { const v = prompt("Quanto quer DEPOSITAR no banco?", ""); if (v) return bancoOp("dep", v.replace(",", ".")); }],
+      ["⬆️ Sacar", () => { const v = prompt("Quanto quer SACAR do banco?", ""); if (v) return bancoOp("saq", v.replace(",", ".")); }]]));
+    ul.append(linha(`💸 PIX para um morador · hoje: ${fmt(b.pix_hoje || 0)}/${fmt(PIX_DIA)}`, [["💸 Fazer PIX", async () => {
+      let para = (prompt("PIX para qual morador? Digite o @ do Instagram (ex.: @leandro_4q)", "") || "").trim().toLowerCase(); if (!para) return;
+      if (!para.startsWith("@")) para = "@" + para;
+      const v = prompt(`Quanto quer mandar para ${para}? (sai do seu saldo no banco)`, ""); if (!v) return;
+      if (!confirm(`Confirmar PIX de ${v} 🪙 para ${para}?`)) return;
+      return bancoOp("pix", v.replace(",", "."), para); }]]));
+    ul.append(linha(verExtrato ? "📜 Extrato (últimos movimentos)" : "📜 Extrato", [[verExtrato ? "Esconder" : "Ver", () => { verExtrato = !verExtrato; return abrirBanco(); }]]));
+    if (verExtrato) {
+      const ex = b.extrato || []; if (!ex.length) ul.append(linha("Nenhum movimento ainda.", []));
+      for (const m of ex) { const [e, n] = NOME_MOV[m.tipo] || ["•", m.tipo], d = new Date(m.quando);
+        ul.append(linha(`${e} ${n}${m.outro ? (m.tipo === "pix_in" ? " de " : " para ") + m.outro : ""} · ${["pix", "saq"].includes(m.tipo) ? "-" : "+"}${fmt(m.valor)} 🪙 · ${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`, [])); }
+    }
+  }
+  async function verCofre() {
+    let t = null;
+    if (sb) { const { data, error } = await sb.rpc("banco_cofre"); if (!error && data) t = data; }
+    if (!t && modoDemo()) t = { total: demoBanco().saldo + 12345, contas: 27 };
+    atividade = { e: "🔐", ate: performance.now() + 3000 };
+    return avisar(t ? `🔐 O cofre da ilha guarda ${fmt(t.total)} 🪙 de ${t.contas} conta${t.contas == 1 ? "" : "s"}. Tudo trancadinho! 💰` : "🔐 O cofre está trancado... volte mais tarde!", 5000);
+  }
+  const atmAqui = () => !sala && !barco && !pesca && !fute && lugares.some(l => l.nome === "Caixa Eletrônico 24h" && pos.x >= l.x0 - 1 && pos.x <= l.x1 + 1 && pos.y >= l.y0 - 1 && pos.y <= l.y1 + 1);
+  if ($("atm")) $("atm").onclick = () => { atividade = { e: "🏧", ate: performance.now() + 2000 }; abrirBanco(); };
+
   setTimeout(lerMissoes, 4000); setInterval(lerMissoes, 90000);
 
   // =====================================================================
@@ -1119,6 +1189,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       case "treinar": atividade = { e: "🥋", ate: performance.now() + 8000 }; return avisar("🥋 Treino puxado no tatame! Oss! 💪", 3500);
       case "saco": atividade = { e: "💥", ate: performance.now() + 2500 }; return avisar(["💥 POW!", "🥊 Direto no saco!", "💥 Cruzado de direita!"][Math.random() * 3 | 0], 2000);
       case "bo": return avisar(BOS[Math.random() * BOS.length | 0], 4500);
+      case "banco": return abrirBanco();
+      case "cofre": return verCofre();
       case "cela": pos = { x: def.cela.dentro[0], y: def.cela.dentro[1] }; alvo = null; atividade = { e: "😅", ate: performance.now() + 5000 }; forcar = true;
         return avisar("🚔 Você foi preso... de brincadeira! 😅", 3500);
       case "sair_cela": pos = { x: def.cela.fora[0], y: def.cela.fora[1] }; alvo = null; atividade = null; forcar = true;
@@ -1480,7 +1552,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const ICONES = [["Fazenda", "🚜"], ["Catedral", "⛪"], ["Escola", "🏫"], ["Hospital", "🏥"], ["Padaria", "🥖"], ["Pizza", "🍕"], ["Livraria", "📚"], ["Pub", "🤘"],
     ["Avaí", "⚽"], ["Delegacia", "🚔"], ["Academia", "🥋"], ["Eventos", "🎸"], ["Segurança", "🛡️"], ["Entregas", "📦"], ["Canteiro", "🏗️"],
     ["Shopping", "🛍️"], ["Concessionária", "🚗"], ["Lixão", "♻️"], ["Trapiche", "🎣"], ["Barraca", "🐟"], ["Mercado", "🏪"], ["Praça", "🌳"],
-    ["Parque", "🦆"], ["Prefeitura", "🏛️"], ["Quartel", "🚒"], ["Ponte", "🌉"], ["Lagoa", "💧"], ["Tattoo", "🖋️"], ["Futevôlei", "🏐"]];
+    ["Parque", "🦆"], ["Banco", "🏦"], ["Caixa", "🏧"], ["Prefeitura", "🏛️"], ["Quartel", "🚒"], ["Ponte", "🌉"], ["Lagoa", "💧"], ["Tattoo", "🖋️"], ["Futevôlei", "🏐"]];
   const iconeDe = n => (ICONES.find(([k]) => n.includes(k)) || [0, "📍"])[1];
   let destino = null;
   function listaLugares() {
@@ -2171,11 +2243,47 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (Math.abs(x - pos.x) > 260) continue;
       R3.bola(x, y, z, 7 + (k % 3) * 2, 0.45, "#ffffff", k + 1); R3.bola(x + 6, y - 1, z + 2, 5, 0.45, "#f6f8ff", k + 5); R3.bola(x - 6, y - 1.5, z - 1, 4.5, 0.45, "#f6f8ff", k + 9); }
   }
+  // 🏦 Banco da Ilha: prédio clássico (escadaria, colunas, frontão com friso dourado, telhado verde-cobre) + caixas eletrônicos 24h
+  function caixa24h3D(x, z) {
+    const C = R3.caixa;
+    C(x - 1, 0, z - 0.7, x + 1, 3.3, z + 0.5, "#2a5aa8"); C(x - 1.1, 3.3, z - 0.8, x + 1.1, 3.7, z + 0.9, "#1e467e");      // corpo e cobertura
+    C(x - 0.75, 1.9, z + 0.5, x + 0.75, 2.9, z + 0.56, "#9ae0ff"); C(x - 0.6, 1.4, z + 0.5, x + 0.6, 1.7, z + 0.62, "#d8dce4");  // tela e teclado
+    C(x - 0.5, 1.0, z + 0.5, x + 0.5, 1.1, z + 0.58, "#30343c"); C(x - 0.9, 2.95, z + 0.5, x + 0.9, 3.25, z + 0.56, "#f0c030"); // saída de notas e faixa 24h
+  }
+  function banco3D() {
+    const lb = lugares.find(l => l.nome === "Banco da Ilha"); if (!lb) return null;
+    const x0 = lb.x0 + 5, x1 = lb.x1 - 5, z0 = lb.y0 + 6, z1 = lb.y0 + 28, cx = (x0 + x1) / 2;
+    for (const l of lugares) if (l.nome === "Caixa Eletrônico 24h" && Math.abs((l.x0 + l.x1) / 2 - pos.x) < 150 && Math.abs((l.y0 + l.y1) / 2 - pos.y) < 190) caixa24h3D((l.x0 + l.x1) / 2, (l.y0 + l.y1) / 2);
+    if (Math.abs(cx - pos.x) > 200 || Math.abs((z0 + z1) / 2 - pos.y) > 240) return null;
+    const C = R3.caixa, T = R3.tri, MARM = "#f6f1e4", OURO = "#d8aa3a", TETO = "#5aa08e", zf = z1 - 3;
+    C(x0 - 1, 0, z0 - 1, x1 + 1, 1.2, z1 + 0.6, "#e2d8c2");                                         // pódio de pedra
+    C(x0, 1.2, z0, x1, 11, zf, MARM);                                                                 // corpo do prédio
+    C(x0 - 0.1, 1.2, z0 + 2, x1 + 0.1, 1.8, zf - 0.5, "#d8ceb6");                                     // rodapé
+    for (let k = 0; k < 3; k++) C(x0 + 1 + k, 0, z1 + 0.6 + k * 1.4, x1 - 1 - k, 0.9 - k * 0.3, z1 + 2 + k * 1.4, k % 2 ? "#e8e0cc" : "#f0e8d6");   // escadaria
+    for (let x = x0 + 1.6; x <= x1 - 1.5; x += (x1 - x0 - 3.2) / 6) {                                  // 7 colunas
+      R3.cil(x, z1 - 1, 1.2, 10.2, 0.62, 8, "#fbf8f0"); C(x - 0.9, 1.2, z1 - 1.9, x + 0.9, 1.7, z1 - 0.1, "#ece4d0"); C(x - 0.9, 9.9, z1 - 1.9, x + 0.9, 10.5, z1 - 0.1, "#ece4d0"); }
+    C(x0 - 0.4, 10.5, z0 - 0.4, x1 + 0.4, 12, z1 + 0.2, MARM);                                       // cornija
+    C(x0 - 0.4, 11.05, z1 + 0.18, x1 + 0.4, 11.65, z1 + 0.3, OURO);                                   // friso dourado
+    for (const x of [x0 + 3.5, x1 - 3.5, cx - 6, cx + 6]) C(x - 1.2, 3, zf, x + 1.2, 8, zf + 0.08, "#8ccaf0");   // janelas altas
+    C(cx - 2.6, 1.2, zf, cx + 2.6, 7.6, zf + 0.1, "#6a4426"); C(cx - 0.1, 1.2, zf + 0.1, cx + 0.1, 7.6, zf + 0.16, OURO);   // porta de madeira
+    C(cx - 3, 7.6, zf, cx + 3, 8.2, zf + 0.14, OURO);
+    const yb = 12, yt = 16.5, a = [x0 - 0.4, yb, z0 - 0.4], b = [x1 + 0.4, yb, z0 - 0.4], c = [x0 - 0.4, yb, z1 + 0.3], d = [x1 + 0.4, yb, z1 + 0.3];
+    const ta = [cx, yt, z0 - 0.4], tc = [cx, yt, z1 + 0.3];
+    T(a, c, tc, TETO); T(a, tc, ta, TETO); T(b, d, tc, "#4e9280"); T(b, tc, ta, "#4e9280");          // telhado verde-cobre
+    T(c, d, tc, MARM); T(a, b, ta, MARM);                                                              // frontões
+    T([x0 + 1.5, yb + 0.3, z1 + 0.34], [x1 - 1.5, yb + 0.3, z1 + 0.34], [cx, yt - 0.9, z1 + 0.34], "#efe6d0");
+    R3.cil(cx, z1 + 0.2, yb + 1.0, yb + 1.0, 1.15, 12, OURO); R3.bola(cx, yb + 2.05, z1 + 0.45, 1.05, 1, OURO, 3);                      // moeda dourada
+    for (const x of [x0 - 3, x1 + 3]) { R3.cil(x, z1 + 6, 0, 13, 0.14, 6, "#d8d8dc");                                                    // mastros com bandeiras
+      C(x + 0.15, 10.6, z1 + 5.95, x + 3.6, 12.8, z1 + 6.05, x < cx ? "#2aa050" : "#2a5aa8"); C(x + 1.3, 11.3, z1 + 5.9, x + 2.4, 12.1, z1 + 6.1, "#f0d030"); }
+    for (const x of [x0 + 0.5, x1 - 0.5]) { C(x - 1, 0, z1 + 9, x + 1, 1.2, z1 + 11, "#c8bca4"); R3.bola(x, 2.1, z1 + 10, 1.25, 1, "#4aa04a", 7); }   // vasos
+    return { txt: "BANCO DA ILHA", x: cx, y: 12.6, z: z1 + 0.6, grande: true };
+  }
   function obra3D() {
     const t = performance.now() / 1000, out = [];
     concessionaria3D(); nuvens3D(t);
     const sh = shopping3D(); if (sh) out.push(sh);
     const es = estadio3D(t); if (es) out.push(es);
+    const bc = banco3D(); if (bc) out.push(bc);
     const ct = lugares.find(l => l.nome === "Canteiro de Obras");                 // o canteiro de obras do centro também ganha vida
     if (ct && Math.abs((ct.x0 + ct.x1) / 2 - pos.x) < 200 && Math.abs((ct.y0 + ct.y1) / 2 - pos.y) < 240) canteiro3D([ct.x0 + 2, ct.y0 + 2, ct.x1 - 2, ct.y1 - 2], t, false, null);
     return out;
@@ -2204,6 +2312,59 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     return txts;
   }
 
+  // ---------- 🐾 bichos lisos (estilo cartoon low poly) ----------
+  function corpo3D(x, y, z, ang, k) { k = k || 1; const c = Math.cos(ang), s = Math.sin(ang), P = (lx, ly, lz) => [x + (lx * c + lz * s) * k, y + ly * k, z + (lz * c - lx * s) * k];
+    return { P, E: (lx, ly, lz, rx, ry, rz, cor) => { const q = P(lx, ly, lz); R3.elip(q[0], q[1], q[2], rx * k, ry * k, rz * k, ang, cor); },
+      C: (lx, lz, y0, y1, r, cor) => { const q = P(lx, 0, lz); R3.cil(q[0], q[2], y + y0 * k, y + y1 * k, r * k, 6, cor); },
+      T: (a, b, d, cor) => { R3.tri(P(...a), P(...b), P(...d), cor); } }; }
+  const OLHO = "#141418";
+  function bicho3D(tipo, x, y, z, ang, t, anda, cor, cor2, esc) {
+    const { E, C, T } = corpo3D(x, y, z, ang, esc), pe = anda ? Math.sin(t * 10) * 0.18 : 0;
+    const pernas = (w, f, h, r, c) => { for (const [lx, lz, s] of [[-w, f, 1], [w, f, -1], [-w, -f, -1], [w, -f, 1]]) C(lx, lz + pe * s, 0, h, r, c); };
+    if (tipo === "cachorro" || tipo === "cachorro2" || tipo === "gato") { const g = tipo === "gato", k = g ? 0.8 : 1;
+      pernas(0.3 * k, 0.6 * k, 0.75 * k, 0.13 * k, cor);
+      E(0, 1.0 * k, 0, 0.42 * k, 0.4 * k, 0.8 * k, cor); E(0, 1.5 * k, 0.85 * k, 0.4 * k, 0.38 * k, 0.4 * k, cor);
+      if (tipo === "cachorro2") E(0, 0.85 * k, 0.1, 0.36 * k, 0.28 * k, 0.6 * k, cor2);
+      E(0, 1.38 * k, 1.2 * k, 0.2 * k, 0.17 * k, 0.22 * k, g ? cor : cor2); E(0, 1.42 * k, 1.42 * k, 0.07, 0.06, 0.05, OLHO);
+      E(-0.16 * k, 1.6 * k, 1.17 * k, 0.06, 0.07, 0.04, OLHO); E(0.16 * k, 1.6 * k, 1.17 * k, 0.06, 0.07, 0.04, OLHO);
+      if (g) { T([-0.32, 1.75, 0.8], [-0.1, 1.75, 0.8], [-0.24, 2.1, 0.8], cor2); T([0.1, 1.75, 0.8], [0.32, 1.75, 0.8], [0.24, 2.1, 0.8], cor2);
+        E(0, 1.35, -0.85, 0.08, 0.45, 0.08, cor); }
+      else { E(-0.33, 1.6, 0.78, 0.1, 0.24, 0.12, cor2); E(0.33, 1.6, 0.78, 0.1, 0.24, 0.12, cor2); E(0, 1.25, -0.85, 0.08, 0.08, 0.3 + Math.abs(Math.sin(t * 8)) * 0.1, cor); }
+    } else if (tipo === "capivara") {
+      pernas(0.42, 0.7, 0.6, 0.15, cor2); E(0, 1.0, 0, 0.62, 0.55, 1.05, cor); E(0, 1.2, 1.05, 0.42, 0.42, 0.55, cor);
+      E(0, 1.1, 1.52, 0.3, 0.26, 0.15, cor2); E(-0.25, 1.62, 0.85, 0.09, 0.09, 0.06, cor2); E(0.25, 1.62, 0.85, 0.09, 0.09, 0.06, cor2);
+      E(-0.22, 1.4, 1.32, 0.06, 0.06, 0.04, OLHO); E(0.22, 1.4, 1.32, 0.06, 0.06, 0.04, OLHO);
+    } else if (tipo === "pato") {
+      E(0, 0.55, 0, 0.42, 0.34, 0.6, cor); E(0, 1.05, 0.42, 0.24, 0.26, 0.24, cor2); E(0, 0.95, 0.72, 0.12, 0.06, 0.18, "#f0a020");
+      E(-0.14, 1.12, 0.6, 0.04, 0.05, 0.03, OLHO); E(0.14, 1.12, 0.6, 0.04, 0.05, 0.03, OLHO); T([-0.15, 0.6, -0.5], [0.15, 0.6, -0.5], [0, 0.95, -0.85], cor);
+    } else if (tipo === "pombo") {
+      C(-0.08, 0.05, 0, 0.22, 0.04, "#e08a5a"); C(0.08, -0.05, 0, 0.22, 0.04, "#e08a5a");
+      E(0, 0.42, 0, 0.22, 0.2, 0.34, "#8a8a98"); E(0, 0.42, -0.02, 0.23, 0.12, 0.25, "#7a9a8a"); E(0, 0.72, 0.25, 0.14, 0.14, 0.14, "#9a9aa8");
+      E(0, 0.7, 0.42, 0.05, 0.04, 0.08, "#e0a040"); T([-0.12, 0.45, -0.3], [0.12, 0.45, -0.3], [0, 0.5, -0.6], "#6a6a78");
+    } else if (tipo === "vaca") {
+      pernas(0.75, 1.4, 1.55, 0.26, "#f4f4f0"); E(0, 2.3, 0, 1.1, 0.95, 2.0, "#f6f6f2");
+      E(1.0, 2.5, -0.6, 0.16, 0.45, 0.55, "#26262a"); E(-1.0, 2.3, 0.7, 0.16, 0.4, 0.5, "#26262a"); E(0, 3.2, -1.0, 0.5, 0.12, 0.5, "#26262a");
+      E(0, 2.75, 2.15, 0.65, 0.6, 0.75, "#f6f6f2"); E(0, 2.5, 2.75, 0.5, 0.32, 0.3, "#f0a0a8");
+      E(-0.25, 2.95, 2.75, 0.07, 0.08, 0.05, OLHO); E(0.25, 2.95, 2.75, 0.07, 0.08, 0.05, OLHO);
+      E(-0.55, 3.35, 2.0, 0.1, 0.18, 0.1, "#e8d8b0"); E(0.55, 3.35, 2.0, 0.1, 0.18, 0.1, "#e8d8b0"); E(0, 1.35, 0.4, 0.35, 0.22, 0.35, "#f0a0a8");
+      E(0, 2.2 + Math.sin(t * 3) * 0.1, -2.1, 0.08, 0.55, 0.08, "#26262a");
+    } else if (tipo === "cavalo") {
+      pernas(0.55, 1.35, 2.2, 0.2, cor2); E(0, 2.85, 0, 0.8, 0.75, 1.8, cor); E(0, 3.75, 1.45, 0.4, 0.85, 0.42, cor);
+      E(0, 4.35, 2.15, 0.32, 0.36, 0.68, cor); E(0, 4.0, 1.25, 0.1, 0.8, 0.45, cor2); E(-0.25, 4.5, 2.35, 0.05, 0.06, 0.05, OLHO); E(0.25, 4.5, 2.35, 0.05, 0.06, 0.05, OLHO);
+      E(0, 2.75, -1.9, 0.14, 0.6 + Math.sin(t * 3) * 0.05, 0.16, cor2);
+    } else if (tipo === "ovelha") {
+      pernas(0.5, 0.7, 0.85, 0.12, "#3a3030"); E(0, 1.45, 0, 0.95, 0.8, 1.2, "#f4f2ec");
+      for (const [a, b, c2] of [[0.5, 1.95, 0.4], [-0.5, 1.95, -0.3], [0, 2.05, -0.6], [0, 2.0, 0.5]]) E(a, b, c2, 0.45, 0.35, 0.45, "#fbfaf6");
+      E(0, 1.7, 1.2, 0.32, 0.36, 0.4, "#3a3030"); E(-0.36, 1.82, 1.05, 0.18, 0.08, 0.1, "#3a3030"); E(0.36, 1.82, 1.05, 0.18, 0.08, 0.1, "#3a3030");
+      E(-0.14, 1.82, 1.52, 0.05, 0.06, 0.04, "#ffffff"); E(0.14, 1.82, 1.52, 0.05, 0.06, 0.04, "#ffffff");
+    } else if (tipo === "galinha") { const bica = Math.max(0, Math.sin(t * 2 + x)) > 0.85 ? -0.3 : 0;
+      C(-0.15, pe * 0.5, 0, 0.5, 0.05, "#f0a030"); C(0.15, -pe * 0.5, 0, 0.5, 0.05, "#f0a030");
+      E(0, 0.85, 0, 0.42, 0.42, 0.52, "#fafaf4"); E(0, 1.15, -0.5, 0.22, 0.34, 0.18, "#f2f2ea");
+      E(0, 1.4 + bica, 0.38, 0.24, 0.26, 0.24, "#fafaf4"); E(0, 1.7 + bica, 0.38, 0.06, 0.12, 0.18, "#e03030"); E(0, 1.38 + bica, 0.64, 0.07, 0.05, 0.1, "#f0a030");
+      E(0, 1.25 + bica, 0.55, 0.05, 0.08, 0.05, "#e03030"); E(-0.13, 1.47 + bica, 0.56, 0.04, 0.04, 0.03, OLHO); E(0.13, 1.47 + bica, 0.56, 0.04, 0.04, 0.03, OLHO);
+    }
+  }
+
   // ---------- 🦈🐬🐋 bichos do mar (só no 3D) ----------
   let mar3d = [];
   const avisosMar = new Set();
@@ -2219,7 +2380,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   function respingo(x, z, s, n, r) {                     // gotinhas brancas saindo da água
     if (s <= 0 || s >= 1) return; const A = R3.aguaEm();
     for (let k = 0; k < n; k++) { const a = k / n * 6.2832, d = s * r, h = Math.sin(s * Math.PI) * r * 0.9, t = 0.28 * (1 - s) + 0.1;
-      R3.caixa(x + Math.cos(a) * d - t, A + h, z + Math.sin(a) * d - t, x + Math.cos(a) * d + t, A + h + t * 2, z + Math.sin(a) * d + t, "#f4faff"); }
+      R3.bola(x + Math.cos(a) * d, A + h + t, z + Math.sin(a) * d, t * 1.2, 1, "#f4faff", k + 1); }
     R3.poca(x, z, r * (0.6 + s), "#ffffff", 120 * (1 - s), A);
   }
   function mar3D(agora) {
@@ -2230,40 +2391,50 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         avisar(m.tipo === "tubarao" ? "🦈 Barbatana à vista! Tem tubarão rodando por aqui..." : m.tipo === "baleia" ? "🐋 Uma baleia! Fica de olho que ela solta água!" : "🐬 Golfinhos pulando perto do barco!", 4000); }
       if (m.tipo === "tubarao") {
         const th = t * 0.45 + m.f, R = 9, x = m.x + Math.cos(th) * R, z = m.z + Math.sin(th) * R, ang = Math.atan2(-Math.sin(th), Math.cos(th));
-        const y = A - 0.35 + Math.sin(t * 2 + m.f) * 0.12, B = (a, b, c, d, e, f, cor) => R3.caixaR(x, y, z, ang, a * 1.7, b * 1.7, c * 1.7, d * 1.7, e * 1.7, f * 1.7, cor);
-        B(-0.18, 0, -1.3, 0.18, 0.8, 0.7, "#3a4450"); B(-0.16, 0.8, -1.2, 0.16, 1.5, 0.2, "#3a4450"); B(-0.14, 1.5, -1.1, 0.14, 2.1, -0.25, "#3a4450"); B(-0.12, 2.1, -1.05, 0.12, 2.5, -0.6, "#2e3640");
-        const tl = th - 0.42, tx = m.x + Math.cos(tl) * R, tz = m.z + Math.sin(tl) * R;   // pontinha do rabo
-        R3.caixaR(tx, A - 0.3 + Math.abs(Math.sin(t * 5)) * 0.2, tz, ang + Math.sin(t * 5) * 0.4, -0.08, 0, -0.3, 0.08, 1.0, 0.35, "#4a5662");
-        for (let k = 1; k <= 6; k++) { const a = th - k * 0.07, r = 0.35 - k * 0.04, wx = m.x + Math.cos(a) * (R + (k % 2 ? 0.5 : -0.5)), wz = m.z + Math.sin(a) * (R + (k % 2 ? 0.5 : -0.5));
-          R3.caixa(wx - r, A + 0.02, wz - r, wx + r, A + 0.1, wz + r, "#eef6ff"); }
+        const { T, E } = corpo3D(x, A - 0.4 + Math.sin(t * 2 + m.f) * 0.1, z, ang), CZ = "#4a5866", CE = "#3a4652";
+        for (const sx of [-0.2, 0.2]) T([sx, 0, 1.7], [sx, 0, -2.0], [sx * 0.3, 3.9, -1.9], sx < 0 ? CZ : CE);
+        T([-0.2, 0, -2.0], [0.2, 0, -2.0], [0.06, 3.9, -1.9], CE); T([-0.2, 0, 1.7], [0.2, 0, 1.7], [0.06, 3.9, -1.9], CZ);
+        E(0, 0.15, 0, 0.6, 0.25, 2.6, CZ);
+        const tl = th - 0.42, tx = m.x + Math.cos(tl) * R, tz = m.z + Math.sin(tl) * R, cr = corpo3D(tx, A - 0.3, tz, ang + Math.sin(t * 5) * 0.4);
+        cr.T([0, 0, 0.3], [0, 0, -0.4], [0, 1.4 + Math.abs(Math.sin(t * 5)) * 0.2, -0.5], CE);
+        for (let k = 1; k <= 7; k++) { const a = th - k * 0.065, rr = 0.55 - k * 0.06, wx = m.x + Math.cos(a) * (R + (k % 2 ? 0.5 : -0.5)), wz = m.z + Math.sin(a) * (R + (k % 2 ? 0.5 : -0.5));
+          R3.elip(wx, A + 0.03, wz, rr, 0.05, rr * 1.4, a, "#eef6ff"); }
       } else if (m.tipo === "golfinho") {
         for (let k = 0; k < 3; k++) {
           const u = ((t + m.f + k * 1.7) % 5.2) / 1.4; if (u > 1.35) continue;
           const h = t * 0.08 + m.f + k * 2.1, fx = Math.sin(h), fz = Math.cos(h), ox = m.x + fz * (k - 1) * 4, oz = m.z - fx * (k - 1) * 4;
           const pt = (v) => [ox + fx * (v - 0.5) * 10, A - 1 + Math.sin(Math.max(0, Math.min(1, v)) * Math.PI) * 5, oz + fz * (v - 0.5) * 10];
-          if (u < 1) { const tam = [0.7, 0.8, 0.78, 0.62, 0.45, 0.3];
-            for (let j = 0; j < 6; j++) { const v = u - j * 0.05; if (v < 0) break; const [x, y, z] = pt(v), r = tam[j], B = (a, b, c, d, e, f, cor) => R3.caixaR(x, y, z, h, a, b, c, d, e, f, cor);
-              B(-r, -r, -0.55, r, r, 0.55, "#5a7a9e"); if (j === 1 || j === 2) B(-r * 0.8, -r - 0.06, -0.5, r * 0.8, -r * 0.3, 0.5, "#d4dee8");
-              if (j === 0) { B(-0.28, -0.35, 0.5, 0.28, 0.05, 1.15, "#5a7a9e"); B(-0.4, 0.15, 0.56, -0.2, 0.35, 0.62, "#141418"); B(0.2, 0.15, 0.56, 0.4, 0.35, 0.62, "#141418"); }
-              if (j === 2) B(-0.1, r, -0.4, 0.1, r + 0.75, 0.15, "#4a6a8e");
-              if (j === 5) B(-1.0, -0.12, -0.35, 1.0, 0.12, 0.1, "#4a6a8e"); } }
+          if (u < 1) { const v = Math.max(0.02, Math.min(0.98, u - 0.06)), [x, y, z] = pt(v), [x2, y2, z2] = pt(v + 0.02);
+            const pit = Math.atan2(y2 - y, Math.hypot(x2 - x, z2 - z)), cp = Math.cos(pit), sp = Math.sin(pit);
+            const L = (d, up) => [x + fx * (d * cp - up * sp), y + d * sp + up * cp, z + fz * (d * cp - up * sp)];
+            R3.elip(x, y, z, 0.7, 0.72, 2.3, h, "#6a90b8", pit);
+            let q = L(0.1, -0.32); R3.elip(q[0], q[1], q[2], 0.55, 0.42, 1.8, h, "#e4ecf4", pit);
+            q = L(2.3, -0.12); R3.elip(q[0], q[1], q[2], 0.22, 0.18, 0.5, h, "#6a90b8", pit);
+            for (const sx of [-0.42, 0.42]) { q = L(1.25, 0.25); R3.elip(q[0] + fz * sx, q[1], q[2] - fx * sx, 0.07, 0.08, 0.06, h, OLHO, pit); }
+            const cj = corpo3D(x, y, z, h), Lc = (d, up, s) => { const r = L(d, up); return [ (r[0] - x) * fz * 0 + s, r[1] - y, d * cp - up * sp ]; };
+            cj.T(Lc(0.4, 0.55, 0), Lc(-0.5, 0.55, 0), Lc(-0.7, 1.4, 0), "#587ca2");
+            cj.T(Lc(0.6, -0.3, 0), Lc(0.1, -0.4, -1.0), Lc(0.2, -0.3, 0), "#587ca2"); cj.T(Lc(0.6, -0.3, 0), Lc(0.1, -0.4, 1.0), Lc(0.2, -0.3, 0), "#587ca2");
+            cj.T(Lc(-2.0, 0, 0), Lc(-2.7, -0.2, -1.0), Lc(-2.5, 0, 0), "#587ca2"); cj.T(Lc(-2.0, 0, 0), Lc(-2.7, -0.2, 1.0), Lc(-2.5, 0, 0), "#587ca2"); }
           const [sx, , sz] = pt(0), [ex, , ez] = pt(1);
           respingo(sx, sz, u / 0.3, 8, 1.6); respingo(ex, ez, (u - 0.92) / 0.4, 10, 2);
         }
       } else {                                           // baleia: sobe, solta água, mergulha mostrando o rabo
         const th = t * 0.05 + m.f, R = 16, x = m.x + Math.cos(th) * R, z = m.z + Math.sin(th) * R, ang = Math.atan2(-Math.sin(th), Math.cos(th));
-        const ph = (t + m.f * 3) % 17, sb = ph < 9 ? Math.sin(ph / 9 * Math.PI) : 0, yt = A - 1.6 + sb * 2.1, B = (a, b, c, d, e, f, cor) => R3.caixaR(x, yt, z, ang, a, b, c, d, e, f, cor);
-        if (sb > 0.05) { B(-2.2, -3.4, -7, 2.2, 0, 6, "#33465e"); B(-1.8, -3, 6, 1.8, -0.3, 8.6, "#33465e"); B(-1.1, 0, -5, 1.1, 0.28, 3.5, "#3e5470");
-          B(-1.9, -1.1, 7.2, -1.75, -0.7, 7.6, "#101820"); B(1.75, -1.1, 7.2, 1.9, -0.7, 7.6, "#101820"); R3.poca(x, z, 9, "#ffffff", 60 * sb, A); }
+        const ph = (t + m.f * 3) % 17, sb = ph < 9 ? Math.sin(ph / 9 * Math.PI) : 0, yt = A - 1.6 + sb * 2.1;
+        if (sb > 0.05) { const cb = corpo3D(x, yt, z, ang);
+          cb.E(0, -1.2, 0, 2.4, 1.8, 7.2, "#3a5070"); cb.E(0, -1.1, 5.8, 2.0, 1.5, 2.6, "#3a5070"); cb.E(0, -2.3, 2.0, 1.9, 0.9, 5.5, "#c8d2dc");
+          cb.E(-1.8, -0.6, 6.8, 0.15, 0.18, 0.12, OLHO); cb.E(1.8, -0.6, 6.8, 0.15, 0.18, 0.12, OLHO);
+          cb.T([-1.8, -1.6, 3.0], [-4.2, -2.4, 1.0], [-1.9, -1.8, 1.2], "#2e4462"); cb.T([1.8, -1.6, 3.0], [4.2, -2.4, 1.0], [1.9, -1.8, 1.2], "#2e4462");
+          R3.poca(x, z, 9, "#ffffff", 60 * sb, A); }
         if (ph > 2.5 && ph < 5.5 && sb > 0.4) {           // jato de água
           const bx = x + Math.sin(ang) * 4.5, bz = z + Math.cos(ang) * 4.5;
           for (let k = 0; k < 14; k++) { const fr = (ph * 1.6 + k / 14) % 1, a = k * 2.4, sp = fr * fr * 2.2, y = yt + 0.3 + fr * 7 - fr * fr * 2, q = 0.55 * (1 - fr) + 0.18;
-            R3.caixa(bx + Math.cos(a) * sp - q, y, bz + Math.sin(a) * sp - q, bx + Math.cos(a) * sp + q, y + q * 2, bz + Math.sin(a) * sp + q, "#f0f8ff"); } }
+            R3.bola(bx + Math.cos(a) * sp, y, bz + Math.sin(a) * sp, q, 1, "#f0f8ff", k + 1); } }
         if (ph > 10 && ph < 14) {                         // rabo saindo da água no mergulho
-          const q = (ph - 10) / 4, rx = x - Math.sin(ang) * 6, rz = z - Math.cos(ang) * 6, fy = A - 1.5 + Math.sin(q * Math.PI) * 5.5;
-          R3.caixaR(rx, fy, rz, ang, -0.7, -4, -0.7, 0.7, 0, 0.7, "#33465e");
-          R3.caixaR(rx, fy, rz, ang, -3.2, 0, -0.9, -0.3, 0.7, 0.5, "#33465e"); R3.caixaR(rx, fy, rz, ang, 0.3, 0, -0.9, 3.2, 0.7, 0.5, "#33465e");
-          R3.caixaR(rx, fy, rz, ang, -3.2, 0.7, -0.9, -2.2, 1.3, 0.2, "#33465e"); R3.caixaR(rx, fy, rz, ang, 2.2, 0.7, -0.9, 3.2, 1.3, 0.2, "#33465e");
+          const q = (ph - 10) / 4, rx = x - Math.sin(ang) * 6, rz = z - Math.cos(ang) * 6, fy = A - 1.5 + Math.sin(q * Math.PI) * 5.5, cr = corpo3D(rx, fy, rz, ang);
+          cr.E(0, -2, 0, 0.7, 2.2, 0.7, "#3a5070");
+          cr.T([0, 0, 0], [-3.4, 1.0, -0.5], [-1.2, 0.2, 0.2], "#2e4462"); cr.T([0, 0, 0], [3.4, 1.0, -0.5], [1.2, 0.2, 0.2], "#2e4462");
+          cr.T([-3.4, 1.0, -0.5], [-1.2, 0.2, 0.2], [-2.2, 0.4, -0.1], "#2e4462"); cr.T([3.4, 1.0, -0.5], [1.2, 0.2, 0.2], [2.2, 0.4, -0.1], "#2e4462");
           respingo(rx, rz, q, 12, 3); }
       }
     }
@@ -2390,35 +2561,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const x = cx + Math.sin(a) * rw, z = cz + Math.sin(c) * rh, dx = Math.cos(a) * rw, dz = Math.cos(c) * rh * 1.37;
     return { x, z, ang: Math.atan2(dx, dz), anda: Math.hypot(dx, dz) * v > 0.15 };
   }
-  function bichoFaz3D(b, p, t) {
-    const B = (x0, y0, z0, x1, y1, z1, c) => R3.caixaR(p.x, 0, p.z, p.ang, x0, y0, z0, x1, y1, z1, c);
-    const pe = p.anda ? Math.sin(t * 9 + b.f) * 0.3 : 0;
-    const pernas = (w, z, h, c, gr) => { for (const [lx, lz, s] of [[-w, z, 1], [w, z, -1], [-w, -z, -1], [w, -z, 1]]) B(lx - gr, 0, lz - gr + pe * s, lx + gr, h, lz + gr + pe * s, c); };
-    if (b.tipo === "vaca") {
-      pernas(0.8, 1.5, 1.7, "#f4f4f4", 0.32);
-      B(-1.2, 1.7, -2.3, 1.2, 3.6, 2.2, "#f6f6f2"); B(-1.25, 2.4, -1.4, 1.25, 3.3, -0.2, "#202024"); B(-1.25, 2.0, 0.6, 1.25, 2.9, 1.5, "#202024"); B(-0.6, 3.6, -1.8, 0.4, 3.65, -0.6, "#202024");
-      B(-0.75, 2.6, 2.2, 0.75, 3.9, 3.6, "#f6f6f2"); B(-0.6, 2.55, 3.6, 0.6, 3.15, 3.95, "#f0a0a8"); B(-0.55, 3.3, 3.62, -0.25, 3.55, 3.66, "#141418"); B(0.25, 3.3, 3.62, 0.55, 3.55, 3.66, "#141418");
-      B(-1.1, 3.6, 2.6, -0.75, 3.8, 3.0, "#e8d8b0"); B(0.75, 3.6, 2.6, 1.1, 3.8, 3.0, "#e8d8b0"); B(-0.1, 1.8, -2.5, 0.1, 3.3, -2.3, "#202024");
-      B(-0.5, 1.4, 0.2, 0.5, 1.7, 1.0, "#f0a0a8");                                                   // úbere
-    } else if (b.tipo === "cavalo") {
-      pernas(0.65, 1.5, 2.4, "#6e4424", 0.28);
-      B(-0.85, 2.4, -2.2, 0.85, 3.9, 2.0, "#8a5a32"); B(-0.5, 3.4, 1.5, 0.5, 5.4, 2.5, "#8a5a32"); B(-0.45, 4.6, 2.3, 0.45, 5.5, 4.0, "#8a5a32");
-      B(-0.15, 3.8, 1.3, 0.15, 5.8, 2.3, "#3a2414"); B(-0.35, 4.6, 3.95, 0.35, 5.0, 4.05, "#3a2414"); B(-0.5, 5.0, 3.0, -0.4, 5.25, 3.3, "#141418"); B(0.4, 5.0, 3.0, 0.5, 5.25, 3.3, "#141418");
-      B(-0.2, 2.2 + Math.sin(t * 3) * 0.15, -2.8, 0.2, 3.8, -2.2, "#3a2414");
-    } else if (b.tipo === "ovelha") {
-      pernas(0.55, 0.8, 0.9, "#3a3030", 0.2);
-      B(-1.0, 0.9, -1.3, 1.0, 2.5, 1.3, "#f2f0ea"); B(-0.8, 2.5, -1.0, 0.8, 2.8, 0.9, "#ffffff");
-      B(-0.5, 1.6, 1.25, 0.5, 2.5, 2.1, "#3a3030"); B(-0.75, 2.1, 1.4, -0.5, 2.35, 1.7, "#3a3030"); B(0.5, 2.1, 1.4, 0.75, 2.35, 1.7, "#3a3030");
-      B(-0.35, 2.05, 2.1, -0.15, 2.25, 2.14, "#ffffff"); B(0.15, 2.05, 2.1, 0.35, 2.25, 2.14, "#ffffff");
-    } else {                                                                     // galinha
-      const bica = Math.max(0, Math.sin(t * 2 + b.f * 3)) > 0.85 ? -0.35 : 0;    // de vez em quando bica o chão
-      B(-0.1, 0, 0.0 + pe * 0.4, 0.1, 0.5, 0.2 + pe * 0.4, "#f0a030"); B(-0.1, 0, -0.25 - pe * 0.4, 0.1, 0.5, -0.05 - pe * 0.4, "#f0a030");
-      B(-0.45, 0.5, -0.55, 0.45, 1.3, 0.55, "#fafaf4"); B(-0.3, 1.0, -0.8, 0.3, 1.6, -0.45, "#f0f0ea");
-      B(-0.25, 1.2 + bica, 0.3, 0.25, 1.75 + bica, 0.75, "#fafaf4"); B(-0.08, 1.75 + bica, 0.35, 0.08, 2.0 + bica, 0.7, "#e03030");
-      B(-0.1, 1.35 + bica, 0.75, 0.1, 1.5 + bica, 0.95, "#f0a030"); B(-0.08, 1.2 + bica, 0.6, 0.08, 1.35 + bica, 0.8, "#e03030");
-    }
-    R3.sombra(p.x, 0, p.z, b.tipo === "galinha" ? 0.7 : b.tipo === "ovelha" ? 1.3 : 2);
-  }
+  function bichoFaz3D(b, p, t) { bicho3D(b.tipo, p.x, 0, p.z, p.ang, t, p.anda, b.tipo === "cavalo" ? "#9a6438" : "#ffffff", b.tipo === "cavalo" ? "#4a2c18" : "#202024"); }
   // tarefas: vai, faz e entrega na barraca
   const TAREFAS_FAZ = [
     { id: "ovos", txt: "🥚 Recolha os ovos no galinheiro", n: 4, area: [6, 21, 23, 31], item: "ovo", fim: "🥚 Ovos entregues na barraca!" },
@@ -2487,7 +2630,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       hud(); setTimeout(() => avisar("🪙 +3 moedas de bônus pela tarefa da fazenda!", 3000), 1800);
     } catch (e) { }
   }
-  if (modoDemo()) { window.__faz = () => tarefaF; window.__ir = (x, y) => { alvo = { x, y }; }; window.__pos = () => pos; window.__bichos = () => BICHOS_FAZ.map(b => ({ tipo: b.tipo, ...posBichoFaz(b, performance.now() / 1000 - (b.pausa || 0)) })); }   // teste no PC
+  if (modoDemo()) { window.__faz = () => tarefaF; window.__ir = (x, y) => { alvo = { x, y }; }; window.__pos = () => pos; window.__parque = () => bichos; window.__bichos = () => BICHOS_FAZ.map(b => ({ tipo: b.tipo, ...posBichoFaz(b, performance.now() / 1000 - (b.pausa || 0)) })); }   // teste no PC
   function fazendaHUD() {
     if (!tarefaF || !trab) return;
     const tf = tarefaF, txt = tf.entregar ? "🧺 Leve até a barraca" : `${tf.txt}  ${tf.feitos}/${tf.n}`;
@@ -2544,12 +2687,12 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       for (const b of bichos) { if (Math.abs(b.x - pos.x) > 120 || Math.abs(b.y - pos.y) > 160) continue;
         const s = SPR[b.tipo], e = b.tipo === "pato" ? 0.6 : 0.75, pul = b.carinho > 0 ? Math.abs(Math.sin(agora / 90)) * e * 1.5 : 0;
         const y = b.agua ? R3.aguaEm() + 0.1 : 0;
-        R3.sprite(s.px, { "#": s.cor, l: s.cor, e: s.esc, b: "#f0a030", o: "#141414" }, b.x, y + pul, b.y, e, b.lado, e * 3, (b.passo | 0) % 2);
+        bicho3D(b.tipo, b.x, y + pul, b.y, b.lado > 0 ? Math.PI / 2 : -Math.PI / 2, agora / 1000, !!b.alvo, s.cor, s.esc, 1.6);
         if (b.carinho > 0) { const p = R3.proj(b.x, y + s.px.length * e + 1, b.y); if (p) { ctx.font = "18px sans-serif"; ctx.textAlign = "center";
           for (let k = 0; k < 3; k++) { const t = (1.6 - b.carinho + k * 0.4) % 1.6; ctx.globalAlpha = Math.max(0, 1 - t / 1.6); ctx.fillText("❤️", p.x + (k - 1) * 14, p.y - t * 40); }
           ctx.globalAlpha = 1; } } }
       for (const p of POMBOS) { if (!pombosLivres[p.id]) continue; const q = posPombo(p, agora); if (Math.abs(q.x - pos.x) > 120 || Math.abs(q.y - pos.y) > 160) continue;
-        R3.sprite(PX_POMBO, COR_POMBO, q.x, Math.abs(Math.sin(agora / 180 + p.fase)) * 0.4, q.y, 0.45, Math.cos(agora / 1300 + p.fase) > 0 ? 1 : -1, 1.2, 0); }
+        bicho3D("pombo", q.x, Math.abs(Math.sin(agora / 180 + p.fase)) * 0.3, q.y, Math.cos(agora / 1300 + p.fase) > 0 ? Math.PI / 2 : -Math.PI / 2, agora / 1000, true, 0, 0, 1.4); }
       for (const a of ARV) { const n = frutasN[a.id] || 0; if (!n || Math.abs(a.x - pos.x) > 140 || Math.abs(a.y - pos.y) > 180) continue;
         [[-2, -2], [2, -1], [0, 2]].slice(0, n).forEach(([dx, dy]) => R3.caixa(a.x + dx * 1.3 - 0.5, 3.0, a.y + dy * 1.3 - 0.5, a.x + dx * 1.3 + 0.5, 4.0, a.y + dy * 1.3 + 0.5, FRUTA_COR[a.fruta] || "#e04040")); }   // frutas penduradas embaixo da copa
       casas3D(); mar3D(agora);
@@ -2649,6 +2792,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     $("pescar").hidden = !(pescaAuto || (!pesca && lugarPesca()));
     $("pescar").textContent = pescaAuto ? `⏹ Parar de pescar${pescados ? ` (${pescados} 🐟)` : ""}` : "🎣 Pescar";
     const lj = lojaAqui(); $("loja").hidden = !lj;
+    if ($("atm")) $("atm").hidden = !atmAqui();
     $("vender").hidden = !naBarraca();
     $("reciclar").hidden = !(noLixao() && qtdLixo() > 0);
     if (!$("reciclar").hidden) $("reciclar").textContent = `♻️ Reciclar ${qtdLixo()} lixo${qtdLixo() > 1 ? "s" : ""}`;

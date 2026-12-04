@@ -1938,6 +1938,60 @@
    "y1": 2097
   },
   {
+   "nome": "Banco da Ilha",
+   "desc": "Guarde seu dinheiro, faça PIX e veja o cofre da ilha 🏦",
+   "prioridade": 0,
+   "x0": 528,
+   "y0": 942,
+   "x1": 639,
+   "y1": 1089
+  },
+  {
+   "nome": "Caixa Eletrônico 24h",
+   "desc": "Saque, depósito e PIX a qualquer hora 🏧",
+   "prioridade": 1,
+   "x0": 543,
+   "y0": 1050,
+   "x1": 561,
+   "y1": 1068
+  },
+  {
+   "nome": "Caixa Eletrônico 24h",
+   "desc": "Saque, depósito e PIX a qualquer hora 🏧",
+   "prioridade": 1,
+   "x0": 606,
+   "y0": 1050,
+   "x1": 624,
+   "y1": 1068
+  },
+  {
+   "nome": "Caixa Eletrônico 24h",
+   "desc": "Saque, depósito e PIX a qualquer hora 🏧",
+   "prioridade": 1,
+   "x0": 480,
+   "y0": 570,
+   "x1": 498,
+   "y1": 588
+  },
+  {
+   "nome": "Caixa Eletrônico 24h",
+   "desc": "Saque, depósito e PIX a qualquer hora 🏧",
+   "prioridade": 1,
+   "x0": 681,
+   "y0": 414,
+   "x1": 699,
+   "y1": 432
+  },
+  {
+   "nome": "Caixa Eletrônico 24h",
+   "desc": "Saque, depósito e PIX a qualquer hora 🏧",
+   "prioridade": 1,
+   "x0": 204,
+   "y0": 2082,
+   "x1": 222,
+   "y1": 2100
+  },
+  {
    "nome": "Trapiche",
    "desc": "O trapiche do pescador: pesca de alto mar",
    "prioridade": 1,

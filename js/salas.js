@@ -261,6 +261,28 @@
         { x: 5, y: 24, r: 5, acao: "saco", txt: "🥊 Bater no saco" }, { x: 51, y: 24, r: 5, acao: "saco", txt: "🥊 Bater no saco" },
       ],
     },
+    // ---------------- Banco da Ilha (04/12): caixas, caixa eletrônico e o cofre ----------------
+    banco: {
+      nome: "Banco da Ilha", w: 60, h: 46, parede: 12, cor: "#f2ecdc", faixa: "#c8a040", chao: ["#ece4d2", "#d8ceb8"],
+      moveis: [
+        R(24, 1, 12, 10, "#8a8a94"), R(25, 2, 10, 8, "#b4b4be"), R(29, 5, 2, 2, "#c8a040"),                  // porta redonda do cofre
+        ...[3, 11, 19].map(x => R(x, 2, 0.8, 9, "#e0d6c0")), ...[41, 49, 57].map(x => R(x, 2, 0.8, 9, "#e0d6c0")),   // colunas na parede
+        R(4, 15, 24, 4, "#6e4a2a", 1), R(4, 15, 24, 1, "#c8a040"),                                              // balcão dos caixas
+        ...[10, 18].map(x => R(x, 13, 0.6, 2, "#9ad0f0")),                                                       // vidrinhos dos guichês
+        R(46, 13, 4, 3, "#2a5aa8", 1), R(46.5, 13.4, 3, 1.2, "#9ad0f0"), R(52, 13, 4, 3, "#2a5aa8", 1), R(52.5, 13.4, 3, 1.2, "#9ad0f0"),   // caixas eletrônicos
+        R(36, 14, 6, 4, "#8a8a94", 1), R(37, 15, 4, 2, "#c8a040"),                                              // cofrinho das barras de ouro
+        R(8, 34, 14, 2, "#3a6ac8", 1), R(38, 34, 14, 2, "#3a6ac8", 1),                                           // bancos de espera
+        R(29, 24, 2, 14, "#c8a040"),                                                                             // tapete dourado
+      ],
+      deco: [{ txt: "BANCO DA ILHA", x: 30, y: 12.2, c: "#8a6a20", tam: 2.2 }, { e: "🏧", x: 48, y: 9, tam: 3.5 }, { e: "🏧", x: 54, y: 9, tam: 3.5 },
+        { e: "💰", x: 39, y: 12.5, tam: 3 }, { e: "🪴", x: 3, y: 40, tam: 4 }, { e: "🪴", x: 57, y: 40, tam: 4 }, { e: "💼", x: 14, y: 14, tam: 3 }, { e: "🕐", x: 7, y: 6, tam: 3.5 }],
+      pontos: [
+        { x: 16, y: 23, r: 8, acao: "banco", txt: "💼 Falar com o caixa (depósito, saque e PIX)" },
+        { x: 51, y: 20, r: 6, acao: "banco", txt: "🏧 Usar o caixa eletrônico" },
+        { x: 39, y: 22, r: 5, acao: "cofre", txt: "🔐 Ver o cofre da ilha" },
+        { x: 15, y: 39, r: 7, acao: "sentar", txt: "🪑 Sentar e esperar", banco: [9, 21, 35.5] }, { x: 45, y: 39, r: 7, acao: "sentar", txt: "🪑 Sentar e esperar", banco: [39, 51, 35.5] },
+      ],
+    },
     // ---------------- Delegacia ----------------
     delegacia: {
       nome: "Delegacia", w: 58, h: 44, parede: 12, cor: "#c8d0e0", faixa: "#2a4a9a", chao: ["#a8b0bc", "#9ca4b0"],
@@ -378,6 +400,6 @@
     ["Bar do Avaí", "avai", "⚽ Entrar no Bar do Avaí"], ["Academia de Lutas", "academia", "🥋 Entrar na Academia"],
     ["Delegacia", "delegacia", "🚔 Entrar na Delegacia"], ["Central de Segurança", "seguranca", "🛡️ Entrar na Central de Segurança"],
     ["Quartel dos Bombeiros", "bombeiros", "🚒 Entrar no Quartel"], ["Escritório de Entregas", "entregas", "📦 Entrar no Escritório de Entregas"], ["Hospital", "hospital", "🏥 Entrar no Hospital"],
-    ["Espaço de Eventos", "eventos", "🎸 Entrar no Espaço de Eventos"],
+    ["Espaço de Eventos", "eventos", "🎸 Entrar no Espaço de Eventos"], ["Banco da Ilha", "banco", "🏦 Entrar no Banco da Ilha"],
   ];
 })();
