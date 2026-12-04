@@ -4,7 +4,7 @@
 // Móvel: { x, y, w, h, c: cor, s: 1 se é sólido (não dá para atravessar) }  ·  texto: { txt, x, y, c, tam }  ·  emoji: { e, x, y, tam }
 // Ponto: { x, y, r, acao, txt, banco?: [x0, x1, yAssento] , so?: "professor" }
 (function () {
-  const R = (x, y, w, h, c, s) => ({ x, y, w, h, c, s: s ? 1 : 0 });
+  const R = (x, y, w, h, c, s, a) => a ? ({ x, y, w, h, c, s: s ? 1 : 0, a }) : ({ x, y, w, h, c, s: s ? 1 : 0 });   // a = altura no 3D (opcional)
   const mesa = (x, y, cor = "#8a5a32") => [R(x, y, 8, 4, cor, 1), R(x + 1, y + 4, 1, 1, "#5a3a1e"), R(x + 6, y + 4, 1, 1, "#5a3a1e"),
     R(x - 2, y + 1, 2, 2, "#c84a3a"), R(x + 8, y + 1, 2, 2, "#c84a3a")];
   const mesaPonto = (x, y) => ({ x: x + 4, y: y + 7, r: 6, acao: "sentar", txt: "🪑 Sentar à mesa", banco: [x + 1, x + 7, y + 3.5] });
@@ -81,6 +81,32 @@
       pontos: [
         { x: 14, y: 27, r: 6, acao: "loja", txt: "🖋️ Fazer uma tatuagem" },
         { x: 40, y: 15, r: 5, acao: "espelho", txt: "🪞 Olhar no espelho" },
+      ],
+    },
+    // ---------------- Escola de Música do Fernando (na casa dele; 90% das aulas para ele) ----------------
+    musica: {
+      nome: "Escola de Música do Fernando", w: 56, h: 44, parede: 12, cor: "#f2e8d6", faixa: "#7a3ac8", chao: ["#b07a4a", "#a06c40"], loja: "musica",
+      moveis: [
+        R(3, 2, 22, 9, "#1e3a2a"), R(3, 2, 22, 1, "#8a5a32"), R(3, 10, 22, 1, "#8a5a32"),                 // lousa com a tabela de preços
+        R(30, 3, 4, 6, "#f4ecd8"), R(36, 3, 4, 6, "#f4ecd8"), R(42, 3, 4, 6, "#f4ecd8"), R(48, 3, 4, 6, "#f4ecd8"),   // pôsteres
+        R(4, 17, 4, 7, "#c8843a", 1, 2), R(5, 15, 2, 3, "#6e4a2a"),                                         // violão no suporte
+        R(16, 17, 12, 4, "#1a1a1e", 1, 1.4), R(16, 17, 12, 1.5, "#f4f4f4"),                                 // teclado
+        R(34, 17, 5, 5, "#c83c3c", 1, 1.6), R(40, 16, 4, 4, "#d8d8e0", 1, 1.2), R(44, 18, 3, 3, "#c83c3c", 1, 1.2),   // bateria
+        R(50, 17, 1, 8, "#5a5a64", 0, 2.6), R(49, 16, 3, 2, "#2a2a30"),                                     // pedestal do microfone
+        ...[8, 20, 32, 44].map(x => R(x, 33, 4, 3, "#6e4a2a", 1)),                                          // banquinhos dos alunos
+      ],
+      deco: [{ txt: "TABELA DE AULAS", x: 14, y: 4.2, c: "#ffe9a8", tam: 1.3 },
+             { txt: "VIOLÃO ...... 15", x: 14, y: 5.7, c: "#ffffff", tam: 1.1 }, { txt: "TECLADO ..... 15", x: 14, y: 7.0, c: "#ffffff", tam: 1.1 },
+             { txt: "BATERIA ..... 20", x: 14, y: 8.3, c: "#ffffff", tam: 1.1 }, { txt: "CANTO ....... 20", x: 14, y: 9.6, c: "#ffffff", tam: 1.1 },
+             { e: "🎸", x: 32, y: 6, tam: 3.5 }, { e: "🎹", x: 38, y: 6, tam: 3.5 }, { e: "🥁", x: 44, y: 6, tam: 3.5 }, { e: "🎤", x: 50, y: 6, tam: 3.5 },
+             { e: "🎵", x: 27, y: 13, tam: 3 }, { e: "🪴", x: 53, y: 40, tam: 4 }],
+      pontos: [
+        { x: 7, y: 27, r: 5, acao: "aula_musica", aula: "mus_violao", txt: "🎸 Aula de violão · 15 🪙", banco: [5, 9, 27] },
+        { x: 22, y: 24, r: 5, acao: "aula_musica", aula: "mus_teclado", txt: "🎹 Aula de teclado · 15 🪙", banco: [18, 26, 23.5] },
+        { x: 39, y: 25, r: 5, acao: "aula_musica", aula: "mus_bateria", txt: "🥁 Aula de bateria · 20 🪙", banco: [36, 42, 24.5] },
+        { x: 50, y: 28, r: 5, acao: "aula_musica", aula: "mus_canto", txt: "🎤 Aula de canto · 20 🪙", banco: [48, 52, 28] },
+        { x: 14, y: 14, r: 5, acao: "tabela_musica", txt: "📋 Ver a tabela de aulas" },
+        { x: 6, y: 40, r: 4, acao: "casa_dono", soDono: 1, txt: "🏠 Ir para a minha casa" },
       ],
     },
     // ---------------- lojas ----------------

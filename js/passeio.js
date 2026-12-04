@@ -480,8 +480,13 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (modoDemo() && !produtos.some(p => p.loja === "tattoo"))      // só para testar no PC
       produtos = produtos.concat([["tat_coracao", "Tatuagem de coração", "❤️", 15], ["tat_ancora", "Tatuagem de âncora", "⚓", 15], ["tat_caveira", "Tatuagem de caveira", "💀", 30], ["tat_dragao", "Tatuagem de dragão", "🐉", 60]]
         .map(([id, nome, emoji, preco]) => ({ id, loja: "tattoo", nome, emoji, preco, fome: 0, sede: 0 })));
+    if (modoDemo() && !produtos.some(p => p.loja === "musica"))      // só para testar no PC
+      produtos = produtos.concat(AULAS_MUSICA.map(([id, nome, emoji, preco]) => ({ id, loja: "musica", nome, emoji, preco, fome: 0, sede: 0 })));
     return produtos;
   }
+  const FERNANDO = "@iam__fernando_lopes_99";
+  const AULAS_MUSICA = [["mus_violao", "Certificado de violão", "🎸", 15], ["mus_teclado", "Certificado de teclado", "🎹", 15],
+    ["mus_bateria", "Certificado de bateria", "🥁", 20], ["mus_canto", "Certificado de canto", "🎤", 20]];   // igual ao musica.sql
   const comidas = () => new Set((produtos || []).filter(p => p.fome === undefined || p.fome > 0 || p.sede > 0).filter(p => p.loja !== "carros").map(p => p.nome));
   const LOJAS = { padaria: { lugar: "Padaria", titulo: "🥖 Padaria da Ilha", botao: "🛒 Cardápio da Padaria" },
     pizzaria: { lugar: "Bella Pizza", titulo: "🍕 Bella Pizza do Júlio", botao: "🛒 Cardápio da Bella Pizza" },
@@ -489,13 +494,14 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     livraria: { lugar: "Livraria Café da Bruna", titulo: "📚 Livraria Café da Bruna", botao: "📚 Entrar na livraria-café" },
     pub: { lugar: "Pub de Rock do Marcos", titulo: "🤘 Pub de Rock do Marcos", botao: "🤘 Entrar no pub de rock" },
     tattoo: { lugar: "(dentro do estúdio)", titulo: "🖋️ Estúdio de Tattoo da Tokyo", botao: "🖋️ Fazer uma tatuagem" },
+    musica: { lugar: "(dentro da escola)", titulo: "🎵 Escola de Música do Fernando" },
     mercado_frutas: { lugar: "(mercado)", titulo: "🍎 Banca de frutas do Mercado" }, mercado_lanches: { lugar: "(mercado)", titulo: "🥪 Lanchonete do Mercado" },
     mercado_bebidas: { lugar: "(mercado)", titulo: "🥤 Bebidas do Mercado" }, mercado_peixaria: { lugar: "(mercado)", titulo: "🦐 Peixaria do Mercado" },
     mercado_doces: { lugar: "(mercado)", titulo: "🍫 Doceria do Mercado" }, mercado_emporio: { lugar: "(mercado)", titulo: "🧀 Empório do Mercado" },
     confeitaria: { lugar: "Confeitaria da Caroline", titulo: "🧁 Confeitaria da Caroline", botao: "🧁 Entrar na confeitaria" },
     fazenda: { lugar: "(fazenda)", titulo: "🧺 Barraca da Fazenda" },
     shop_roupas: { lugar: "(shopping)", titulo: "🧢 Acessórios · Shopping da Ilha" }, shop_comida: { lugar: "(shopping)", titulo: "🍔 Praça de Alimentação · Shopping" } };
-  const DONOS = { pizzaria: ["🍕", "o dono, o Júlio"], livraria: ["📚", "a dona, a Bruna"], pub: ["🤘", "o dono, o Marcos"], tattoo: ["🖋️", "a tatuadora, a Tokyo"], confeitaria: ["🧁", "a dona, a Caroline"] };
+  const DONOS = { pizzaria: ["🍕", "o dono, o Júlio"], livraria: ["📚", "a dona, a Bruna"], pub: ["🤘", "o dono, o Marcos"], tattoo: ["🖋️", "a tatuadora, a Tokyo"], musica: ["🎵", "o professor, o Fernando"], confeitaria: ["🧁", "a dona, a Caroline"] };
   function lojaAqui() {
     if (sala || fute || barco || pesca || trab) return null;
     for (const [id, L] of Object.entries(LOJAS)) { const ls = lugares.filter(l => l.nome === L.lugar); if (ls.length && dentro(ls)) return id; }
@@ -1168,6 +1174,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
   function salaPerto() {
     if (sala || barco || pesca || fute) return null;
+    const fe0 = SALAS.musica && casas.find(c => (c.insta || "").toLowerCase() === FERNANDO);   // a escola fica colada no pub do Marcos: na porta do Fernando, a escola tem prioridade
+    if (fe0 && Math.hypot(fe0.bx - pos.x, fe0.by - pos.y) < 6.5)
+      return { id: "musica", txt: meuInsta() === FERNANDO ? "🎵 Entrar na sua Escola de Música" : "🎵 Entrar na Escola de Música do Fernando", lugar: "", dono: FERNANDO };
     for (const [nomeL, id, txt] of ENTRADAS) {
       if (!SALAS[id]) continue;
       const ls = lugares.filter(l => l.nome === nomeL); if (ls.length && dentroMundo(ls)) return { id, txt, lugar: nomeL };
@@ -1178,12 +1187,16 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     let perto = null, dp = 9;
     for (const c of casas) { const ins = (c.insta || "").toLowerCase(); if (!ins) continue;
       if (ins === "@o_tokyo__" && eu !== ins) continue;                        // na casa da Tokyo entra o estúdio
+      if (ins === FERNANDO && SALAS.musica) continue;                          // na casa do Fernando entra a Escola de Música (ele vai pra casa por dentro)
       if (!(ins === eu || mod || convidadoDe.has(ins))) continue;
       const d = Math.hypot(c.bx - pos.x, c.by - pos.y); if (d < dp) { dp = d; perto = c; } }
     if (perto) { const ins = perto.insta.toLowerCase(), nv = niveis[ins] || 1, tipo = nv >= 3 ? "prédio" : nv === 2 ? "sobrado" : "casa";
       return { id: "casa", casa: ins, nomeDono: perto.nome, txt: ins === eu ? `🏠 Entrar no seu ${tipo}` : `🏠 Entrar no ${tipo} de ${perto.nome}` + (mod && !convidadoDe.has(ins) ? " (moderação)" : "") }; }
     const tk = casas.find(c => (c.insta || "").toLowerCase() === "@o_tokyo__");
     if (tk && SALAS.tattoo && Math.hypot(tk.bx - pos.x, tk.by - pos.y) < 9) return { id: "tattoo", txt: "🖋️ Entrar no Estúdio de Tattoo da Tokyo", lugar: "", dono: "@o_tokyo__" };
+    const fe = casas.find(c => (c.insta || "").toLowerCase() === FERNANDO);
+    if (fe && SALAS.musica && Math.hypot(fe.bx - pos.x, fe.by - pos.y) < 9)
+      return { id: "musica", txt: eu === FERNANDO ? "🎵 Entrar na sua Escola de Música" : "🎵 Entrar na Escola de Música do Fernando", lugar: "", dono: FERNANDO };
     return null;
   }
   function entrarSala(s) {
@@ -1194,10 +1207,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     avisar(`🚪 Você entrou: ${def.nome}`, 2500);
   }
   function sairSala() {
-    if (!sala) return; if (cantando) desligarMic(); pos = { ...sala.mundo }; sala = null; sentado = null; atividade = null; aulaT = null; treinoT = null; arcade = null; alvo = null; forcar = true;
+    if (!sala) return; if (cantando) desligarMic(); if (musT || somAula) pararSomAula(); pos = { ...sala.mundo }; sala = null; sentado = null; atividade = null; aulaT = null; treinoT = null; arcade = null; alvo = null; forcar = true;
     avisar("🚪 Você saiu", 1500);
   }
-  function levantar() { if (aulaT) avisar("Você levantou antes do fim da aula 📖", 2500); if (treinoT) avisar("Você parou o treino antes de 1 minuto 🏋️", 2500);
+  function levantar() { if (musT) { avisar("Você parou a aula de música (o certificado continua na mochila) 🎵", 3000); pararSomAula(); }
+    if (aulaT) avisar("Você levantou antes do fim da aula 📖", 2500); if (treinoT) avisar("Você parou o treino antes de 1 minuto 🏋️", 2500);
     sentado = null; atividade = null; aulaT = null; treinoT = null; forcar = true; }
   function sentar(p, emo) {
     const [a, b, y] = p.banco; pos = { x: Math.max(a, Math.min(b, pos.x)), y }; alvo = null;
@@ -1212,6 +1226,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (p.acao === "cela" && naCela) continue;
       if (p.acao === "sair_cela" && !naCela) continue;
       if (p.dono && !(sala.casa && sala.casa.insta === meuInsta())) continue;      // só o dono usa
+      if (p.soDono && !(sala.dono === meuInsta() || souModerador())) continue;    // só o dono da sala (ex.: porta da casa do Fernando)
       const d = Math.hypot(p.x - pos.x, p.y - pos.y); if (d < p.r && d < dm) { dm = d; m = p; }
     }
     return m;
@@ -1298,6 +1313,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       case "alarme": atividade = { e: "🔔", ate: performance.now() + 3000 }; return avisar("🔔 TRIM TRIM! Todo mundo pro caminhão! 🚒", 3000);
       case "pegar_entrega": return pegarEntrega();
       case "elevador": return abrirElevador();
+      case "aula_musica": return comecarAulaMusica(p);
+      case "tabela_musica": j2("🎵 Escola de Música do Fernando", "Cada aula dura 1 minuto, com som de verdade, e dá um certificado na mochila 🎒. 90% de cada aula vai para o professor Fernando e 10% para a moderação. O Fernando pode dar aula AO VIVO no microfone 🎙️");
+        $("j2-lista").replaceChildren(...AULAS_MUSICA.map(a => linha(`${a[2]} Aula de ${a[1].replace("Certificado de ", "")} · ${a[3]} 🪙`, [])));
+        return;
+      case "casa_dono": return irAndar(sala.dono, (porInsta[sala.dono] || {}).nome || "Fernando", 0, false);
       case "reformar": return abrirReforma();
       case "convidar": return abrirConvites();
       case "cozinhar": return abrirCozinha();
@@ -1338,6 +1358,58 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       else { demoDar("Certificado de aula", "📜"); await lerMochila(); avisar("📜 Aula concluída! Você ganhou um certificado 🎓", 5000); }
     } catch (e) { avisar("⚠️ " + erroImersao(e), 4500); }
     aulaT = null; sentado = null; atividade = null; forcar = true;
+  }
+  // ---------- 🎵 Escola de Música do Fernando: aula de 1 minuto com som gerado no navegador (sem música de ninguém) ----------
+  let musT = null, somAula = null;
+  async function comecarAulaMusica(p) {
+    const a = AULAS_MUSICA.find(x => x[0] === p.aula); if (!a) return;
+    const inst = a[1].replace("Certificado de ", "");
+    if (!logado() && !modoDemo()) return avisar("Entre com o seu @ (botão 🔗) para fazer aula 🎵", 4000);
+    if (!confirm(`Fazer a aula de ${inst} por ${a[3]} 🪙? A aula dura 1 minuto e você ganha o certificado. 90% vai para o professor Fernando.`)) return;
+    try {
+      if (logado()) { const { data, error } = await sb.rpc("comprar", { p_id: a[0] }); if (error) throw error; moedas = Number(data); }
+      else { if (moedas < a[3]) throw new Error("SEM_MOEDAS"); demoDar(a[1], a[2]); moedas -= a[3]; localStorage.setItem("ilha_moedas_demo", moedas); }
+    } catch (e) { return avisar("⚠️ " + erroLoja(e), 4500); }
+    hud(); lerMochila();
+    sentar(p, a[2]); musT = { t0: performance.now(), e: a[2], inst, id: a[0] };
+    tocarAula(a[0]);
+    avisar(`${a[2]} Aula de ${inst} começando! Fique 1 minuto e curta o som 🎶 (o certificado já está na mochila 🎒)`, 4500);
+  }
+  function terminarAulaMusica() {
+    const m = musT; pararSomAula(); sentado = null; atividade = null; forcar = true;
+    if (m) avisar(`🎓 Aula de ${m.inst} concluída! ${m.e} Certificado na sua mochila. Valeu, professor Fernando! 🎵`, 5000);
+  }
+  function pararSomAula() {
+    musT = null;
+    if (somAula) { clearInterval(somAula.iv); try { somAula.ac.close(); } catch (e) { } somAula = null; }
+  }
+  function tocarAula(id) {
+    if (somAula) { clearInterval(somAula.iv); try { somAula.ac.close(); } catch (e) { } somAula = null; }
+    let ac; try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    const vol = ac.createGain(); vol.gain.value = 0.22; vol.connect(ac.destination);
+    const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+    const nota = (n, t, dur, tipo, g = 0.5, vib = 0) => {            // uma nota com ataque rápido e caída suave
+      const o = ac.createOscillator(), e = ac.createGain(); o.type = tipo; o.frequency.setValueAtTime(hz(n), t);
+      if (vib) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 5.5; lg.gain.value = vib; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + 0.05); }
+      e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(g, t + 0.01); e.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(e); e.connect(vol); o.start(t); o.stop(t + dur + 0.05); };
+    const ruido = (t, dur, g, corte) => {                            // caixa e chimbal da bateria
+      const b = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(), f = ac.createBiquadFilter(), e = ac.createGain(); s.buffer = b; f.type = "highpass"; f.frequency.value = corte;
+      e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(e); e.connect(vol); s.start(t); };
+    const bumbo = t => { const o = ac.createOscillator(), e = ac.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.15);
+      e.gain.setValueAtTime(0.9, t); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.25); o.connect(e); e.connect(vol); o.start(t); o.stop(t + 0.3); };
+    const ACORDES = [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]];   // Dó, Sol, Lá menor, Fá (a sequência mais famosa da música)
+    const ESCALA = [60, 62, 64, 65, 67, 69, 71, 72, 71, 69, 67, 65, 64, 62, 60, 60];   // dó-ré-mi-fá-sol-lá-si-dó e volta
+    let passo = 0; const bpm = 96, colc = 60 / bpm / 2;               // colcheia
+    const tick = () => {
+      const t = ac.currentTime + 0.05, k = passo++, ac0 = ACORDES[Math.floor(k / 8) % 4];
+      if (id === "mus_violao") { const ord = [0, 1, 2, 1, 0, 2, 1, 2]; nota(ac0[ord[k % 8]] - (k % 8 === 0 ? 12 : 0), t, 0.9, "triangle", 0.45); }
+      else if (id === "mus_teclado") { if (k % 4 === 0) ac0.forEach(n => nota(n, t, 1.0, "sine", 0.18)); nota(ESCALA[k % 16] + 12, t, 0.3, "square", 0.08); }
+      else if (id === "mus_bateria") { if (k % 4 === 0 || k % 8 === 5) bumbo(t); if (k % 4 === 2) ruido(t, 0.18, 0.5, 1200); ruido(t, 0.05, 0.18, 7000); }
+      else if (id === "mus_canto") { if (k % 2 === 0) nota(ESCALA[(k / 2) % 16], t, colc * 1.9, "sine", 0.4, 4); if (k % 8 === 0) ac0.forEach(n => nota(n - 12, t, 1.6, "triangle", 0.06)); }
+    };
+    somAula = { ac, iv: setInterval(tick, colc * 1000) }; tick();
   }
   function professorNaSala() {
     if (!sala || !/^escola/.test(sala.id)) return null;
@@ -1599,10 +1671,13 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const pp = pontoPerto();
     $("sala-acao").hidden = !(sentado || pp);
     if (sentado && treinoT) $("sala-acao").textContent = `🏋️ Treinando · ${Math.max(0, Math.ceil((60000 - (agora - treinoT.t0)) / 1000))}s (toque para parar)`;
+    else if (sentado && musT) $("sala-acao").textContent = `${musT.e} Na aula · ${Math.max(0, Math.ceil((60000 - (agora - musT.t0)) / 1000))}s (toque para parar)`;
     else if (sentado) $("sala-acao").textContent = aulaT ? `📖 Na aula · ${Math.max(0, Math.ceil((60000 - (agora - aulaT.t0)) / 1000))}s (toque para levantar)` : "🧍 Levantar";
     else if (pp) $("sala-acao").textContent = pp.txt;
     $("sala-acao").onclick = () => { if (sentado) levantar(); else if (pp) fazerPonto(pp); };
     if (aulaT && agora - aulaT.t0 >= 60000) terminarAula();
+    if (musT && agora - musT.t0 >= 60000) terminarAulaMusica();
+    if (musT && !sentado) pararSomAula();
     if (cctv && !(sentado && sentado.acao === "cameras")) cctv = null;
     $("cctv").hidden = !cctv;
     if (cctv || arcade) { $("sair").hidden = true; $("sala-acao").hidden = true; }
@@ -1620,7 +1695,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
   if (modoDemo() && qsDemo.get("sala")) {           // teste no PC: ?demo=...&sala=tattoo (entra direto na sala)
     const id = qsDemo.get("sala"), en = ENTRADAS.find(e => e[1] === id);
-    setTimeout(() => { entrarSala({ id, lugar: en ? en[0] : "", dono: id === "tattoo" ? "@o_tokyo__" : null });
+    setTimeout(() => { entrarSala({ id, lugar: en ? en[0] : "", dono: id === "tattoo" ? "@o_tokyo__" : id === "musica" ? FERNANDO : null });
       const sp = qsDemo.get("salapos"); if (sp) { const [x, y] = sp.split(",").map(Number); pos = { x, y }; } }, 300); }
   if (modoDemo() && qsDemo.get("pos")) setTimeout(() => { const [x, y] = qsDemo.get("pos").split(",").map(Number); pos = { x, y }; }, 300);   // teste: ?demo=...&pos=x,y
   $("sair").onclick = sairSala;
@@ -2025,25 +2100,27 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const ICE_SERVIDORES = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }];
   let micStream = null, cantando = null, musicaAtual = "", cantorAoVivo = null, ouvindo = null, silenciado = false, ultimoPedido = 0;
   const vozConexoes = new Map();
-  const naSalaEventos = () => !!(sala && sala.id === "eventos");
+  const SALAS_VOZ = { eventos: "o palco do Espaço de Eventos", musica: "a Escola de Música do Fernando" };
+  const naSalaEventos = () => !!(sala && SALAS_VOZ[sala.id]);                // salas com microfone AO VIVO
+  const salaVoz = () => sala && SALAS_VOZ[sala.id] ? sala.id : null;
   const idValido = id => typeof id === "string" && (UUID.test(id) || (TESTE && id.startsWith("teste-")));
   const nomeDe = id => (nomesOn[id] && nomesOn[id].nome) || "Alguém";
   const mandarVoz = (event, payload) => { if (conectado) canal.send({ type: "broadcast", event, payload }); };
   async function ligarMic() {
     if (!souId() || !conectado) return avisar("Entre com o seu @ (botão 🔗) para cantar ao vivo 🎤", 4000);
-    if (!naSalaEventos()) return avisar("🎤 O microfone ao vivo funciona no palco do Espaço de Eventos", 4000);
-    if (cantorAoVivo && cantorAoVivo.id !== souId() && Date.now() - cantorAoVivo.ts < 12000) return avisar(`🎤 O palco está ocupado: ${nomeDe(cantorAoVivo.id)} está cantando. Espere a vez!`, 4000);
-    if (!confirm("Ligar o microfone? Todo mundo que estiver no Espaço de Eventos vai ouvir você AO VIVO. Nada é gravado.")) return;
+    if (!naSalaEventos()) return avisar("🎤 O microfone ao vivo funciona no palco do Espaço de Eventos e na Escola de Música", 4000);
+    if (cantorAoVivo && cantorAoVivo.s === salaVoz() && cantorAoVivo.id !== souId() && Date.now() - cantorAoVivo.ts < 12000) return avisar(`🎤 O palco está ocupado: ${nomeDe(cantorAoVivo.id)} está cantando. Espere a vez!`, 4000);
+    if (!confirm(`Ligar o microfone? Todo mundo que estiver n${sala.id === "musica" ? "a Escola de Música" : "o Espaço de Eventos"} vai ouvir você AO VIVO. Nada é gravado.`)) return;
     try {
       if (modoDemo() && qsDemo.get("micfake")) {                    // teste no PC: um tom no lugar do microfone
         const ac = new AudioContext(), os = ac.createOscillator(), dest = ac.createMediaStreamDestination(); os.frequency.value = 440; os.connect(dest); os.start(); micStream = dest.stream;
       } else micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     } catch (e) { return avisar("🎙️ Não deu para usar o microfone (permissão negada ou o aparelho não tem microfone).", 5000); }
-    cantando = { musica: musicaAtual }; atividade = { e: "🎙️", ate: Infinity }; forcar = true;
+    cantando = { musica: sala.id === "musica" ? "Aula ao vivo" : musicaAtual, s: sala.id }; atividade = { e: "🎙️", ate: Infinity }; forcar = true;
     if (ouvindo) pararOuvir();
-    anunciarMic(); avisar("🎙️ Microfone LIGADO! Quem está no Espaço de Eventos está te ouvindo ao vivo 🎶", 5000);
+    anunciarMic(); avisar(`🎙️ Microfone LIGADO! Quem está n${sala.id === "musica" ? "a Escola de Música" : "o Espaço de Eventos"} está te ouvindo ao vivo 🎶`, 5000);
   }
-  function anunciarMic() { if (cantando) mandarVoz("voz-ao-vivo", { id: souId(), musica: cantando.musica || "", n: TESTE ? nome : undefined }); }
+  function anunciarMic() { if (cantando) mandarVoz("voz-ao-vivo", { id: souId(), musica: cantando.musica || "", s: cantando.s || "eventos", n: TESTE ? nome : undefined }); }
   function desligarMic() {
     if (!cantando) return; cantando = null;
     if (micStream) micStream.getTracks().forEach(t => t.stop()); micStream = null;
@@ -2051,7 +2128,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     mandarVoz("voz-fim", { id: souId() }); if (atividade && atividade.e === "🎙️") atividade = null; forcar = true;
     avisar("🎙️ Microfone desligado. Valeu pelo show! 👏", 3000);
   }
-  setInterval(() => { if (cantando) { if (!naSalaEventos()) desligarMic(); else anunciarMic(); } }, 4000);
+  setInterval(() => { if (cantando) { if (salaVoz() !== cantando.s) desligarMic(); else anunciarMic(); } }, 4000);
   // cantor: alguém da plateia quer ouvir
   async function aoVozQuero(m) {
     if (!cantando || !m || m.para !== souId() || !idValido(m.de) || banidos.has(m.de) || vozConexoes.size >= 15) return;
@@ -2071,12 +2148,14 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   function aoVozAoVivo(m) {
     if (!m || !idValido(m.id) || m.id === souId() || banidos.has(m.id)) return;
     resolverNome(m.id, m);
-    cantorAoVivo = { id: m.id, musica: typeof m.musica === "string" ? m.musica.slice(0, 60) : "", ts: Date.now() };
+    const s = SALAS_VOZ[m.s] ? m.s : "eventos";
+    if (cantorAoVivo && cantorAoVivo.id !== m.id && cantorAoVivo.s === salaVoz() && s !== salaVoz() && Date.now() - cantorAoVivo.ts < 12000) return;   // fica com o da minha sala
+    cantorAoVivo = { id: m.id, musica: typeof m.musica === "string" ? m.musica.slice(0, 60) : "", ts: Date.now(), s };
   }
   function pedirVoz() { if (!cantorAoVivo || !souId()) return; ultimoPedido = Date.now(); mandarVoz("voz-quero", { de: souId(), para: cantorAoVivo.id }); }
   async function aoVozOferta(m) {
     if (!m || m.para !== souId() || !idValido(m.de) || banidos.has(m.de) || typeof m.sdp !== "string" || m.sdp.length > 20000) return;
-    if (!naSalaEventos() || silenciado || cantando) return;
+    if (!naSalaEventos() || silenciado || cantando || !cantorAoVivo || cantorAoVivo.id !== m.de || cantorAoVivo.s !== salaVoz()) return;
     if (ouvindo) pararOuvir();
     const pc = new RTCPeerConnection({ iceServers: ICE_SERVIDORES }), audio = new Audio(); audio.autoplay = true;
     ouvindo = { de: m.de, pc, audio, travado: false, conectou: false };
@@ -2098,17 +2177,18 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // a cada quadro: botões e conexão automática de quem entra na plateia
   function botoesVoz(agora) {
     if (cantorAoVivo && Date.now() - cantorAoVivo.ts > 12000) { if (ouvindo && ouvindo.de === cantorAoVivo.id) pararOuvir(); cantorAoVivo = null; }
-    if (ouvindo && !naSalaEventos()) pararOuvir();
-    if (naSalaEventos() && cantorAoVivo && !cantando && !silenciado && !ouvindo && Date.now() - ultimoPedido > 5000) pedirVoz();
+    if (ouvindo && (!naSalaEventos() || !cantorAoVivo || cantorAoVivo.s !== salaVoz())) pararOuvir();
+    const temCantor = !!(cantorAoVivo && cantorAoVivo.s === salaVoz());
+    if (naSalaEventos() && temCantor && !cantando && !silenciado && !ouvindo && Date.now() - ultimoPedido > 5000) pedirVoz();
     const mic = $("mic"), ouv = $("ouvir"), tmic = $("telao-mic");
     mic.hidden = !naSalaEventos() || !!fute;
-    mic.textContent = cantando ? "🎙️ Desligar o microfone" : "🎙️ Cantar AO VIVO (microfone)";
+    mic.textContent = cantando ? "🎙️ Desligar o microfone" : sala && sala.id === "musica" ? "🎙️ Falar/tocar AO VIVO (microfone)" : "🎙️ Cantar AO VIVO (microfone)";
     tmic.hidden = !naSalaEventos(); tmic.textContent = mic.textContent;
-    ouv.hidden = !(naSalaEventos() && cantorAoVivo && !cantando);
+    ouv.hidden = !(naSalaEventos() && temCantor && !cantando);
     if (!ouv.hidden) ouv.textContent = silenciado ? `🔊 Ouvir ${nomeDe(cantorAoVivo.id)} cantando` : ouvindo && ouvindo.travado ? "🔊 Toque para ouvir o cantor" : `🔇 Silenciar ${nomeDe(cantorAoVivo.id)}`;
   }
   function desenharVozSala() {
-    if (!naSalaEventos() || !(cantorAoVivo || cantando)) return;
+    if (!naSalaEventos() || !((cantorAoVivo && cantorAoVivo.s === salaVoz()) || cantando)) return;
     const txt = cantando ? `🎙️ VOCÊ ESTÁ AO VIVO${cantando.musica ? " · " + cantando.musica : ""}` : `🎤 ${nomeDe(cantorAoVivo.id)} AO VIVO${cantorAoVivo.musica ? " · " + cantorAoVivo.musica : ""}${ouvindo && ouvindo.conectou ? " 🔊" : ""}`;
     ctx.font = "bold 13px ui-monospace, monospace"; ctx.textAlign = "center"; const w = ctx.measureText(txt).width + 20, oy = salaView.oy;
     ctx.fillStyle = "#3a0a2af0"; ctx.fillRect(tela.width / 2 - w / 2, oy - 34, w, 26); ctx.strokeStyle = "#ff4a8a"; ctx.lineWidth = 2; ctx.strokeRect(tela.width / 2 - w / 2, oy - 34, w, 26);
