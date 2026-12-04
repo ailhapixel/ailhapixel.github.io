@@ -289,7 +289,7 @@
   window.SALAS.escola2 = window.SALAS.escola;          // a Escola Central tem a sala dela (mesmo desenho)
   // ---------------- andares dos sobrados e prédios dos moradores ----------------
   const sofa = (x, y, w, cor, esc) => {           // sofá em pixel art: encosto, assento, braços e almofadas (o boneco senta em y + 4.5)
-    const out = [R(x - 1.5, y + 1, 1.5, 6, esc, 1), R(x + w, y + 1, 1.5, 6, esc, 1), R(x, y, w, 3.2, esc, 1), R(x, y + 3, w, 3.5, cor, 1), R(x, y + 6.2, w, 0.6, esc)];
+    const out = [{ ...R(x - 1.5, y + 1, 1.5, 6, esc, 1), a: 2.6 }, { ...R(x + w, y + 1, 1.5, 6, esc, 1), a: 2.6 }, { ...R(x, y, w, 3.2, esc, 1), a: 4.2 }, { ...R(x, y + 3, w, 3.5, cor, 1), a: 1.8 }, R(x, y + 6.2, w, 0.6, esc)];   // a = altura no modo 3D
     for (let k = 1; k < Math.round(w / 6); k++) out.push(R(x + k * w / Math.round(w / 6) - 0.15, y + 0.4, 0.3, 2.4, cor), R(x + k * w / Math.round(w / 6) - 0.15, y + 3.3, 0.3, 2.8, esc));
     return out;
   };

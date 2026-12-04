@@ -57,13 +57,20 @@
   .janela .telao { max-width: 760px; background: #000; }
   .video { position: relative; padding-top: 56.25%; background: #000; border: 2px solid var(--borda); }
   .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #tela3d[hidden], .cam3d[hidden], #b-3d[hidden] { display: none; }
+  #b-3d { color: #9ad8ff; border-color: #6ec8ff; padding: 7px 7px; }
+  .cam3d { position: fixed; right: 8px; top: 96px; z-index: 2; display: flex; flex-direction: column; gap: 5px; }
+  .cam3d .bt { padding: 4px 9px; font-size: 16px; border-color: var(--borda); color: var(--texto); }
+  body.jogando .cam3d { display: none; }
   .zap { display: block; text-align: center; margin-top: 12px; border-color: #25d366 !important; color: #5ee88e !important; }
 </style>
 </head>
 <body>
+<canvas id="tela3d" hidden></canvas>
 <canvas id="tela"></canvas>
+<div class="cam3d" id="cam3d" hidden><button class="bt" id="c-esq" title="Girar a câmera">⟲</button><button class="bt" id="c-dir" title="Girar a câmera">⟳</button><button class="bt" id="c-mais" title="Aproximar">＋</button><button class="bt" id="c-menos" title="Afastar">－</button></div>
 <div class="barra">
-  <a href="./">🗺️ MAPA</a><a href="forum.html">💬 FÓRUM</a><button class="bt" id="b-mochila" title="Mochila">🎒</button><button class="bt" id="b-ranking" title="Ranking">🏆</button><button class="bt" id="b-lugares" title="Mapa dos lugares">🧭</button>
+  <a href="./">🗺️ MAPA</a><a href="forum.html">💬 FÓRUM</a><button class="bt" id="b-mochila" title="Mochila">🎒</button><button class="bt" id="b-ranking" title="Ranking">🏆</button><button class="bt" id="b-lugares" title="Mapa dos lugares">🧭</button><button class="bt" id="b-3d" title="Ver a ilha em 3D (ou voltar ao 2D)" hidden>🧊3D</button>
   <button class="eu" id="meu"><span id="eu">🚶 Visitante</span> · 🔗</button>
 </div>
 <div id="info"></div>
@@ -162,7 +169,8 @@
   <button class="bt" id="visual" style="font-size:12px;padding:5px 8px">🎲 trocar visual</button>
 </div>
 <script src="js/supabase-2.119.2.js"></script>
-<script src="js/salas.js?v=9"></script>
-<script src="js/passeio.js?v=52"></script>
+<script src="js/salas.js?v=10"></script>
+<script src="js/ilha3d.js?v=1"></script>
+<script src="js/passeio.js?v=53"></script>
 </body>
 </html>

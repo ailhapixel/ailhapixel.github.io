@@ -112,13 +112,18 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     tela.width = innerWidth; tela.height = innerHeight;
     F = Math.max(4, Math.round(Math.min(innerWidth / 70, innerHeight / 110)));
     ctx.imageSmoothingEnabled = false;
+    if (window.Ilha3D) window.Ilha3D.tamanho(innerWidth, innerHeight);
   }
   addEventListener("resize", redimensionar); redimensionar();
 
   // tocar no mapa = andar até lá
+  let modo3d = false;                                  // modo 3D (opcional): mesma ilha em blocos, mesmo jogo
+  const dedos = new Map(); let pinca = 0;              // dois dedos no 3D = zoom
   tela.addEventListener("pointerdown", e => {
+    dedos.set(e.pointerId, [e.clientX, e.clientY]); if (modo3d && dedos.size > 1) alvo = null;
     if (fute) return toqueFute();
     if (cctv) return toqueCCTV(e.clientX, e.clientY);
+    if (modo3d) { if (dedos.size > 1) return; const p = window.Ilha3D.tocar(e.clientX, e.clientY, 0); if (p) alvo = { x: p.x, y: p.z }; return; }
     if (sala) { alvo = { x: (e.clientX - salaView.ox) / salaView.G, y: (e.clientY - salaView.oy) / salaView.G }; return; }
     alvo = { x: camX + e.clientX / F, y: camY + e.clientY / F }; });
 
@@ -419,6 +424,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       ctx.fillStyle = "#fff"; ctx.fillRect(boia.x - c / 2, boia.y, c, c * 0.5); }
     else { ctx.font = `${Math.max(16, F * 3.5)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText("🐟", boia.x, boia.y);
       ctx.fillStyle = "#ffcd50"; ctx.font = `bold ${Math.max(14, F * 3)}px monospace`; ctx.fillText("!", sx, sy - 14 * c); }
+    logicaPesca(agora);
+  }
+  function logicaPesca(agora) {               // o banco sorteia o peixe e a linha volta (vale no 2D e no 3D)
+    const el = agora - pesca.t0;
     if (el > 3000 && pesca.req === undefined) pesca.req = logado() ? sb.rpc("pescar", { p_local: pesca.tipo }) : null;
     if (el > 3800) terminarPesca();
   }
@@ -1468,17 +1477,18 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (sala) sairSala();
     avisar(`🧭 Siga a seta amarela até: ${l.e} ${l.nome}`, 3500);
   }
-  function desenharSeta(sx, sy, agora) {
+  function desenharSeta(sx, sy, agora, a3) {   // a3 = direção já calculada na tela (modo 3D)
     if (!destino || sala || fute) return;
     const dx = destino.x - pos.x, dy = destino.y - pos.y, d = Math.hypot(dx, dy);
     if (d < 8) { if (destino.entrega) return; avisar(`📍 Você chegou: ${destino.e} ${destino.nome}!`, 3500); destino = null; return; }
-    const a = Math.atan2(dy, dx), rr = 44 + Math.sin(agora / 200) * 4, ax = sx + Math.cos(a) * rr, ay = sy - 5 * F + Math.sin(a) * rr;
+    if (a3 === undefined) sy -= 5 * F;
+    const a = a3 === undefined ? Math.atan2(dy, dx) : a3, rr = 44 + Math.sin(agora / 200) * 4, ax = sx + Math.cos(a) * rr, ay = sy + Math.sin(a) * rr;
     ctx.save(); ctx.translate(ax, ay); ctx.rotate(a);
     ctx.fillStyle = "#ffcd50"; ctx.strokeStyle = "#14182e"; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -10); ctx.lineTo(-3, 0); ctx.lineTo(-8, 10); ctx.closePath(); ctx.stroke(); ctx.fill();
     ctx.restore();
     ctx.font = "bold 12px ui-monospace, monospace"; ctx.textAlign = "center";
-    const t = `${destino.e} ${Math.round(d)} m`, w = ctx.measureText(t).width + 10, tx = sx + Math.cos(a) * (rr + 30), ty = sy - 5 * F + Math.sin(a) * (rr + 30);
+    const t = `${destino.e} ${Math.round(d)} m`, w = ctx.measureText(t).width + 10, tx = sx + Math.cos(a) * (rr + 30), ty = sy + Math.sin(a) * (rr + 30);
     ctx.fillStyle = "#14182ee6"; ctx.fillRect(tx - w / 2, ty - 10, w, 18); ctx.fillStyle = "#ffcd50"; ctx.fillText(t, tx, ty + 3);
   }
   $("b-lugares").onclick = abrirLugares;
@@ -1895,6 +1905,254 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   };
   addEventListener("pagehide", () => { if (cantando) mandarVoz("voz-fim", { id: souId() }); });
   if (modoDemo()) window.__voz = () => ({ cantando: !!cantando, conexoes: [...vozConexoes.values()].map(p => p.connectionState), ouvindo: ouvindo && { estado: ouvindo.pc.connectionState, tem: !!ouvindo.audio.srcObject, travado: ouvindo.travado }, cantor: cantorAoVivo && cantorAoVivo.id });
+  // =====================================================================
+  // ---------- 🧊 MODO 3D: a mesma ilha em blocos (o 2D continua igual e é o padrão) ----------
+  // Só muda o DESENHO: andar, pescar, trabalhar, salas, obra, entregas etc. usam o mesmo código do 2D.
+  // =====================================================================
+  const R3 = window.Ilha3D;
+  let pronto3d = false, montando3d = false;
+  const rumos = new Map();                       // para onde cada boneco está virado (ângulo)
+  const virar = (id, alvoA) => { let a = rumos.has(id) ? rumos.get(id) : alvoA; let d = alvoA - a;
+    while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; a += d * 0.25; rumos.set(id, a); return a; };
+  const lerPixels = im => { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+    const x = c.getContext("2d"); x.drawImage(im, 0, 0); return x.getImageData(0, 0, im.width, im.height).data; };
+  async function ligar3D(liga) {
+    if (liga && !pronto3d) {
+      if (montando3d) return; montando3d = true;
+      try {
+        if (!R3 || !R3.iniciar($("tela3d"))) throw new Error("sem WebGL");
+        avisar("🧊 Montando a ilha em 3D...", 2500);
+        const [alt, cor] = await Promise.all([carregarImg("altura.png?" + Date.now()), carregarImg("cores3d.png?" + Date.now())]);
+        const troncos = ARV.map(a => [a.x, a.y]), pr = lugares.find(l => l.nome === "Praça da Figueira");
+        if (pr) troncos.push([(pr.x0 + pr.x1) / 2, (pr.y0 + pr.y1) / 2]);
+        R3.montarIlha(lerPixels(alt), lerPixels(cor), alt.width, alt.height, troncos, casas.map(c => [c.bx, c.by + 5]));
+        R3.tamanho(innerWidth, innerHeight); pronto3d = true;
+      } catch (e) { montando3d = false; localStorage.removeItem("ilha_3d"); return avisar("😕 Esse aparelho não abriu o modo 3D. Continue no 2D!", 4500); }
+      montando3d = false;
+    }
+    modo3d = !!liga && pronto3d;
+    $("tela3d").hidden = !modo3d; $("cam3d").hidden = !modo3d;
+    $("b-3d").textContent = modo3d ? "🗺️2D" : "🧊3D";
+    localStorage.setItem("ilha_3d", modo3d ? "1" : "0");
+    if (liga) avisar(modo3d ? "🧊 Modo 3D! Gire a câmera com ⟲ ⟳ e aproxime com ＋ －" : "", 3500);
+  }
+  if (R3) { $("b-3d").hidden = false; $("b-3d").onclick = () => ligar3D(!modo3d); }
+  $("c-esq").onclick = () => R3.girar(Math.PI / 4); $("c-dir").onclick = () => R3.girar(-Math.PI / 4);
+  $("c-mais").onclick = () => R3.zoom(0.8); $("c-menos").onclick = () => R3.zoom(1.25);
+  addEventListener("keydown", e => { if (!modo3d || e.target.tagName === "INPUT") return;
+    if (e.key === "q" || e.key === "Q") R3.girar(Math.PI / 4); if (e.key === "e" || e.key === "E") R3.girar(-Math.PI / 4); });
+  tela.addEventListener("wheel", e => { if (!modo3d) return; e.preventDefault(); R3.zoom(e.deltaY > 0 ? 1.1 : 0.9); }, { passive: false });
+  tela.addEventListener("pointermove", e => { if (!dedos.has(e.pointerId)) return; dedos.set(e.pointerId, [e.clientX, e.clientY]);
+    if (modo3d && dedos.size === 2) { const [a, b] = [...dedos.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinca) R3.zoom(pinca / d); pinca = d; alvo = null; } });
+  const soltarDedo = e => { dedos.delete(e.pointerId); pinca = 0; };
+  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) tela.addEventListener(ev, soltarDedo);
+
+  const corBoneco = (v, tt, ac, ps, an, sem) => ({ pele: PELES[v[0]] || PELES[0], cab: CABELOS[v[1]] || CABELOS[0], roupa: ROUPAS[v[2]] || ROUPAS[0], calca: "#28325a",
+    tt: tt ? corTattoo(tt) : "", ac, ps, an, sem });
+  const SEDE = { 1.3: "bici", 1.6: "moto" };            // bici e moto: anda de perna; carro: sentado
+  // desenha um boneco (eu ou outro) no 3D e devolve onde fica o topo da cabeça
+  function boneco3D(id, x, z, est, souEu) {
+    const U = R3.U;
+    let y = 0, ang;
+    if (est.sa) {                                        // dentro de uma sala
+      if (est.st) { y = Math.max(0, Math.min(1.8, R3.alturaSala(sala.def, x, z)) - 2 * U); ang = virar(id, Math.PI); }
+      else ang = virar(id, est.ang);
+      y += est.pula || 0;
+      R3.boneco(x, y, z, ang, corBoneco(est.v, est.tt, est.ac, est.ps, est.an, !!est.st), souEu);
+      return [x, y + 9.6 * U, z, ang, y];
+    }
+    if (est.b) {                                         // no barquinho
+      ang = virar(id, est.ang);
+      const b = R3.barco(x, R3.aguaEm(), z, ang, performance.now() / 1000 + (souEu ? 0 : 1.3));
+      const sx = x - Math.sin(ang) * 1.6, sz = z - Math.cos(ang) * 1.6;
+      y = R3.aguaEm() + 0.9 + b - 2 * U;
+      R3.boneco(sx, y, sz, ang, corBoneco(est.v, est.tt, est.ac, 0, false, true), souEu);
+      return [sx, y + 9.6 * U, sz, ang, y];
+    }
+    ang = virar(id, est.ang);
+    y = R3.chao(x, z);
+    let sem = false;
+    if (est.vm) { const lift = R3.veiculo(est.vm, x, y, z, ang); sem = !SEDE[est.vm]; y += lift; }
+    R3.boneco(x, y, z, ang, corBoneco(est.v, est.tt, est.ac, est.ps, est.an, sem), souEu);
+    return [x, y + 9.6 * U, z, ang, y];
+  }
+  // linha de pesca (vara, linha e boia) no 3D: desenhada por cima, ligando os pontos projetados
+  function pesca3D(cab, bx, bz, el, agora) {
+    const [x, yTopo, z, ang] = cab, U = R3.U, cs = Math.cos(ang), sn = Math.sin(ang);
+    const loc = (lx, ly, lz) => R3.proj(x + lx * cs + lz * sn, ly, z - lx * sn + lz * cs);
+    const mao = loc(2 * U, yTopo - 5.6 * U, 0.4), ponta = loc(2.2 * U, yTopo - 5.6 * U + 3, 3.4);
+    const fisgou = el > 3000, puxa = Math.min(1, Math.max(0, (el - 3000) / 700));
+    const bb = R3.proj(bx, R3.aguaEm() + Math.sin(agora / (fisgou ? 60 : 300)) * (fisgou ? 0.5 : 0.2), bz);
+    if (!mao || !ponta || !bb) return;
+    const G = R3.escala(bx, 0, bz), c = Math.max(3, Math.min(10, G * 0.8));
+    const boia = { x: bb.x + (ponta.x - bb.x) * puxa, y: bb.y + (ponta.y - bb.y) * puxa };
+    ctx.strokeStyle = "#6e4a2a"; ctx.lineWidth = Math.max(2, Math.min(5, G * 0.35));
+    ctx.beginPath(); ctx.moveTo(mao.x, mao.y); ctx.lineTo(ponta.x, ponta.y); ctx.stroke();
+    ctx.strokeStyle = "#eef0ff"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ponta.x, ponta.y); ctx.lineTo(boia.x, boia.y); ctx.stroke();
+    if (!fisgou) { ctx.fillStyle = "#e04040"; ctx.fillRect(boia.x - c / 2, boia.y - c / 2, c, c * 0.5); ctx.fillStyle = "#fff"; ctx.fillRect(boia.x - c / 2, boia.y, c, c * 0.5); }
+    else { ctx.font = `${Math.max(16, Math.min(34, G * 3.5))}px sans-serif`; ctx.textAlign = "center"; ctx.fillText("🐟", boia.x, boia.y);
+      const t = R3.proj(x, yTopo + 1, z); if (t) { ctx.fillStyle = "#ffcd50"; ctx.font = "bold 18px monospace"; ctx.fillText("!", t.x, t.y - 44); } }
+  }
+  // nome, cargo e emoji em cima da cabeça
+  function rotulos3D(cab, nm, cg, ic, canta, agora) {
+    const p = R3.proj(cab[0], cab[1], cab[2]); if (!p || p.x < -80 || p.x > tela.width + 80 || p.y < -60 || p.y > tela.height + 120) return null;
+    const G = Math.min(9, R3.escala(cab[0], cab[1], cab[2]));
+    if (ic) { ctx.font = `${Math.max(16, G * 3.5)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText(ic, p.x, p.y - 26 - (cg ? 18 : 0) - Math.abs(Math.sin(agora / 250)) * G * 1.5); }
+    if (canta) notas(p.x, p.y, agora, G);
+    etiqueta(p.x, p.y - 4, nm); if (cg) etiqueta(p.x, p.y - 22, cg);
+    return p;
+  }
+  function texto3D(txt, x, y, z, tam, cor, emoji) {      // escrita/emoji presos num ponto do 3D (placas, decoração)
+    const p = R3.proj(x, y, z); if (!p) return; const G = R3.escala(x, y, z);
+    ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    if (emoji) ctx.font = `${Math.round(tam * G)}px sans-serif`; else { ctx.font = `bold ${Math.round(tam * G)}px monospace`; ctx.fillStyle = cor; }
+    ctx.fillText(txt, p.x, p.y);
+  }
+  // obra coletiva do Shopping subindo (ou pronto)
+  function obra3D() {
+    if (!obraAt) return null; const ob = lugares.find(l => l.nome === "Obra do Shopping"); if (!ob) return null;
+    const x0 = ob.x0 + 6, x1 = ob.x1 - 6, z0 = ob.y0 + 6, z1 = ob.y1 - 10, cx = (x0 + x1) / 2, w = x1 - x0, p = obraPct();
+    if (Math.abs(cx - pos.x) > 220 || Math.abs((z0 + z1) / 2 - pos.y) > 260) return null;
+    if (obraAt.pronta) {
+      R3.caixa(x0, 0, z0, x1, 22, z1, "#e8e4f0");
+      for (let b = 3; b < 20; b += 5) R3.caixa(x0 - 0.06, b, z0 - 0.06, x1 + 0.06, b + 2.4, z1 + 0.06, "#7ac0f0");
+      for (let a = x0 + 4; a < x1 - 2; a += 6) R3.caixa(a, 2, z1, a + 0.6, 20, z1 + 0.12, "#e8e4f0");
+      R3.caixa(x0 - 0.4, 22, z0 - 0.4, x1 + 0.4, 23.4, z1 + 0.4, "#8a4ac8");
+      R3.caixa(cx - 3, 0, z1, cx + 3, 4, z1 + 0.15, "#3a3050"); R3.caixa(cx - 0.2, 0, z1 + 0.15, cx + 0.2, 4, z1 + 0.2, "#7ac0f0");
+      ["#e04848", "#f0c840", "#48b060", "#4880e0"].forEach((c, k) => { const a = x0 + 2 + k * (w - 4) / 4; R3.caixa(a, 23.4, z1 - 1, a + 0.3, 27, z1 - 0.7, "#eeeeee"); R3.caixa(a + 0.3, 25.6, z1 - 1, a + 2.3, 27, z1 - 0.8, c); });
+      return { txt: "SHOPPING", x: cx, y: 23.6, z: z1 + 0.5, grande: true };
+    }
+    if (p >= 1) R3.caixa(x0, 0, z0, x1, 1, z1, "#8a8a90");
+    const hp = p < 20 ? 0 : Math.min(1, (p - 20) / 30) * 22, hw = p < 50 ? 0 : Math.min(1, (p - 50) / 40) * 20;
+    if (hp) for (const a of [x0 + 1, x0 + w / 3, x0 + 2 * w / 3, x1 - 2.5]) for (const zz of [z0 + 1, z1 - 2.5]) R3.caixa(a, 1, zz, a + 1.5, 1 + hp, zz + 1.5, "#a0a0a8");
+    if (hw) { R3.caixa(x0 + 1, 1, z0 + 1, x1 - 1, 1 + hw, z1 - 1, "#d8d0c0");
+      for (let b = 4; b < hw; b += 5) R3.caixa(x0 + 0.94, b, z0 + 0.94, x1 - 0.94, b + 2, z1 - 0.94, "#7ac0f0"); }
+    if (hp) { for (let b = 6; b < hp + 2; b += 6) R3.caixa(x0 - 1, b, z1 + 0.4, x1 + 1, b + 0.3, z1 + 0.7, "#f0c030");
+      for (const a of [x0 - 1, cx, x1 + 0.7]) R3.caixa(a, 0, z1 + 0.4, a + 0.3, hp + 2, z1 + 0.7, "#f0c030"); }
+    return { txt: `${obraAt.emoji} ${p}%`, x: cx, y: Math.max(hp, hw, 2) + 3, z: (z0 + z1) / 2, etiqueta: true };
+  }
+  // casas que viraram sobrado ou prédio
+  function casas3D() {
+    for (const m of casas) {
+      const nv = niveis[(m.insta || "").toLowerCase()] || 1; if (nv < 2) continue;
+      if (Math.abs(m.bx - pos.x) > 170 || Math.abs(m.by - pos.y) > 220) continue;
+      const x = m.bx - 4, y = m.by - 3, X0 = x - 1.1, X1 = x + 9.1, Z0 = y - 1.1, Z1 = y + 8.1, h = nv === 2 ? 9.5 : 20;   // um pouco maior que a casa do mapa (que fica escondida dentro)
+      R3.caixa(X0, 0, Z0, X1, h, Z1, nv === 2 ? "#f0e0c0" : "#8a94a8");
+      R3.caixa(X0 - 0.3, h, Z0 - 0.3, X1 + 0.3, h + 0.8, Z1 + 0.3, nv === 2 ? "#c0503c" : "#5a6478");
+      for (let yy = 1.6; yy + 1.3 < h - 0.4; yy += 3) for (const k of [1.5, 4.5, 7.5]) {
+        const c = ((k + yy) | 0) % 2 ? "#ffe080" : "#a8d0f0";
+        R3.caixa(X0 + k, yy, Z1, X0 + k + 1.2, yy + 1.3, Z1 + 0.08, c); R3.caixa(X0 + k, yy, Z0 - 0.08, X0 + k + 1.2, yy + 1.3, Z0, c);
+        R3.caixa(X1, yy, Z0 + k, X1 + 0.08, yy + 1.3, Z0 + k + 1.2, c); R3.caixa(X0 - 0.08, yy, Z0 + k, X0, yy + 1.3, Z0 + k + 1.2, c);
+      }
+      R3.caixa(m.bx - 1, 0, Z1, m.bx + 1, 2.6, Z1 + 0.14, "#6e4a2a");
+    }
+  }
+  const PX_POMBO = ["...#b", "#ccg.", ".##.."], COR_POMBO = { "#": "#8a8a98", c: "#a0a0b0", g: "#7a9a8a", b: "#e0a040" };
+  function salaFixos3D(agora) {                       // velas, placa e lousa (o que muda dentro da sala)
+    const d = sala.def, P = d.parede, txts = [];
+    (d.velas || []).forEach(([x, y], k) => { const b = R3.alturaSala(d, x, y);
+      R3.caixa(x - 0.4, b, y - 0.4, x + 0.5, b + 1.6, y + 0.4, "#f8f4e8");
+      if (velasAcesas[sala.id + k] > agora) R3.caixa(x - 0.3, b + 1.6, y - 0.3, x + 0.3, b + 2.4 + Math.abs(Math.sin(agora / 120 + k)) * 0.3, y + 0.3, k % 2 ? "#ffb030" : "#ffe060"); });
+    if (d.placa) { const [px, py] = d.placa; R3.caixa(px - 17, 0, py - 0.4, px + 17, 3.6, py + 0.4, "#6e4a2a"); R3.caixa(px - 16.5, 0.3, py + 0.4, px + 16.5, 3.3, py + 0.5, "#f0d898");
+      const top = (obraAt && obraAt.top || []).slice(0, 3).map(x => ((porInsta[(x.insta || "").toLowerCase()] || {}).nome || x.insta).toUpperCase());
+      txts.push(["CONSTRUÍDO PELOS MORADORES", px, 2.2, py + 0.6, 1.1, "#4a2a10"], [top.length ? top.join(" · ") : "A ILHA INTEIRA", px, 0.8, py + 0.6, 1.1, "#4a2a10"]); }
+    if (d.lousa) { const pr = professorNaSala();
+      txts.push([pr ? MATERIAS[pr.m] || "AULA" : "BEM-VINDOS!", 30, P - 5.5, P + 0.5, 2.2, "#eef0e8"], [pr ? "Prof. " + pr.nome : "a aula começa já já", 30, P - 8.5, P + 0.5, 1.6, "#eef0e8"]); }
+    return txts;
+  }
+
+  function quadro3D(dt, agora) {
+    ctx.clearRect(0, 0, tela.width, tela.height);
+    if (fute) { desenharFute(dt, agora); return; }
+    if (cctv) { desenharCCTV(agora); return; }
+    if (pesca) logicaPesca(agora);
+    R3.comecar();
+    const U = R3.U, eu0 = souId() || "eu", andando = !!(dir.x || dir.y);
+    // eu
+    let angEu = andando ? Math.atan2(dir.x, dir.y) : rumos.has(eu0) ? rumos.get(eu0) : 0;
+    if (pesca) angEu = Math.atan2(pesca.bx - pos.x, pesca.by - pos.y);
+    const pula = sala && atividade && (atividade.e === "🥋" || atividade.e === "🏋️") && agora < atividade.ate ? Math.abs(Math.sin(agora / 110)) : 0;
+    const mv = dirigindo && !barco && !sala ? meuVeiculo() : null;
+    const cabEu = boneco3D(eu0, pos.x, pos.y, { sa: !!sala, st: !!sentado, b: barco && !sala, v: [vis.pele, vis.cabelo, vis.roupa], tt: minhaTattoo(), ac: meuAcessorio(),
+      ps: passo, an: andando, ang: angEu, pula, vm: mv ? VEIC[mv.item] : 0 }, true);
+    if (alvo) { const ya = sala ? 0.02 : R3.chao(alvo.x, alvo.y) + 0.05; R3.caixa(alvo.x - 0.9, ya, alvo.y - 0.9, alvo.x + 0.9, ya + 0.12, alvo.y + 0.9, "#ffcd50"); }
+    // outros jogadores
+    const lista = [];
+    for (const o of outros.values()) {
+      const nm = nomesOn[o.id]; if (!nm) continue;
+      if (sala ? o.sa !== sala.id : !!o.sa) continue;
+      if (!sala && (Math.abs(o.rx - pos.x) > 160 || Math.abs(o.ry - pos.y) > 220)) continue;
+      const vx = o.rx - (o.ux === undefined ? o.rx : o.ux), vz = o.ry - (o.uz === undefined ? o.ry : o.uz); o.ux = o.rx; o.uz = o.ry;
+      let ang = rumos.has(o.id) ? rumos.get(o.id) : 0;
+      if (Math.hypot(vx, vz) > 0.02) ang = Math.atan2(vx, vz);
+      if (o.p && o.bx !== null && o.bx !== undefined) ang = Math.atan2(o.bx - o.rx, o.by - o.ry);
+      const cab = boneco3D(o.id, o.rx, o.ry, { sa: !!o.sa, st: !!o.st, b: !!o.b && !o.sa, v: o.v, tt: o.tt, ac: o.ac, ps: o.passo, an: o.passo > 0, ang,
+        pula: o.t === "🥋" || o.t === "🏋️" ? Math.abs(Math.sin(agora / 110)) : 0, vm: o.ve && !o.b && !o.sa ? o.vm || 1.3 : 0 }, false);
+      lista.push({ o, nm, cab });
+    }
+    let rot = [];
+    if (sala) {
+      rot = salaFixos3D(agora);
+      salaView = { G: 6, ox: 0, oy: 130 };
+    } else {
+      // bichinhos, pombos, frutas, casas melhoradas, obra e rede do futevôlei
+      for (const b of bichos) { if (Math.abs(b.x - pos.x) > 120 || Math.abs(b.y - pos.y) > 160) continue;
+        const s = SPR[b.tipo], e = b.tipo === "pato" ? 0.6 : 0.75, pul = b.carinho > 0 ? Math.abs(Math.sin(agora / 90)) * e * 1.5 : 0;
+        const y = b.agua ? R3.aguaEm() + 0.1 : 0;
+        R3.sprite(s.px, { "#": s.cor, l: s.cor, e: s.esc, b: "#f0a030", o: "#141414" }, b.x, y + pul, b.y, e, b.lado, e * 3, (b.passo | 0) % 2);
+        if (b.carinho > 0) { const p = R3.proj(b.x, y + s.px.length * e + 1, b.y); if (p) { ctx.font = "18px sans-serif"; ctx.textAlign = "center";
+          for (let k = 0; k < 3; k++) { const t = (1.6 - b.carinho + k * 0.4) % 1.6; ctx.globalAlpha = Math.max(0, 1 - t / 1.6); ctx.fillText("❤️", p.x + (k - 1) * 14, p.y - t * 40); }
+          ctx.globalAlpha = 1; } } }
+      for (const p of POMBOS) { if (!pombosLivres[p.id]) continue; const q = posPombo(p, agora); if (Math.abs(q.x - pos.x) > 120 || Math.abs(q.y - pos.y) > 160) continue;
+        R3.sprite(PX_POMBO, COR_POMBO, q.x, Math.abs(Math.sin(agora / 180 + p.fase)) * 0.4, q.y, 0.45, Math.cos(agora / 1300 + p.fase) > 0 ? 1 : -1, 1.2, 0); }
+      for (const a of ARV) { const n = frutasN[a.id] || 0; if (!n || Math.abs(a.x - pos.x) > 140 || Math.abs(a.y - pos.y) > 180) continue;
+        [[-2, -2], [2, -1], [0, 2]].slice(0, n).forEach(([dx, dy]) => R3.caixa(a.x + dx * 1.3 - 0.5, 2.1, a.y + dy * 1.3 - 0.5, a.x + dx * 1.3 + 0.5, 3.1, a.y + dy * 1.3 + 0.5, FRUTA_COR[a.fruta] || "#e04040")); }
+      casas3D();
+      const ob = obra3D(); if (ob) rot.push(ob);
+      if (Math.abs(REDE.x0 - pos.x) < 150 && Math.abs(REDE.y - pos.y) < 200) {
+        R3.caixa(REDE.x0, 0, REDE.y - 0.3, REDE.x0 + 0.6, 6, REDE.y + 0.3, "#6e4a2a"); R3.caixa(REDE.x1, 0, REDE.y - 0.3, REDE.x1 + 0.6, 6, REDE.y + 0.3, "#6e4a2a");
+        R3.caixa(REDE.x0 + 0.6, 5.4, REDE.y - 0.06, REDE.x1, 5.9, REDE.y + 0.06, "#f4f4f4");
+        for (let k = 0; k < 3; k++) R3.caixa(REDE.x0 + 0.6, 3.6 + k * 0.6, REDE.y - 0.03, REDE.x1, 3.75 + k * 0.6, REDE.y + 0.03, "#e8e8f0");
+        rot.push({ txt: "🏐", x: REDE.x1 + 2.5, y: 0, z: REDE.y, emoji: 2.6 });
+      }
+    }
+    R3.render({ alvo: sala ? [sala.def.w / 2 * 0.45 + pos.x * 0.55, 0, (sala.def.parede + sala.def.h) / 2 * 0.5 + pos.y * 0.5] : [pos.x, cabEu[4] + 3, pos.y], sala: sala ? sala.def : null, t: agora / 1000 });
+
+    // ----- por cima do 3D: decoração das salas, nomes, emojis, linha de pesca, seta -----
+    if (sala) {
+      const d = sala.def, P = d.parede;
+      for (const t of d.deco || []) {
+        if (t.y <= P) texto3D(t.e || t.txt, t.x, P - t.y, P + 0.5, t.tam, t.c, !!t.e);
+        else { const zz = Math.min(d.h - 0.5, t.y + 0.8); texto3D(t.e || t.txt, t.x, R3.alturaSala(d, t.x, zz) + 0.05, zz, t.tam, t.c, !!t.e); }
+      }
+      texto3D("SAÍDA", d.w / 2, 0.3, d.h + 1.6, 1.5, "#ffcd50");
+      for (const r of rot) texto3D(r[0], r[1], r[2], r[3], r[4], r[5]);
+      if (arcade) { atualizarArcade(dt, agora); const a = arcade;
+        if (a) { for (const o of a.objs) { const p = R3.proj(o.x, 0.4, o.y); if (p) { ctx.font = `${Math.max(16, Math.round(R3.escala(o.x, 0, o.y) * 3.2))}px sans-serif`; ctx.textAlign = "center"; ctx.fillText(o.e, p.x, p.y); } }
+          const txt = a.fim ? a.msg : a.tipo === "peixes" ? `🐟 ${a.pts} peixes · ❤️ ${a.vidas} · recorde ${recordeArcade}` : `🐦 ${a.pts} s · recorde ${recordeArcade}`;
+          ctx.font = "bold 14px ui-monospace, monospace"; const w = ctx.measureText(txt).width + 20;
+          ctx.fillStyle = "#14182ef0"; ctx.fillRect(tela.width / 2 - w / 2, 96, w, 26); ctx.strokeStyle = "#4af0e8"; ctx.lineWidth = 2; ctx.strokeRect(tela.width / 2 - w / 2, 96, w, 26);
+          ctx.fillStyle = "#4af0e8"; ctx.fillText(txt, tela.width / 2, 114); } }
+    } else for (const r of rot) {
+      if (r.etiqueta) { const p = R3.proj(r.x, r.y, r.z); if (p) etiqueta(p.x, p.y, r.txt); }
+      else if (r.emoji) texto3D(r.txt, r.x, r.y, r.z, r.emoji, "", true);
+      else texto3D(r.txt, r.x, r.y, r.z, 2.6, "#ffffff");
+    }
+    for (const { o, nm, cab } of lista) {
+      if (o.p && o.bx !== null && o.bx !== undefined) pesca3D(cab, o.bx, o.by, agora - (o.pIni || agora), agora);
+      if (o.pegouEm && agora - o.pegouEm < 900) { const t = (agora - o.pegouEm) / 900, p = R3.proj(cab[0], cab[1] + Math.sin(t * Math.PI) * 4, cab[2]);
+        if (p) { ctx.font = "20px sans-serif"; ctx.textAlign = "center"; ctx.fillText("🐟", p.x, p.y); } }
+      rotulos3D(cab, nm.nome + (o.tt ? " " + o.tt : ""), nm.cargo, o.emo && agora < o.emoAte ? o.emo : o.t, o.t === "🎤", agora);
+    }
+    if (pesca) pesca3D(cabEu, pesca.bx, pesca.by, agora - pesca.t0, agora);
+    const ic = meuEmo && agora - meuEmo.t < 3500 ? meuEmo.e : trab ? trab.info.emoji : atividade && agora < atividade.ate ? atividade.e : "";
+    rotulos3D(cabEu, nome + (minhaTattoo() ? " " + minhaTattoo() : ""), cargo, ic, !!(atividade && atividade.e === "🎤" && agora < atividade.ate), agora);
+    if (sala) desenharVozSala();
+    else if (destino) { const meio = R3.proj(pos.x, cabEu[4] + 3, pos.y), d = Math.hypot(destino.x - pos.x, destino.y - pos.y) || 1,
+        lado = R3.proj(pos.x + (destino.x - pos.x) / d * 6, cabEu[4] + 3, pos.y + (destino.y - pos.y) / d * 6);
+      if (meio && lado) desenharSeta(meio.x, meio.y, agora, Math.atan2(lado.y - meio.y, lado.x - meio.x)); }
+    $("emos").hidden = !souId();
+  }
   // ---------- laço do jogo ----------
   let antes = performance.now(), guardado = 0, ultimaInfo = "";
   function quadro(agora) {
@@ -1902,6 +2160,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     let vx = 0, vy = 0;
     for (const k in teclas) { vx += T[k][0]; vy += T[k][1]; }
     for (const k in botoes) { const [a, b] = k.split(",").map(Number); vx += a; vy += b; }
+    if (modo3d && (vx || vy)) { const yw = window.Ilha3D.yaw, c = Math.cos(yw), s = Math.sin(yw); [vx, vy] = [vx * c + vy * s, -vx * s + vy * c]; }
     if (!vx && !vy && alvo) {
       const dx = alvo.x - pos.x, dy = alvo.y - pos.y, d = Math.hypot(dx, dy);
       if (d < 1) alvo = null; else { vx = dx / d; vy = dy / d; }
@@ -1968,6 +2227,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const inf = pertoBicho && agora > infoAte ? `${EMOJI[pertoBicho.tipo]} ${pertoBicho.nome} · morador do Parque da Lagoa` : infoPerto();
     if (agora > infoAte && inf !== ultimaInfo) { $("info").textContent = inf; ultimaInfo = inf; }
 
+    if (modo3d) { quadro3D(dt, agora);
+      if (agora - guardado > 2000 && !barco && !sala) { localStorage.setItem("ilha_pos", JSON.stringify(pos)); guardado = agora; }
+      requestAnimationFrame(quadro); return; }
     if (sala) { desenharSala(agora); desenharVozSala(); if (cctv) desenharCCTV(agora); if (arcade) desenharArcade(dt, agora); $("emos").hidden = !souId(); requestAnimationFrame(quadro); return; }
     // câmera
     camX = Math.max(0, Math.min(W - tela.width / F, pos.x - tela.width / F / 2));
@@ -2001,5 +2263,6 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (agora - guardado > 2000 && !barco && !sala) { localStorage.setItem("ilha_pos", JSON.stringify(pos)); guardado = agora; }
     requestAnimationFrame(quadro);
   }
+  if (R3 && localStorage.getItem("ilha_3d") === "1") ligar3D(true);   // quem escolheu o 3D continua no 3D
   requestAnimationFrame(quadro);
 })();

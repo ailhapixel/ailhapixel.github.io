@@ -1,0 +1,394 @@
+"use strict";
+// MODO 3D do passeio da @ilhapixel: a MESMA ilha do 2D, montada em blocos (WebGL puro, sem biblioteca).
+// Aqui só tem DESENHO. Andar, pescar, trabalhar, entrar nas salas etc. continuam no passeio.js, iguais ao 2D.
+// Coordenadas: X = x do mundo, Z = y do mundo (sul = +Z), Y = altura. 1 unidade = 1 pixel do mundo.
+window.Ilha3D = (function () {
+  const AGUA = -0.6;                                   // nível do mar
+  const COPA = 3.2;                                    // altura onde começa a copa das árvores
+  const U = 0.6;                                       // tamanho do "quadradinho" do boneco (igual ao 2D)
+  const L = (v => { const l = Math.hypot(...v); return v.map(a => a / l); })([0.4, 0.8, 0.45]);   // direção do sol
+  const luz = (nx, ny, nz) => 0.62 + 0.38 * (nx * L[0] + ny * L[1] + nz * L[2]);
+  const CORES = {};
+  const rgb = c => { if (typeof c !== "string") return c; if (CORES[c]) return CORES[c];
+    let h = c.slice(1); if (h.length === 3) h = h.split("").map(x => x + x).join("");
+    return (CORES[c] = [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]); };
+  const escurece = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+  const mistura = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+  const DIA = new Uint8Array(256); for (let i = 0; i < 256; i++) DIA[i] = Math.min(255, Math.round(255 * Math.pow(i / 255, 0.78)));  // o mapa 2D é noturno: clareia para o dia
+  // cores principais do mapa 2D (noite) trocadas por cores de dia
+  const TROCA = { "30,66,40": [92, 164, 74], "40,86,50": [104, 178, 82], "52,104,58": [116, 190, 90], "26,70,40": [52, 128, 58], "40,98,54": [72, 152, 72],
+    "22,56,34": [46, 112, 52], "58,60,70": [96, 99, 110], "72,74,86": [112, 115, 128], "110,108,112": [178, 175, 172], "16,40,86": [42, 116, 196],
+    "24,58,118": [78, 150, 222], "40,86,156": [64, 140, 214], "150,190,230": [235, 245, 255], "214,190,130": [238, 214, 156], "186,160,100": [214, 188, 128],
+    "84,74,50": [150, 128, 92], "70,62,44": [128, 108, 78], "54,80,52": [90, 140, 80], "120,95,60": [168, 136, 92], "104,84,56": [150, 120, 82] };
+  const diaCor = (r, g, b) => TROCA[r + "," + g + "," + b] || [DIA[r], DIA[g], DIA[b]];
+
+  // ---------- geometria (triângulos com cor por vértice) ----------
+  function Geo(cap) { this.cap = cap || 8192; this.p = new Float32Array(this.cap * 3); this.c = new Uint8Array(this.cap * 4); this.n = 0; this.buf = null; }
+  Geo.prototype.v = function (x, y, z, r, g, b, a) {
+    if (this.n >= this.cap) { this.cap *= 2; const p = new Float32Array(this.cap * 3), c = new Uint8Array(this.cap * 4); p.set(this.p); c.set(this.c); this.p = p; this.c = c; }
+    const i = this.n++; this.p[i * 3] = x; this.p[i * 3 + 1] = y; this.p[i * 3 + 2] = z;
+    this.c[i * 4] = r; this.c[i * 4 + 1] = g; this.c[i * 4 + 2] = b; this.c[i * 4 + 3] = a;
+  };
+  // quadrilátero a-b-c-d com cor já sombreada
+  function quad(g, a, b, c, d, cor, k, al) {
+    const r = Math.min(255, cor[0] * k), gg = Math.min(255, cor[1] * k), bb = Math.min(255, cor[2] * k), A = al === undefined ? 255 : al;
+    g.v(a[0], a[1], a[2], r, gg, bb, A); g.v(b[0], b[1], b[2], r, gg, bb, A); g.v(c[0], c[1], c[2], r, gg, bb, A);
+    g.v(a[0], a[1], a[2], r, gg, bb, A); g.v(c[0], c[1], c[2], r, gg, bb, A); g.v(d[0], d[1], d[2], r, gg, bb, A);
+  }
+  // caixa alinhada aos eixos
+  function caixa(g, x0, y0, z0, x1, y1, z1, cor, al) {
+    cor = rgb(cor);
+    quad(g, [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], cor, luz(0, 1, 0), al);
+    quad(g, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], cor, luz(0, 0, 1), al);
+    quad(g, [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], cor, luz(0, 0, -1), al);
+    quad(g, [x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0], cor, luz(1, 0, 0), al);
+    quad(g, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], cor, luz(-1, 0, 0), al);
+    if (y0 > 0.05) quad(g, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], cor, luz(0, -1, 0), al);
+  }
+  // caixa girada no eixo Y (ang = 0: frente para +Z), medidas locais em volta de (ox, oy, oz)
+  function caixaR(g, ox, oy, oz, ang, x0, y0, z0, x1, y1, z1, cor) {
+    cor = rgb(cor);
+    const cs = Math.cos(ang), sn = Math.sin(ang);
+    const P = (x, y, z) => [ox + x * cs + z * sn, oy + y, oz - x * sn + z * cs];
+    const N = (x, z) => [x * cs + z * sn, -x * sn + z * cs];
+    const a = P(x0, y0, z0), b = P(x1, y0, z0), c = P(x1, y0, z1), d = P(x0, y0, z1), e = P(x0, y1, z0), f = P(x1, y1, z0), h = P(x1, y1, z1), i = P(x0, y1, z1);
+    let n;
+    quad(g, e, f, h, i, cor, luz(0, 1, 0));
+    n = N(0, 1); quad(g, d, c, h, i, cor, luz(n[0], 0, n[1]));
+    n = N(0, -1); quad(g, a, b, f, e, cor, luz(n[0], 0, n[1]));
+    n = N(1, 0); quad(g, b, c, h, f, cor, luz(n[0], 0, n[1]));
+    n = N(-1, 0); quad(g, a, d, i, e, cor, luz(n[0], 0, n[1]));
+  }
+
+  // ---------- matrizes (coluna por coluna, como o WebGL) ----------
+  function persp(fov, asp, n, f) { const t = 1 / Math.tan(fov / 2), nf = 1 / (n - f); return [t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) * nf, -1, 0, 0, 2 * f * n * nf, 0]; }
+  function olhar(e, c) {
+    let z = [e[0] - c[0], e[1] - c[1], e[2] - c[2]]; let l = Math.hypot(...z); z = z.map(v => v / l);
+    let x = [z[2], 0, -z[0]]; l = Math.hypot(...x) || 1; x = x.map(v => v / l);       // up = (0,1,0)
+    const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+    return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0,
+      -(x[0] * e[0] + x[1] * e[1] + x[2] * e[2]), -(y[0] * e[0] + y[1] * e[1] + y[2] * e[2]), -(z[0] * e[0] + z[1] * e[1] + z[2] * e[2]), 1];
+  }
+  function mult(a, b) { const o = new Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; }
+  function inverter(m) {
+    const [a00, a01, a02, a03, a10, a11, a12, a13, a20, a21, a22, a23, a30, a31, a32, a33] = m;
+    const b00 = a00 * a11 - a01 * a10, b01 = a00 * a12 - a02 * a10, b02 = a00 * a13 - a03 * a10, b03 = a01 * a12 - a02 * a11,
+      b04 = a01 * a13 - a03 * a11, b05 = a02 * a13 - a03 * a12, b06 = a20 * a31 - a21 * a30, b07 = a20 * a32 - a22 * a30,
+      b08 = a20 * a33 - a23 * a30, b09 = a21 * a32 - a22 * a31, b10 = a21 * a33 - a23 * a31, b11 = a22 * a33 - a23 * a32;
+    const det = 1 / (b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06);
+    return [(a11 * b11 - a12 * b10 + a13 * b09) * det, (a02 * b10 - a01 * b11 - a03 * b09) * det, (a31 * b05 - a32 * b04 + a33 * b03) * det, (a22 * b04 - a21 * b05 - a23 * b03) * det,
+      (a12 * b08 - a10 * b11 - a13 * b07) * det, (a00 * b11 - a02 * b08 + a03 * b07) * det, (a32 * b02 - a30 * b05 - a33 * b01) * det, (a20 * b05 - a22 * b02 + a23 * b01) * det,
+      (a10 * b10 - a11 * b08 + a13 * b06) * det, (a01 * b08 - a00 * b10 - a03 * b06) * det, (a30 * b04 - a31 * b02 + a33 * b00) * det, (a21 * b02 - a20 * b04 - a23 * b00) * det,
+      (a11 * b07 - a10 * b09 - a12 * b06) * det, (a00 * b09 - a01 * b07 + a02 * b06) * det, (a31 * b01 - a30 * b03 - a32 * b00) * det, (a20 * b03 - a21 * b01 + a22 * b00) * det];
+  }
+
+  // ---------- WebGL ----------
+  const VS = `attribute vec3 p; attribute vec4 c; uniform mat4 m; uniform float t; uniform vec3 olho; uniform vec2 nev; uniform vec4 fixa;
+    varying vec3 vc; varying float vn; varying float va;
+    void main() { vec3 q = p; float ag = c.a < 0.01 ? 1.0 : 0.0;
+      if (ag > 0.5) q.y += sin(q.x * 0.35 + t * 1.7) * 0.12 + cos(q.z * 0.27 + t * 1.3) * 0.12;
+      gl_Position = m * vec4(q, 1.0);
+      vc = c.rgb * (1.0 + ag * 0.10 * sin(q.x * 0.6 + q.z * 0.45 + t * 2.2));
+      if (fixa.a > 0.0) vc = fixa.rgb;
+      va = ag > 0.5 ? 1.0 : c.a;
+      vn = clamp((distance(q, olho) - nev.x) / (nev.y - nev.x), 0.0, 1.0); }`;
+  const FS = `precision mediump float; varying vec3 vc; varying float vn; varying float va; uniform vec3 ceu; uniform float alfa;
+    void main() { gl_FragColor = vec4(mix(vc, ceu, vn), va * alfa); }`;
+  let gl = null, cv = null, prog = null, U_ = {}, A_ = {};
+  function compilar(tipo, src) { const s = gl.createShader(tipo); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+  function iniciarGL(canvas) {
+    cv = canvas;
+    gl = canvas.getContext("webgl", { antialias: true, alpha: false, preserveDrawingBuffer: false }) || canvas.getContext("experimental-webgl");
+    if (!gl) return false;
+    prog = gl.createProgram(); gl.attachShader(prog, compilar(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, compilar(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+    gl.useProgram(prog);
+    for (const u of ["m", "t", "olho", "nev", "fixa", "ceu", "alfa"]) U_[u] = gl.getUniformLocation(prog, u);
+    A_.p = gl.getAttribLocation(prog, "p"); A_.c = gl.getAttribLocation(prog, "c");
+    gl.enableVertexAttribArray(A_.p); gl.enableVertexAttribArray(A_.c);
+    gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    return true;
+  }
+  function subir(g, dinamico) {         // manda a geometria para a placa de vídeo
+    if (!g.buf) g.buf = { p: gl.createBuffer(), c: gl.createBuffer() };
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.buf.p); gl.bufferData(gl.ARRAY_BUFFER, g.p.subarray(0, g.n * 3), dinamico ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.buf.c); gl.bufferData(gl.ARRAY_BUFFER, g.c.subarray(0, g.n * 4), dinamico ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
+    g.subiu = g.n;
+  }
+  function desenhar(g) {
+    if (!g.n) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.buf.p); gl.vertexAttribPointer(A_.p, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.buf.c); gl.vertexAttribPointer(A_.c, 4, gl.UNSIGNED_BYTE, true, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, g.subiu);
+  }
+
+  // ---------- a ilha (blocos fixos, montados uma vez) ----------
+  let W = 0, H = 0, topoA = null, tipoA = null, pedacos = [], mar = null, deckA = null;
+  const PEDACO = 48;                                    // linhas por pedaço (só desenha os pedaços perto da câmera)
+  function montarIlha(alt, cor, w, h, troncos, portas) {
+    W = w; H = h;
+    const N = W * H; topoA = new Float32Array(N); tipoA = new Uint8Array(N); deckA = new Float32Array(N);
+    const corTopo = new Array(N);
+    const GRAMA = TROCA["40,86,50"];
+    for (let i = 0; i < N; i++) {
+      const hh = alt[i * 4] / 4, t = alt[i * 4 + 1]; tipoA[i] = t;
+      topoA[i] = t === 3 || t === 4 ? AGUA : t === 2 ? 0 : hh;
+      deckA[i] = t === 5 ? hh : 0;
+      corTopo[i] = t === 2 ? escurece(GRAMA, 0.8) : diaCor(cor[i * 4], cor[i * 4 + 1], cor[i * 4 + 2]);
+    }
+    const alturaCopa = new Float32Array(N);
+    for (let i = 0; i < N; i++) if (tipoA[i] === 2) alturaCopa[i] = alt[i * 4] / 4;
+    const T = (x, z) => x < 0 || z < 0 || x >= W || z >= H ? AGUA : topoA[z * W + x];
+    const PAREDE_CASA = [232, 220, 198], LUZ_J = [255, 216, 120], VIDRO = [150, 205, 240], MATA = [34, 88, 48];
+    const corParede = (i) => { const t = tipoA[i], c = corTopo[i];
+      return t === 6 ? PAREDE_CASA : t === 1 ? mistura(c, [240, 236, 228], 0.25) : t === 7 ? MATA : t === 5 ? escurece(c, 0.75) : escurece(c, 0.8); };
+    pedacos = [];
+    for (let z0 = 0; z0 < H; z0 += PEDACO) {
+      const g = new Geo(65536);
+      for (let z = z0; z < Math.min(H, z0 + PEDACO); z++) {
+        // topo: junta quadradinhos iguais lado a lado (fica bem mais leve)
+        let x = 0;
+        while (x < W) {
+          const i = z * W + x, tp = topoA[i], c = corTopo[i], ag = tipoA[i] === 3 || tipoA[i] === 4;
+          let x2 = x + 1;
+          while (x2 < W) { const j = z * W + x2; if (topoA[j] !== tp || corTopo[j][0] !== c[0] || corTopo[j][1] !== c[1] || corTopo[j][2] !== c[2]) break; x2++; }
+          quad(g, [x, tp, z], [x2, tp, z], [x2, tp, z + 1], [x, tp, z + 1], c, ag ? 1 : luz(0, 1, 0), ag ? 0 : 255);
+          x = x2;
+        }
+        for (let x = 0; x < W; x++) {
+          const i = z * W + x, tp = topoA[i], t = tipoA[i];
+          // paredes (onde o vizinho é mais baixo)
+          for (const [dx, dz, nx, nz] of [[1, 0, 1, 0], [-1, 0, -1, 0], [0, 1, 0, 1], [0, -1, 0, -1]]) {
+            const tv = T(x + dx, z + dz); if (tv >= tp) continue;
+            const pc = corParede(i), k = luz(nx, 0, nz);
+            let a, b; if (dx === 1) { a = [x + 1, z]; b = [x + 1, z + 1]; } else if (dx === -1) { a = [x, z + 1]; b = [x, z]; } else if (dz === 1) { a = [x + 1, z + 1]; b = [x, z + 1]; } else { a = [x, z]; b = [x + 1, z]; }
+            quad(g, [a[0], tv, a[1]], [b[0], tv, b[1]], [b[0], tp, b[1]], [a[0], tp, a[1]], pc, k);
+            // janelas nas paredes dos prédios e casas
+            if ((t === 1 || t === 6) && tp >= 4 && tv < 1) {
+              const ao = dz !== 0 ? x : z;
+              if (ao % 3 !== 1) continue;
+              const ox = nx * 0.04, oz = nz * 0.04;
+              for (let yy = 1.6; yy + 1.2 < tp - 0.5; yy += 3) {
+                const cj = t === 6 || ((x * 7 + z * 13 + yy * 3) | 0) % 3 ? LUZ_J : VIDRO;
+                quad(g, [a[0] + ox, yy, a[1] + oz], [b[0] + ox, yy, b[1] + oz], [b[0] + ox, yy + 1.2, b[1] + oz], [a[0] + ox, yy + 1.2, a[1] + oz], cj, 0.95);
+              }
+            }
+          }
+          // copa das árvores (flutua em cima do tronco)
+          if (t === 2) {
+            const hc = alturaCopa[i], cc = diaCor(cor[i * 4], cor[i * 4 + 1], cor[i * 4 + 2]);
+            quad(g, [x, hc, z], [x + 1, hc, z], [x + 1, hc, z + 1], [x, hc, z + 1], cc, luz(0, 1, 0));
+            quad(g, [x, COPA, z], [x + 1, COPA, z], [x + 1, COPA, z + 1], [x, COPA, z + 1], cc, 0.45);
+            for (const [dx, dz, nx, nz] of [[1, 0, 1, 0], [-1, 0, -1, 0], [0, 1, 0, 1], [0, -1, 0, -1]]) {
+              const xx = x + dx, zz = z + dz, j = zz * W + xx, dentro = xx >= 0 && zz >= 0 && xx < W && zz < H;
+              const hv = dentro && tipoA[j] === 2 ? alturaCopa[j] : COPA; if (hv >= hc) continue;
+              const lo = Math.max(COPA, hv);
+              let a, b; if (dx === 1) { a = [x + 1, z]; b = [x + 1, z + 1]; } else if (dx === -1) { a = [x, z + 1]; b = [x, z]; } else if (dz === 1) { a = [x + 1, z + 1]; b = [x, z + 1]; } else { a = [x, z]; b = [x + 1, z]; }
+              quad(g, [a[0], lo, a[1]], [b[0], lo, b[1]], [b[0], hc, b[1]], [a[0], hc, a[1]], escurece(cc, 0.85), luz(nx, 0, nz));
+            }
+          }
+        }
+      }
+      for (const [tx, tz] of troncos) if (tz >= z0 && tz < z0 + PEDACO) caixa(g, tx - 1, 0, tz - 1, tx + 1, COPA + 0.2, tz + 1, [110, 76, 48]);
+      for (const [px, pz] of portas) if (pz - 1 >= z0 && pz - 1 < z0 + PEDACO) caixa(g, px - 1, 0, pz, px + 1, 2.6, pz + 0.12, [110, 74, 42]);
+      subir(g, false); g.p = g.c = null;            // já está na placa de vídeo
+      pedacos.push({ g, z0, z1: z0 + PEDACO });
+    }
+    mar = new Geo(64);
+    quad(mar, [-700, AGUA - 0.05, -700], [W + 700, AGUA - 0.05, -700], [W + 700, AGUA - 0.05, H + 700], [-700, AGUA - 0.05, H + 700], TROCA["16,40,86"], 1, 0);
+    subir(mar, false);
+  }
+
+  // ---------- salas por dentro (montadas a partir das mesmas medidas do 2D) ----------
+  const salasProntas = new WeakMap();
+  function montarSala(d) {
+    if (salasProntas.has(d)) return salasProntas.get(d);
+    const g = new Geo(16384), P = d.parede, w = d.w, h = d.h, solidos = [];
+    const chao = d.chao.map(rgb), cor = rgb(d.cor), faixa = rgb(d.faixa);
+    for (let y = P; y < h; y += 2) for (let x = 0; x < w; x += 2) {
+      const c = chao[Math.floor((x + y) / 2) % 2] || chao[0], y2 = Math.min(h, y + 2), x2 = Math.min(w, x + 2);
+      quad(g, [x, 0, y], [x2, 0, y], [x2, 0, y2], [x, 0, y2], c, luz(0, 1, 0));
+    }
+    caixa(g, -0.8, -1.5, P - 0.8, w + 0.8, -0.03, h + 0.8, escurece(cor, 0.45));                     // base
+    caixa(g, -0.8, 0, P - 0.8, w + 0.8, P, P, cor);                                             // parede do fundo
+    caixa(g, 0, 0, P, w, 1, P + 0.06, faixa);                                                   // rodapé
+    caixa(g, -0.8, 0, P, 0, 4, h + 0.8, escurece(cor, 0.85)); caixa(g, w, 0, P, w + 0.8, 4, h + 0.8, escurece(cor, 0.85));   // paredes dos lados
+    caixa(g, 0, 0, h, w / 2 - 4, 0.8, h + 0.8, escurece(cor, 0.85)); caixa(g, w / 2 + 4, 0, h, w, 0.8, h + 0.8, escurece(cor, 0.85)); // frente baixa
+    caixa(g, w / 2 - 4, 0, h - 1, w / 2 + 4, 0.06, h + 0.4, [58, 42, 30]);                      // tapetinho da porta
+    const naParede = [];
+    const topoEm = (x0, y0, x1, y1) => { let t = 0; for (const s of solidos) if (x0 < s.x1 && x1 > s.x0 && y0 < s.y1 && y1 > s.y0) t = Math.max(t, s.t); return t; };
+    for (const m of d.moveis) {
+      const x0 = m.x, x1 = m.x + m.w; let y0 = m.y, y1 = m.y + m.h;
+      if (y0 < P) {                                       // parte que fica na parede do fundo (o 2D desenha a parede "de frente")
+        const ya = Math.min(y1, P), camada = naParede.filter(o => x0 < o.x1 && x1 > o.x0 && y0 < o.y1 && ya > o.y0).length;
+        const z = P + 0.06 + camada * 0.07;
+        caixa(g, x0, P - ya, P - 0.1, x1, P - y0, z + 0.25, m.c);
+        naParede.push({ x0, x1, y0, y1: ya });
+        if (y1 <= P) continue;
+        y0 = P;
+      }
+      const area = (x1 - x0) * (y1 - y0);
+      let base = 0, alt;
+      if (m.s) alt = m.a || (area <= 3 ? P : 2.5);       // pilares finos vão até o teto
+      else { base = topoEm(x0, y0, x1, y1); alt = m.a || (base > 0 ? 0.08 : area <= 6 ? 1.2 : 0.08); }
+      caixa(g, x0, base, y0, x1, base + alt, y1, m.c);
+      if (m.s || base > 0 || alt > 0.5) solidos.push({ x0, x1, y0, y1, t: base + alt });
+    }
+    subir(g, false);
+    const s = { g, topoEm, P, w, h };
+    salasProntas.set(d, s);
+    return s;
+  }
+
+  // ---------- câmera ----------
+  const cam = { yaw: 0, yawAlvo: 0, pitch: 0.72, zoom: 1, alvo: [0, 0, 0], ok: false, emSala: null };
+  let VP = null, INV = null, olho = [0, 0, 0], larg = 1, alt_ = 1, dpr = 1, tempo = 0;
+  function tamanho(w, h) { larg = w; alt_ = h; dpr = Math.min(window.devicePixelRatio || 1, 1.25); if (!cv) return; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  function proj(x, y, z) {
+    if (!VP) return null; const m = VP;
+    const cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15];
+    if (cw <= 0.1) return null;
+    return { x: (cx / cw * 0.5 + 0.5) * larg, y: (1 - (cy / cw * 0.5 + 0.5)) * alt_ };
+  }
+  function tocar(sx, sy, planoY) {          // ponto da tela -> ponto no chão (x, z)
+    if (!INV) return null;
+    const nx = sx / larg * 2 - 1, ny = 1 - sy / alt_ * 2, m = INV;
+    const un = (z) => { const x = m[0] * nx + m[4] * ny + m[8] * z + m[12], y = m[1] * nx + m[5] * ny + m[9] * z + m[13], zz = m[2] * nx + m[6] * ny + m[10] * z + m[14], w = m[3] * nx + m[7] * ny + m[11] * z + m[15]; return [x / w, y / w, zz / w]; };
+    const a = un(-1), b = un(1), py = planoY || 0;
+    if (Math.abs(b[1] - a[1]) < 1e-6) return null;
+    const t = (py - a[1]) / (b[1] - a[1]); if (t < 0) return null;
+    return { x: a[0] + (b[0] - a[0]) * t, z: a[2] + (b[2] - a[2]) * t };
+  }
+
+  // ---------- coisas que mudam a cada quadro ----------
+  const dyn = new Geo(32768), eu = new Geo(4096), sombras = new Geo(2048);
+  function comecar() { dyn.n = 0; eu.n = 0; sombras.n = 0; }
+  function sombra(x, y, z, r) { const c = [0, 0, 0], yy = y + 0.04;
+    quad(sombras, [x - r, yy, z - r * 0.7], [x + r, yy, z - r * 0.7], [x + r, yy, z + r * 0.7], [x - r, yy, z + r * 0.7], c, 1, 70); }
+
+  // boneco em blocos, a partir do mesmo desenho 5 x 9 do 2D
+  // o = { pele, cab, roupa, calca, ps (passo), an (andando), ac (acessório), tt (cor da tatuagem), sem: true = sem pernas (sentado/barco) }
+  function boneco(x, y, z, ang, o, souEu) {
+    const g = souEu ? eu : dyn, B = (x0, y0, z0, x1, y1, z1, c) => caixaR(g, x, y, z, ang, x0 * U, y0 * U, z0 * U, x1 * U, y1 * U, z1 * U, c);
+    const bal = o.an ? Math.sin(o.ps * Math.PI / 1.0) * 0.9 : 0;          // balanço de braços e pernas
+    if (!o.sem) {
+      B(-1.5, 2, -0.9, 1.5, 3, 0.9, o.calca);                                      // quadril
+      B(-1.5, 1, -0.6 + bal, -0.5, 2, 0.6 + bal, o.calca); B(0.5, 1, -0.6 - bal, 1.5, 2, 0.6 - bal, o.calca);   // pernas
+      B(-1.5, 0, -0.7 + bal, -0.5, 1, 0.8 + bal, "#1e1414"); B(0.5, 0, -0.7 - bal, 1.5, 1, 0.8 - bal, "#1e1414");  // sapatos
+    } else B(-1.5, 2, -0.9, 1.5, 3, 1.6, o.calca);                                 // sentado: coxas para a frente
+    B(-1.5, 3, -0.9, 1.5, 6, 0.9, o.roupa);                                         // tronco
+    B(-2.5, 4, -0.5 - bal, -1.5, 6, 0.5 - bal, o.roupa); B(1.5, 4, -0.5 + bal, 2.5, 6, 0.5 + bal, o.roupa);   // mangas
+    B(-2.5, 3, -0.5 - bal, -1.5, 4, 0.5 - bal, o.pele); B(1.5, 3, -0.5 + bal, 2.5, 4, 0.5 + bal, o.pele);     // mãos
+    if (o.tt) B(2.5, 4.4, -0.3 + bal, 2.56, 5.1, 0.3 + bal, o.tt);                  // tatuagem no braço
+    B(-1.5, 6, -1.5, 1.5, 8, 1.5, o.pele);                                          // cabeça
+    B(-1.5, 8, -1.5, 1.5, 9, 1.5, o.cab);                                           // cabelo
+    B(-1.55, 6.6, -1.55, 1.55, 8, -0.6, o.cab);                                     // cabelo atrás
+    B(-0.9, 6.9, 1.5, -0.35, 7.5, 1.56, "#141418"); B(0.35, 6.9, 1.5, 0.9, 7.5, 1.56, "#141418");   // olhos
+    const ac = o.ac;
+    if (ac === "🧢") { B(-1.6, 8, -1.6, 1.6, 9.2, 1.6, "#d83030"); B(-1.2, 8, 1.6, 1.2, 8.35, 2.6, "#d83030"); }
+    else if (ac === "🕶️") B(-1.4, 6.8, 1.5, 1.4, 7.6, 1.66, "#141418");
+    else if (ac === "👒") { B(-2.6, 8.7, -2.6, 2.6, 9.1, 2.6, "#e8c878"); B(-1.5, 9.1, -1.5, 1.5, 10, 1.5, "#e8c878"); B(-1.55, 9.1, -1.55, 1.55, 9.45, 1.55, "#d84a8a"); }
+    else if (ac === "🎧") { B(-1.9, 6.5, -0.5, -1.5, 7.7, 0.5, "#30303c"); B(1.5, 6.5, -0.5, 1.9, 7.7, 0.5, "#30303c"); B(-1.7, 9, -0.3, 1.7, 9.4, 0.3, "#30303c"); }
+    else if (ac === "👑") { B(-1.5, 9, -1.5, 1.5, 9.6, 1.5, "#f0c030"); for (const [a, b] of [[-1.5, -1.5], [1, -1.5], [-1.5, 1], [1, 1]]) B(a, 9.6, b, a + 0.5, 10.4, b + 0.5, "#f0c030"); B(-0.3, 9.1, 1.5, 0.3, 9.6, 1.6, "#e84040"); }
+    if (!o.sem) sombra(x, y, z, 1.6);
+  }
+  function barco(x, y, z, ang, t) {
+    const b = Math.sin(t * 3) * 0.25, B = (x0, y0, z0, x1, y1, z1, c) => caixaR(dyn, x, y + b, z, ang, x0, y0, z0, x1, y1, z1, c);
+    B(-1.8, -0.4, -4, 1.8, 0.9, 4, "#8c5a32"); B(-1.3, 0.5, -3.4, 1.3, 0.95, 3.4, "#5a3a1e"); B(-1.0, -0.4, 4, 1.0, 0.9, 5, "#8c5a32");   // casco e proa
+    B(-0.2, 0.9, -0.4, 0.2, 8, 0, "#6e4a2a");                                        // mastro
+    for (let k = 0; k < 6; k++) B(-0.06, 2 + k, 0.1, 0.06, 3 + k, 0.1 + (6 - k) * 0.55, "#eef0ff");   // vela
+    return b;
+  }
+  const VEIC = { 1.3: ["#2a8a4a", "bici"], 1.6: ["#d83c3c", "moto"], 1.8: ["#3a7ac8", "carro"], 2.2: ["#e83030", "esporte"] };
+  function veiculo(mult, x, y, z, ang) {
+    const v = VEIC[mult] || VEIC[1.3], B = (x0, y0, z0, x1, y1, z1, c) => caixaR(dyn, x, y, z, ang, x0, y0, z0, x1, y1, z1, c);
+    const roda = (zz, r) => B(-0.35, 0, zz - r, 0.35, r * 2, zz + r, "#18181c");
+    if (v[1] === "bici" || v[1] === "moto") {
+      roda(-2, v[1] === "moto" ? 0.8 : 0.7); roda(2, v[1] === "moto" ? 0.8 : 0.7);
+      B(-0.2, 0.9, -2, 0.2, 1.4, 2, v[0]); if (v[1] === "moto") B(-0.6, 1.1, -1.4, 0.6, 2.0, 0.8, v[0]);
+      B(-0.15, 1.2, 1.8, 0.15, 3.2, 2.1, "#888898"); B(-1.0, 3.0, 1.8, 1.0, 3.25, 2.1, "#888898");   // guidão
+      return v[1] === "moto" ? 1.2 : 1.1;
+    }
+    const alto = v[1] === "carro" ? 1.9 : 1.4;
+    for (const [a, b] of [[-1.9, -2.6], [1.9, -2.6], [-1.9, 2.6], [1.9, 2.6]]) B(a - 0.4, 0, b - 0.8, a + 0.4, 1.6, b + 0.8, "#18181c");
+    B(-2, 0.6, -3.8, 2, alto, 3.8, v[0]); B(-2, alto, -3.8, 2, alto + 0.5, -2.2, v[0]); B(-2, alto, 2.6, 2, alto + 0.4, 3.8, v[0]);
+    B(-1.8, alto, 1.9, 1.8, alto + 1.4, 2.1, "#bfe6ff");                              // para-brisa
+    B(-1.6, 0.9, 3.8, -0.9, 1.4, 3.9, "#fff6c0"); B(0.9, 0.9, 3.8, 1.6, 1.4, 3.9, "#fff6c0");   // faróis
+    return alto - 1.5;
+  }
+  // bichinho / pombo: o desenho de lado do 2D vira blocos com profundidade
+  function sprite(px, cores, x, y, z, s, lado, prof, pernaAlt) {
+    const w = px[0].length, h = px.length;
+    for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) {
+      const ch = px[r][q]; if (ch === ".") continue;
+      if (ch === "l" && pernaAlt && q % 2 === 0) continue;
+      const c = cores[ch] || cores["#"], qq = lado > 0 ? q : w - 1 - q, xa = x + (qq - w / 2) * s, ya = y + (h - 1 - r) * s;
+      const pz = ch === "o" || ch === "b" ? prof * 0.5 + 0.05 : prof * 0.5;
+      caixa(dyn, xa, ya, z - pz, xa + s, ya + s, z + pz, c);
+    }
+    sombra(x, y, z, w * s * 0.45);
+  }
+
+  // ---------- desenhar o quadro ----------
+  function render(o) {           // o = { alvo: [x,y,z], sala: def|null, t, mostrarEu }
+    tempo = o.t;
+    const emSala = o.sala || null;
+    let s = null;
+    if (emSala) s = montarSala(emSala);
+    if (cam.emSala !== emSala) { cam.emSala = emSala; cam.ok = false; }
+    // câmera
+    cam.yaw += (cam.yawAlvo - cam.yaw) * 0.15;
+    const alvo = o.alvo;
+    if (!cam.ok) { cam.alvo = alvo.slice(); cam.ok = true; }
+    else for (let k = 0; k < 3; k++) cam.alvo[k] += (alvo[k] - cam.alvo[k]) * 0.12;
+    const asp = larg / alt_, fov = 0.9;
+    let dist, pitch;
+    if (s) {             // sala: enquadra a sala inteira
+      const lw = (s.w / 2 + 4) / (Math.tan(fov / 2) * asp), ld = ((s.h - s.P) / 2 + 8) / Math.tan(fov / 2);
+      dist = Math.min(Math.max(lw, ld) * 1.05, 76) * cam.zoom; pitch = 0.88;   // celular em pé: chega mais perto e segue o boneco
+    } else { dist = 46 * cam.zoom; pitch = cam.pitch; }
+    const ch = Math.cos(pitch) * dist;
+    olho = [cam.alvo[0] + Math.sin(cam.yaw) * ch, cam.alvo[1] + Math.sin(pitch) * dist, cam.alvo[2] + Math.cos(cam.yaw) * ch];
+    VP = mult(persp(fov, asp, 0.5, 900), olhar(olho, cam.alvo)); INV = inverter(VP);
+    gl.viewport(0, 0, cv.width, cv.height);
+    const ceu = s ? [0.043, 0.051, 0.11] : [0.62, 0.83, 0.98];
+    gl.clearColor(ceu[0], ceu[1], ceu[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(prog);
+    gl.uniformMatrix4fv(U_.m, false, new Float32Array(VP)); gl.uniform1f(U_.t, tempo); gl.uniform3fv(U_.olho, olho);
+    gl.uniform2f(U_.nev, s ? 1e5 : 110 + dist, s ? 1e5 + 1 : 260 + dist * 1.5); gl.uniform3fv(U_.ceu, ceu);
+    gl.uniform4f(U_.fixa, 0, 0, 0, 0); gl.uniform1f(U_.alfa, 1);
+    gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LESS);
+    if (s) desenhar(s.g);
+    else {
+      desenhar(mar);
+      const lim = 140 + dist * 2.2;
+      for (const p of pedacos) if (p.z1 > cam.alvo[2] - lim && p.z0 < cam.alvo[2] + lim) desenhar(p.g);
+    }
+    subir(dyn, true); desenhar(dyn);
+    subir(eu, true);
+    gl.enable(gl.BLEND); gl.depthMask(false);
+    if (o.mostrarEu !== false && eu.n) {                // boneco aparece em dourado quando fica atrás dos prédios
+      gl.depthFunc(gl.GREATER); gl.uniform4f(U_.fixa, 1, 0.8, 0.31, 1); gl.uniform1f(U_.alfa, 0.55); desenhar(eu);
+      gl.depthFunc(gl.LESS); gl.uniform4f(U_.fixa, 0, 0, 0, 0); gl.uniform1f(U_.alfa, 1);
+    }
+    subir(sombras, true); desenhar(sombras);
+    gl.depthMask(true); gl.disable(gl.BLEND);
+    desenhar(eu);
+  }
+
+  // altura do chão onde dá para andar (ponte e trapiche são mais altos)
+  function chao(x, z) { x |= 0; z |= 0; if (!deckA || x < 0 || z < 0 || x >= W || z >= H) return 0; return deckA[z * W + x]; }
+  function aguaEm() { return AGUA; }
+  return {
+    iniciar(canvas) { try { return iniciarGL(canvas); } catch (e) { console.warn("3D indisponível", e); return false; } },
+    montarIlha, tamanho, proj, tocar, comecar, boneco, barco, veiculo, sprite, render, chao, aguaEm,
+    caixa: (x0, y0, z0, x1, y1, z1, c) => caixa(dyn, x0, y0, z0, x1, y1, z1, c),
+    caixaR: (ox, oy, oz, ang, x0, y0, z0, x1, y1, z1, c) => caixaR(dyn, ox, oy, oz, ang, x0, y0, z0, x1, y1, z1, c),
+    sombra, alturaSala: (d, x, z) => montarSala(d).topoEm(x - 0.3, z - 0.3, x + 0.3, z + 0.3),
+    escala(x, y, z) { const a = proj(x, y, z), b = proj(x, y + 1, z); return a && b ? Math.abs(a.y - b.y) : 5; },
+    girar(d) { cam.yawAlvo += d; }, zoom(f) { cam.zoom = Math.max(0.35, Math.min(2.4, cam.zoom * f)); },
+    get yaw() { return cam.yaw; }, U,
+  };
+})();
