@@ -205,23 +205,32 @@
     },
     // ---------------- Fazenda da Ilha (o Matheus trabalha aqui) ----------------
     fazenda: {
-      nome: "Fazenda da Ilha", w: 60, h: 48, parede: 10, cor: "#9ad0f0", faixa: "#a87848", chao: ["#7ab85a", "#70ae52"], loja: "fazenda",
+      nome: "Fazenda da Ilha", w: 84, h: 64, parede: 10, cor: "#9ad0f0", faixa: "#a87848", chao: ["#7ab85a", "#70ae52"], loja: "fazenda",
       moveis: [
-        R(3, 11, 12, 9, "#b84030", 1), R(3, 11, 12, 2, "#8a2e24", 1), R(7, 15, 4, 5, "#f4e8d0", 1),            // galinheiro
-        R(22, 12, 16, 4, "#8a5a32", 1), R(22, 12, 16, 1, "#c89a62"),                                          // barraca
-        ...[0, 1, 2, 3, 4].map(k => R(23 + k * 3, 12.4, 2, 1.2, ["#f0e0b0", "#f8f8f8", "#f0c040", "#f4d070", "#e8b040"][k])),
-        ...[0, 1, 2, 3].map(k => R(6, 28 + k * 4, 30, 1.6, "#7a5030")),                                       // canteiros
-        ...[0, 1, 2, 3].flatMap(k => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(j => R(7 + j * 3, 27.4 + k * 4, 1, 1, k % 2 ? "#f0c040" : "#3a9a3a"))),
-        R(44, 30, 9, 5, "#f4f4f4", 1), R(46, 31, 2, 2, "#202020"), R(50, 32, 2, 2, "#202020"), R(52, 29, 3, 3, "#f4f4f4", 1),   // vaca
-        R(40, 12, 16, 1, "#a87848"), R(40, 12, 1, 8, "#a87848"), R(55, 12, 1, 8, "#a87848"),                  // cerquinha
+        { ...R(4, 11, 12, 8, "#b84030", 1), a: 3.6 }, { ...R(4, 11, 12, 2, "#8a2e24", 1), a: 4.4 }, { ...R(8, 16, 4, 3, "#f4e8d0", 1), a: 2.2 },   // galinheiro
+        ...[[16, 20, 9, 1], [3, 20, 1, 13], [3, 32, 6, 1], [15, 32, 10, 1], [24, 20, 1, 13]].map(([x, y, w, h]) => ({ ...R(x, y, w, h, "#a87848", 1), cerca: 1 })),   // cercado das galinhas
+        R(33, 12, 18, 4, "#8a5a32", 1), R(33, 12, 18, 1, "#c89a62"),                                          // barraca
+        ...[0, 1, 2, 3, 4].map(k => R(34 + k * 3, 12.4, 2, 1.2, ["#f0e0b0", "#f8f8f8", "#f0c040", "#f4d070", "#e8b040"][k])),
+        ...[[58, 12, 23, 1], [58, 12, 1, 5], [58, 23, 1, 8], [80, 12, 1, 19], [58, 30, 23, 1]].map(([x, y, w, h]) => ({ ...R(x, y, w, h, "#a87848", 1), cerca: 1 })),   // pasto das vacas
+        { ...R(70, 14, 8, 2, "#5a8ac8", 1), a: 1 },                                                            // cocho de água
+        ...[[58, 36, 23, 1], [58, 36, 1, 5], [58, 47, 1, 8], [80, 36, 1, 19], [58, 54, 23, 1]].map(([x, y, w, h]) => ({ ...R(x, y, w, h, "#a87848", 1), cerca: 1 })),   // cercado do cavalo
+        { ...R(72, 38, 7, 6, "#9a6a3a", 1), a: 4 }, { ...R(71, 38, 9, 1, "#6e4a2a", 1), a: 4.8 }, { ...R(62, 49, 4, 3, "#e8c860", 1), a: 1.6 },   // baia e fardo de feno
+        ...[[3, 38, 22, 1], [3, 38, 1, 17], [3, 54, 22, 1], [24, 38, 1, 5], [24, 49, 1, 6]].map(([x, y, w, h]) => ({ ...R(x, y, w, h, "#a87848", 1), cerca: 1 })),   // cercado das ovelhas
+        ...[0, 1, 2, 3, 4].map(k => R(31, 31 + k * 4, 22, 1.6, "#7a5030")),                                   // horta
+        ...[0, 1, 2, 3, 4].flatMap(k => [0, 1, 2, 3, 4, 5, 6].map(j => R(32 + j * 3, 30.4 + k * 4, 1, 1, k % 2 ? "#f0c040" : "#3a9a3a"))),
       ],
-      deco: [{ e: "☀️", x: 52, y: 7, tam: 4 }, { e: "🐔", x: 12, y: 24, tam: 3 }, { e: "🐔", x: 16, y: 22, tam: 2.5 }, { e: "🌽", x: 40, y: 44, tam: 3 },
-             { e: "🚜", x: 48, y: 19, tam: 5 }, { txt: "FAZENDA DA ILHA", x: 26, y: 7, c: "#6e3a1e", tam: 2.2 }],
+      deco: [{ e: "☀️", x: 74, y: 7, tam: 4 }, { e: "🚜", x: 72, y: 61, tam: 5 }, { e: "🌻", x: 28, y: 60, tam: 3 }, { e: "🌻", x: 56, y: 60, tam: 3 },
+             { e: "🐔", x: 9, y: 27, tam: 2.5, so2d: 1 }, { e: "🐔", x: 18, y: 25, tam: 2.5, so2d: 1 }, { e: "🐔", x: 14, y: 30, tam: 2.2, so2d: 1 },
+             { e: "🐄", x: 64, y: 24, tam: 4, so2d: 1 }, { e: "🐄", x: 74, y: 27, tam: 4, so2d: 1 }, { e: "🐴", x: 66, y: 47, tam: 4.5, so2d: 1 },
+             { e: "🐑", x: 9, y: 45, tam: 3, so2d: 1 }, { e: "🐑", x: 16, y: 50, tam: 3, so2d: 1 }, { e: "🐑", x: 12, y: 52, tam: 3, so2d: 1 },
+             { txt: "FAZENDA DA ILHA", x: 42, y: 7, c: "#6e3a1e", tam: 2.2 }],
       pontos: [
-        { x: 30, y: 20, r: 7, acao: "loja", txt: "🧺 Comprar na barraca da fazenda" },
-        { x: 9, y: 24, r: 6, acao: "galinhas", txt: "🐔 Dar milho para as galinhas" },
-        { x: 48, y: 39, r: 7, acao: "vaca", txt: "🐄 Fazer carinho na vaca" },
-        { x: 21, y: 44, r: 9, acao: "colheita", txt: "🌽 Ajudar na colheita" },
+        { x: 42, y: 21, r: 7, acao: "loja", txt: "🧺 Comprar na barraca da fazenda" },
+        { x: 13, y: 27, r: 7, acao: "galinhas", txt: "🐔 Dar milho para as galinhas" },
+        { x: 68, y: 22, r: 8, acao: "vaca", txt: "🐄 Fazer carinho na vaca" },
+        { x: 67, y: 45, r: 8, acao: "cavalo", txt: "🐴 Escovar o cavalo" },
+        { x: 13, y: 46, r: 8, acao: "ovelhas", txt: "🐑 Fazer carinho nas ovelhas" },
+        { x: 42, y: 41, r: 10, acao: "colheita", txt: "🌽 Ajudar na colheita" },
       ],
     },
     // ---------------- Bar do Avaí ----------------

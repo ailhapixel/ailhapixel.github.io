@@ -1106,6 +1106,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       case "arcade": return comecarArcade(p.jogo);
       case "galinhas": atividade = { e: "🐔", ate: performance.now() + 4000 }; forcar = true; return avisar("🐔 Có-có-ricó! As galinhas adoraram o milho 🌽", 3000);
       case "vaca": atividade = { e: "❤️", ate: performance.now() + 4000 }; forcar = true; return avisar("🐄 Muuu! A vaca gostou do carinho ❤️", 3000);
+      case "cavalo": atividade = { e: "🐴", ate: performance.now() + 4000 }; forcar = true; return avisar("🐴 Iiirrí! O cavalo ficou brilhando depois da escovada ✨", 3000);
+      case "ovelhas": atividade = { e: "🐑", ate: performance.now() + 4000 }; forcar = true; return avisar("🐑 Méééé! As ovelhas adoraram o carinho ☁️", 3000);
       case "colheita": atividade = { e: "🌽", ate: performance.now() + 6000 }; forcar = true; return avisar("🌽 Você ajudou na colheita! A barraca agradece 🧺", 3000);
       case "recordes_games": return abrirRanking();
       case "treinar_casa": return comecarTreino(p);
@@ -1926,8 +1928,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         avisar("🧊 Montando a ilha em 3D...", 2500);
         const [alt, cor] = await Promise.all([carregarImg("altura.png?" + Date.now()), carregarImg("cores3d.png?" + Date.now())]);
         const troncos = ARV.map(a => [a.x, a.y]), pr = lugares.find(l => l.nome === "Praça da Figueira");
-        if (pr) troncos.push([(pr.x0 + pr.x1) / 2, (pr.y0 + pr.y1) / 2]);
-        R3.montarIlha(lerPixels(alt), lerPixels(cor), alt.width, alt.height, troncos, casas.map(c => [c.bx, c.by + 5]));
+        if (pr) troncos.push([(pr.x0 + pr.x1) / 2, (pr.y0 + pr.y1) / 2, 13]);
+        R3.montarIlha(lerPixels(alt), lerPixels(cor), alt.width, alt.height, troncos, casas.map(c => [c.bx, c.by, niveis[(c.insta || "").toLowerCase()] || 1]));
         R3.tamanho(innerWidth, innerHeight); pronto3d = true;
         montarMar3D();
       } catch (e) { montando3d = false; localStorage.removeItem("ilha_3d"); return avisar("😕 Esse aparelho não abriu o modo 3D. Continue no 2D!", 4500); }
@@ -2035,19 +2037,13 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     return { txt: `${obraAt.emoji} ${p}%`, x: cx, y: Math.max(hp, hw, 2) + 3, z: (z0 + z1) / 2, etiqueta: true };
   }
   // casas que viraram sobrado ou prédio
-  function casas3D() {
+  function casas3D() {                                  // sobrados e prédios dos moradores, no estilo de bloquinhos
     for (const m of casas) {
       const nv = niveis[(m.insta || "").toLowerCase()] || 1; if (nv < 2) continue;
       if (Math.abs(m.bx - pos.x) > 170 || Math.abs(m.by - pos.y) > 220) continue;
-      const x = m.bx - 4, y = m.by - 3, X0 = x - 1.1, X1 = x + 9.1, Z0 = y - 1.1, Z1 = y + 8.1, h = nv === 2 ? 9.5 : 20;   // um pouco maior que a casa do mapa (que fica escondida dentro)
-      R3.caixa(X0, 0, Z0, X1, h, Z1, nv === 2 ? "#f0e0c0" : "#8a94a8");
-      R3.caixa(X0 - 0.3, h, Z0 - 0.3, X1 + 0.3, h + 0.8, Z1 + 0.3, nv === 2 ? "#c0503c" : "#5a6478");
-      for (let yy = 1.6; yy + 1.3 < h - 0.4; yy += 3) for (const k of [1.5, 4.5, 7.5]) {
-        const c = ((k + yy) | 0) % 2 ? "#ffe080" : "#a8d0f0";
-        R3.caixa(X0 + k, yy, Z1, X0 + k + 1.2, yy + 1.3, Z1 + 0.08, c); R3.caixa(X0 + k, yy, Z0 - 0.08, X0 + k + 1.2, yy + 1.3, Z0, c);
-        R3.caixa(X1, yy, Z0 + k, X1 + 0.08, yy + 1.3, Z0 + k + 1.2, c); R3.caixa(X0 - 0.08, yy, Z0 + k, X0, yy + 1.3, Z0 + k + 1.2, c);
-      }
-      R3.caixa(m.bx - 1, 0, Z1, m.bx + 1, 2.6, Z1 + 0.14, "#6e4a2a");
+      const x0 = Math.round(m.bx) - 4, z0 = Math.round(m.by) - 3;
+      if (nv === 2) R3.casa(x0 - 0.4, z0 - 0.4, x0 + 8.4, z0 + 7.2, 2, "#c0503c");
+      else R3.predio(x0 - 0.8, z0 - 0.8, x0 + 8.8, z0 + 7.8, 20);
     }
   }
   const PX_POMBO = ["...#b", "#ccg.", ".##.."], COR_POMBO = { "#": "#8a8a98", c: "#a0a0b0", g: "#7a9a8a", b: "#e0a040" };
@@ -2175,7 +2171,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   function moveisSala3D(d, agora, pp) {
     const P = d.parede, t = agora / 1000, yaw = R3.yaw;
     for (const o of d.deco || []) {
-      if (!o.e) continue;
+      if (!o.e || o.so2d) continue;                      // so2d: bicho que no 3D vira bicho de verdade (andando)
       if (o.y <= P) {
         if (o.e === "☀️" && CLIMA[d.nome] === "ceu") { R3.objeto("☀️", d.w * 0.78, P + 4, P - 10, 9, Math.sin(t * 0.5) * 0.3); continue; }
         R3.objeto(o.e, o.x, P - o.y, P + 0.45, o.tam, 0); continue; }
@@ -2237,6 +2233,119 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     }
   }
 
+  // ---------- 🚜 FAZENDA no 3D: bichos de verdade andando nos cercados + tarefas de trabalho ----------
+  const BICHOS_FAZ = [
+    ...[0, 1, 2, 3].map(k => ({ tipo: "galinha", area: [6, 21, 23, 31], f: k * 1.9 })),
+    ...[0, 1].map(k => ({ tipo: "vaca", area: [61, 15, 78, 28], f: k * 2.7 })),
+    { tipo: "cavalo", area: [61, 39, 70, 52], f: 0.8 },
+    ...[0, 1, 2].map(k => ({ tipo: "ovelha", area: [6, 40, 22, 52], f: k * 2.2 })),
+  ];
+  function posBichoFaz(b, t) {
+    const [x0, z0, x1, z1] = b.area, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, rw = (x1 - x0) / 2 * 0.8, rh = (z1 - z0) / 2 * 0.8;
+    const v = b.tipo === "galinha" ? 0.35 : b.tipo === "cavalo" ? 0.12 : 0.07, a = t * v + b.f * 3, c = t * v * 1.37 + b.f * 5;
+    const x = cx + Math.sin(a) * rw, z = cz + Math.sin(c) * rh, dx = Math.cos(a) * rw, dz = Math.cos(c) * rh * 1.37;
+    return { x, z, ang: Math.atan2(dx, dz), anda: Math.hypot(dx, dz) * v > 0.15 };
+  }
+  function bichoFaz3D(b, p, t) {
+    const B = (x0, y0, z0, x1, y1, z1, c) => R3.caixaR(p.x, 0, p.z, p.ang, x0, y0, z0, x1, y1, z1, c);
+    const pe = p.anda ? Math.sin(t * 9 + b.f) * 0.3 : 0;
+    const pernas = (w, z, h, c, gr) => { for (const [lx, lz, s] of [[-w, z, 1], [w, z, -1], [-w, -z, -1], [w, -z, 1]]) B(lx - gr, 0, lz - gr + pe * s, lx + gr, h, lz + gr + pe * s, c); };
+    if (b.tipo === "vaca") {
+      pernas(0.8, 1.5, 1.7, "#f4f4f4", 0.32);
+      B(-1.2, 1.7, -2.3, 1.2, 3.6, 2.2, "#f6f6f2"); B(-1.25, 2.4, -1.4, 1.25, 3.3, -0.2, "#202024"); B(-1.25, 2.0, 0.6, 1.25, 2.9, 1.5, "#202024"); B(-0.6, 3.6, -1.8, 0.4, 3.65, -0.6, "#202024");
+      B(-0.75, 2.6, 2.2, 0.75, 3.9, 3.6, "#f6f6f2"); B(-0.6, 2.55, 3.6, 0.6, 3.15, 3.95, "#f0a0a8"); B(-0.55, 3.3, 3.62, -0.25, 3.55, 3.66, "#141418"); B(0.25, 3.3, 3.62, 0.55, 3.55, 3.66, "#141418");
+      B(-1.1, 3.6, 2.6, -0.75, 3.8, 3.0, "#e8d8b0"); B(0.75, 3.6, 2.6, 1.1, 3.8, 3.0, "#e8d8b0"); B(-0.1, 1.8, -2.5, 0.1, 3.3, -2.3, "#202024");
+      B(-0.5, 1.4, 0.2, 0.5, 1.7, 1.0, "#f0a0a8");                                                   // úbere
+    } else if (b.tipo === "cavalo") {
+      pernas(0.65, 1.5, 2.4, "#6e4424", 0.28);
+      B(-0.85, 2.4, -2.2, 0.85, 3.9, 2.0, "#8a5a32"); B(-0.5, 3.4, 1.5, 0.5, 5.4, 2.5, "#8a5a32"); B(-0.45, 4.6, 2.3, 0.45, 5.5, 4.0, "#8a5a32");
+      B(-0.15, 3.8, 1.3, 0.15, 5.8, 2.3, "#3a2414"); B(-0.35, 4.6, 3.95, 0.35, 5.0, 4.05, "#3a2414"); B(-0.5, 5.0, 3.0, -0.4, 5.25, 3.3, "#141418"); B(0.4, 5.0, 3.0, 0.5, 5.25, 3.3, "#141418");
+      B(-0.2, 2.2 + Math.sin(t * 3) * 0.15, -2.8, 0.2, 3.8, -2.2, "#3a2414");
+    } else if (b.tipo === "ovelha") {
+      pernas(0.55, 0.8, 0.9, "#3a3030", 0.2);
+      B(-1.0, 0.9, -1.3, 1.0, 2.5, 1.3, "#f2f0ea"); B(-0.8, 2.5, -1.0, 0.8, 2.8, 0.9, "#ffffff");
+      B(-0.5, 1.6, 1.25, 0.5, 2.5, 2.1, "#3a3030"); B(-0.75, 2.1, 1.4, -0.5, 2.35, 1.7, "#3a3030"); B(0.5, 2.1, 1.4, 0.75, 2.35, 1.7, "#3a3030");
+      B(-0.35, 2.05, 2.1, -0.15, 2.25, 2.14, "#ffffff"); B(0.15, 2.05, 2.1, 0.35, 2.25, 2.14, "#ffffff");
+    } else {                                                                     // galinha
+      const bica = Math.max(0, Math.sin(t * 2 + b.f * 3)) > 0.85 ? -0.35 : 0;    // de vez em quando bica o chão
+      B(-0.1, 0, 0.0 + pe * 0.4, 0.1, 0.5, 0.2 + pe * 0.4, "#f0a030"); B(-0.1, 0, -0.25 - pe * 0.4, 0.1, 0.5, -0.05 - pe * 0.4, "#f0a030");
+      B(-0.45, 0.5, -0.55, 0.45, 1.3, 0.55, "#fafaf4"); B(-0.3, 1.0, -0.8, 0.3, 1.6, -0.45, "#f0f0ea");
+      B(-0.25, 1.2 + bica, 0.3, 0.25, 1.75 + bica, 0.75, "#fafaf4"); B(-0.08, 1.75 + bica, 0.35, 0.08, 2.0 + bica, 0.7, "#e03030");
+      B(-0.1, 1.35 + bica, 0.75, 0.1, 1.5 + bica, 0.95, "#f0a030"); B(-0.08, 1.2 + bica, 0.6, 0.08, 1.35 + bica, 0.8, "#e03030");
+    }
+    R3.sombra(p.x, 0, p.z, b.tipo === "galinha" ? 0.7 : b.tipo === "ovelha" ? 1.3 : 2);
+  }
+  // tarefas: vai, faz e entrega na barraca
+  const TAREFAS_FAZ = [
+    { id: "ovos", txt: "🥚 Recolha os ovos no galinheiro", n: 4, area: [6, 21, 23, 31], item: "ovo", fim: "🥚 Ovos entregues na barraca!" },
+    { id: "leite", txt: "🥛 Tire o leite da vaca (fique perto dela)", n: 1, bicho: "vaca", seg: 2.5, fim: "🥛 Leite fresquinho entregue!" },
+    { id: "milho", txt: "🌽 Colha o milho da horta", n: 4, area: [32, 31, 52, 49], item: "milho", fim: "🌽 Milho entregue na barraca!" },
+    { id: "la", txt: "🐑 Tose a lã das ovelhas", n: 3, bicho: "ovelha", seg: 1.2, fim: "🧶 Lã entregue na barraca!" },
+    { id: "cavalo", txt: "🐴 Escove o cavalo (fique perto dele)", n: 1, bicho: "cavalo", seg: 2.5, fim: "✨ Cavalo escovado e feliz!" },
+  ];
+  let tarefaF = null, tarefasFeitas = +(localStorage.getItem("ilha_fazenda_tarefas") || 0), proxTarefa = 0;
+  const BARRACA = { x: 42, z: 19 };
+  function novaTarefaF() {
+    const d = TAREFAS_FAZ[proxTarefa++ % TAREFAS_FAZ.length], t = { ...d, feitos: 0, itens: [], feitosB: new Set(), seg0: 0, entregar: false };
+    if (d.area) for (let k = 0; k < d.n; k++) t.itens.push({ x: d.area[0] + 1 + Math.random() * (d.area[2] - d.area[0] - 2), z: d.area[1] + 1 + Math.random() * (d.area[3] - d.area[1] - 2), ok: false });
+    tarefaF = t; avisar("🚜 Nova tarefa: " + d.txt, 3500);
+  }
+  function marcador3D(x, y, z, t) {                    // seta dourada pulando em cima do alvo
+    const my = y + Math.abs(Math.sin(t * 3)) * 0.8;
+    R3.caixaR(x, my + 0.9, z, t * 2, -0.3, 0, -0.3, 0.3, 1.6, 0.3, "#ffd84a"); R3.caixaR(x, my, z, t * 2, -0.3, 0, -0.3, 0.3, 0.6, 0.3, "#ffd84a");
+    R3.poca(x, z, 3, "#ffd84a", 90);
+  }
+  function fazenda3D(agora) {
+    const t = agora / 1000, dtF = Math.min(0.1, t - (fazenda3D.ult || t)); fazenda3D.ult = t;
+    const pb = BICHOS_FAZ.map(b => { b.pausa = b.pausa || 0;
+      const p0 = posBichoFaz(b, t - b.pausa);
+      if (Math.hypot(pos.x - p0.x, pos.y - p0.z) < 7) { b.pausa += dtF; p0.anda = false; }   // o bicho para quando você chega perto
+      return { b, p: p0 }; });
+    for (const { b, p } of pb) bichoFaz3D(b, p, t);
+    // ninhos com ovos de enfeite no galinheiro e milho na horta (sempre)
+    for (const [x, z] of [[6, 21.6], [9, 21.6], [12, 21.6]]) { R3.caixa(x - 0.9, 0, z - 0.6, x + 0.9, 0.4, z + 0.6, "#d8b860"); }
+    if (!trab || sentado) { tarefaF = null; return; }
+    if (!tarefaF) novaTarefaF();
+    const tf = tarefaF;
+    if (tf.entregar) {
+      marcador3D(BARRACA.x, 4.6, BARRACA.z - 2, t);
+      if (Math.hypot(pos.x - BARRACA.x, pos.y - BARRACA.z) < 6) {
+        tarefasFeitas++; localStorage.setItem("ilha_fazenda_tarefas", tarefasFeitas);
+        efeito3D({ x: BARRACA.x, y: BARRACA.z - 1, txt: "🧺" });
+        avisar(`${tf.fim} Você já fez ${tarefasFeitas} tarefa${tarefasFeitas > 1 ? "s" : ""} na fazenda 🚜`, 3500);
+        tarefaF = null; proxTarefaEm = agora + 1500;
+      }
+      return;
+    }
+    if (tf.itens.length) {
+      for (const it of tf.itens) { if (it.ok) continue;
+        if (tf.item === "ovo") { R3.caixa(it.x - 0.8, 0, it.z - 0.8, it.x + 0.8, 0.3, it.z + 0.8, "#d8b860"); R3.caixa(it.x - 0.32, 0.3, it.z - 0.25, it.x + 0.32, 1.1, it.z + 0.25, "#fbf4e4"); R3.caixa(it.x - 0.22, 1.1, it.z - 0.18, it.x + 0.22, 1.3, it.z + 0.18, "#fbf4e4"); }
+        else { R3.caixa(it.x - 0.12, 0, it.z - 0.12, it.x + 0.12, 2.2, it.z + 0.12, "#4a9a3a"); R3.caixa(it.x - 0.3, 1.2, it.z - 0.3, it.x + 0.3, 2.4, it.z + 0.3, "#f0c040"); R3.caixa(it.x - 0.45, 1.0, it.z - 0.1, it.x + 0.45, 1.8, it.z + 0.1, "#5aaa48"); }
+        marcador3D(it.x, 2.8, it.z, t + it.x);
+        if (Math.hypot(pos.x - it.x, pos.y - it.z) < 2.2) { it.ok = true; tf.feitos++; efeito3D({ x: it.x, y: it.z, txt: tf.item === "ovo" ? "🥚" : "🌽" }); } }
+    } else {
+      let perto = null;
+      for (const { b, p } of pb) if (b.tipo === tf.bicho && !tf.feitosB.has(b)) { marcador3D(p.x, b.tipo === "cavalo" ? 6.6 : b.tipo === "vaca" ? 5 : 3.4, p.z, t + b.f);
+        if (Math.hypot(pos.x - p.x, pos.y - p.z) < 5.5) perto = { b, p }; }
+      if (perto && !dir.x && !dir.y) { tf.seg0 = tf.seg0 || agora; tf.prog = Math.min(1, (agora - tf.seg0) / 1000 / tf.seg); tf.alvoP = perto.p;
+        if (tf.prog >= 1) { tf.feitosB.add(perto.b); tf.feitos++; tf.seg0 = 0; tf.prog = 0; efeito3D({ x: perto.p.x, y: perto.p.z, txt: tf.id === "leite" ? "🥛" : tf.id === "la" ? "🧶" : "✨" }); } }
+      else { tf.seg0 = 0; tf.prog = 0; }
+    }
+    if (tf.feitos >= tf.n) { tf.entregar = true; avisar("🧺 Agora leve até a barraca da fazenda!", 3000); }
+  }
+  let proxTarefaEm = 0;
+  if (modoDemo()) { window.__faz = () => tarefaF; window.__ir = (x, y) => { alvo = { x, y }; }; window.__pos = () => pos; window.__bichos = () => BICHOS_FAZ.map(b => ({ tipo: b.tipo, ...posBichoFaz(b, performance.now() / 1000 - (b.pausa || 0)) })); }   // teste no PC
+  function fazendaHUD() {
+    if (!tarefaF || !trab) return;
+    const tf = tarefaF, txt = tf.entregar ? "🧺 Leve até a barraca" : `${tf.txt}  ${tf.feitos}/${tf.n}`;
+    ctx.font = "bold 13px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const w = Math.min(tela.width - 16, ctx.measureText(txt).width + 24), y = 150;
+    ctx.fillStyle = "#2a1a0ef0"; ctx.fillRect(tela.width / 2 - w / 2, y - 15, w, 30); ctx.strokeStyle = "#7ae05a"; ctx.lineWidth = 2; ctx.strokeRect(tela.width / 2 - w / 2, y - 15, w, 30);
+    ctx.fillStyle = "#ffffff"; ctx.fillText(txt, tela.width / 2, y + 1);
+    if (tf.prog > 0 && tf.alvoP) { const p = R3.proj(tf.alvoP.x, 7.5, tf.alvoP.z); if (p) { ctx.fillStyle = "#14182ef0"; ctx.fillRect(p.x - 32, p.y - 6, 64, 12); ctx.fillStyle = "#7ae05a"; ctx.fillRect(p.x - 30, p.y - 4, 60 * tf.prog, 8); } }
+    ctx.textBaseline = "alphabetic";
+  }
+
   function quadro3D(dt, agora) {
     ctx.clearRect(0, 0, tela.width, tela.height);
     if (fute) { desenharFute(dt, agora); return; }
@@ -2272,6 +2381,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       clima = clima3D(sala.def, agora);
       pp3 = sentado ? null : pontoPerto();
       moveisSala3D(sala.def, agora, pp3);
+      if (sala.def === SALAS.fazenda) fazenda3D(agora);
       if (pp3) bal = destaque3D(sala.def, pp3, agora);
       salaView = { G: 6, ox: 0, oy: 130 };
     } else {
@@ -2286,7 +2396,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       for (const p of POMBOS) { if (!pombosLivres[p.id]) continue; const q = posPombo(p, agora); if (Math.abs(q.x - pos.x) > 120 || Math.abs(q.y - pos.y) > 160) continue;
         R3.sprite(PX_POMBO, COR_POMBO, q.x, Math.abs(Math.sin(agora / 180 + p.fase)) * 0.4, q.y, 0.45, Math.cos(agora / 1300 + p.fase) > 0 ? 1 : -1, 1.2, 0); }
       for (const a of ARV) { const n = frutasN[a.id] || 0; if (!n || Math.abs(a.x - pos.x) > 140 || Math.abs(a.y - pos.y) > 180) continue;
-        [[-2, -2], [2, -1], [0, 2]].slice(0, n).forEach(([dx, dy]) => R3.caixa(a.x + dx * 1.3 - 0.5, 2.1, a.y + dy * 1.3 - 0.5, a.x + dx * 1.3 + 0.5, 3.1, a.y + dy * 1.3 + 0.5, FRUTA_COR[a.fruta] || "#e04040")); }
+        [[-2, -2], [2, -1], [0, 2]].slice(0, n).forEach(([dx, dy]) => R3.caixa(a.x + dx * 1.3 - 0.5, 3.0, a.y + dy * 1.3 - 0.5, a.x + dx * 1.3 + 0.5, 4.0, a.y + dy * 1.3 + 0.5, FRUTA_COR[a.fruta] || "#e04040")); }   // frutas penduradas embaixo da copa
       casas3D(); mar3D(agora);
       const ob = obra3D(); if (ob) rot.push(ob);
       if (Math.abs(REDE.x0 - pos.x) < 150 && Math.abs(REDE.y - pos.y) < 200) {
@@ -2304,6 +2414,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (sala) {
       const d = sala.def, P = d.parede;
       moveisTextos3D(d);
+      if (d === SALAS.fazenda) fazendaHUD();
       if (bal && pp3) balao3D(bal, pp3.txt);
       if (fx3d.length) fx3D2(agora);
       texto3D("SAÍDA", d.w / 2, 0.3, d.h + 1.6, 1.5, "#ffcd50");
@@ -2348,7 +2459,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     }
     if (pesca || fute) { vx = vy = 0; alvo = null; }
     if (sentado && (vx || vy)) levantar();
-    if (trab && (vx || vy)) { trab = null; avisar("Você saiu do trabalho. 👋"); }
+    if (trab && (vx || vy) && !(modo3d && sala && sala.def === SALAS.fazenda)) { trab = null; avisar("Você saiu do trabalho. 👋"); }   // na fazenda 3D dá para andar trabalhando (tarefas)
     if (trab && performance.now() - trab.t0 >= MINUTO) (trab.obra ? pagarObra() : pagar());
     const m = Math.hypot(vx, vy); if (m > 1) { vx /= m; vy /= m; }
     dir = { x: vx, y: vy };

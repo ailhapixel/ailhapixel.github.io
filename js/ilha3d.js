@@ -95,7 +95,7 @@ window.Ilha3D = (function () {
     precision mediump float;
     #endif
     varying vec3 vc; varying float va; varying vec3 vt; varying float vy; varying vec3 vw; varying float vag;
-    uniform vec3 ceu; uniform float alfa; uniform vec4 furo; uniform vec2 furo2; uniform float t; uniform vec3 olho; uniform vec2 nev; uniform vec3 tinta;
+    uniform vec3 ceu; uniform float alfa; uniform vec4 furo; uniform vec2 furo2; uniform float t; uniform vec3 olho; uniform vec2 nev; uniform vec3 tinta; uniform float tex;
     void main() {
       if (furo.w > 0.0 && vy > furo2.y && vt.z < furo.z) {
         vec2 d = vt.xy / vt.z - furo.xy; d.x *= furo2.x; float r = length(d) / furo.w;
@@ -110,6 +110,10 @@ window.Ilha3D = (function () {
         float br = step(0.988, fract(sin(dot(q + floor(t * 1.3), vec2(12.9898, 78.233))) * 43758.5453));
         col = mix(col, vec3(0.93, 0.97, 1.0), br * 0.75);
       }
+      else if (tex > 0.0) {                              // textura de bloquinho: cada bloco com um tom levemente diferente
+        vec3 b = floor(vw + 0.001);
+        col *= 0.93 + 0.13 * fract(sin(dot(b, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+      }
       col *= tinta;
       float vn = clamp((distance(vw, olho) - nev.x) / (nev.y - nev.x), 0.0, 1.0);   // neblina do horizonte (por ponto)
       gl_FragColor = vec4(mix(col, ceu, vn), va * alfa); }`;
@@ -123,7 +127,7 @@ window.Ilha3D = (function () {
     prog = gl.createProgram(); gl.attachShader(prog, compilar(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, compilar(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
     gl.useProgram(prog);
-    for (const u of ["m", "t", "olho", "nev", "fixa", "ceu", "alfa", "furo", "furo2", "tinta"]) U_[u] = gl.getUniformLocation(prog, u);
+    for (const u of ["m", "t", "olho", "nev", "fixa", "ceu", "alfa", "furo", "furo2", "tinta", "tex"]) U_[u] = gl.getUniformLocation(prog, u);
     A_.p = gl.getAttribLocation(prog, "p"); A_.c = gl.getAttribLocation(prog, "c");
     gl.enableVertexAttribArray(A_.p); gl.enableVertexAttribArray(A_.c);
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
@@ -146,7 +150,56 @@ window.Ilha3D = (function () {
   // ---------- a ilha (blocos fixos, montados uma vez) ----------
   let W = 0, H = 0, topoA = null, tipoA = null, pedacos = [], mar = null, deckA = null;
   const PEDACO = 48;                                    // linhas por pedaço (só desenha os pedaços perto da câmera)
-  function montarIlha(alt, cor, w, h, troncos, portas) {
+  // ---------- casas, prédios e árvores de bloquinhos ----------
+  const PEDRA = [138, 138, 142], TABUA = [[156, 108, 62], [142, 96, 54]], TORA = [92, 62, 34], VIDRO_ESC = [44, 62, 84], MOLDURA = [232, 226, 210];
+  // casa: base de pedra, paredes de tábua, janelas, porta e telhado em degraus (frente para +Z)
+  function casaBloco(g, x0, z0, x1, z1, andares, telha) {
+    telha = rgb(telha); const tEsc = escurece(telha, 0.72), cx = (x0 + x1) / 2, Ht = 1 + 3.6 * andares;
+    caixa(g, x0 - 0.15, 0, z0 - 0.15, x1 + 0.15, 1, z1 + 0.15, PEDRA);
+    for (let y = 1, k = 0; y < Ht - 0.01; y += 0.6, k++) caixa(g, x0, y, z0, x1, Math.min(Ht, y + 0.6), z1, TABUA[k % 2]);
+    for (const [a, b] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) caixa(g, a - 0.35, 1, b - 0.35, a + 0.35, Ht, b + 0.35, TORA);
+    for (let f = 0; f < andares; f++) { const y = 1 + f * 3.6 + 1;
+      const jan = (a, b, frente) => { if (frente) { caixa(g, a - 0.15, y - 0.15, z1, b + 0.15, y + 1.55, z1 + 0.08, MOLDURA); caixa(g, a, y, z1 + 0.08, b, y + 1.4, z1 + 0.12, VIDRO_ESC);
+          caixa(g, a - 0.15, y - 0.15, z0 - 0.08, b + 0.15, y + 1.55, z0, MOLDURA); caixa(g, a, y, z0 - 0.12, b, y + 1.4, z0 - 0.08, VIDRO_ESC); } };
+      if (f === 0) { jan(x0 + 1, x0 + 2.4, true); jan(x1 - 2.4, x1 - 1, true); } else { jan(x0 + 1, x0 + 2.4, true); jan(cx - 0.7, cx + 0.7, true); jan(x1 - 2.4, x1 - 1, true); }
+      for (const xx of [x0, x1]) { const s = xx === x0 ? -1 : 1, mz = (z0 + z1) / 2;
+        caixa(g, xx + (s < 0 ? -0.08 : 0), y - 0.15, mz - 0.85, xx + (s < 0 ? 0 : 0.08), y + 1.55, mz + 0.85, MOLDURA);
+        caixa(g, xx + (s < 0 ? -0.12 : 0.08), y, mz - 0.7, xx + (s < 0 ? -0.08 : 0.12), y + 1.4, mz + 0.7, VIDRO_ESC); } }
+    caixa(g, cx - 0.9, 1, z1, cx + 0.9, 3.5, z1 + 0.14, [96, 60, 30]); caixa(g, cx + 0.4, 2.1, z1 + 0.14, cx + 0.6, 2.3, z1 + 0.2, [230, 190, 60]);   // porta
+    caixa(g, cx - 1.2, 0.0, z1 + 0.15, cx + 1.2, 0.35, z1 + 1.1, PEDRA);                                   // degrau
+    const meio = (z0 + z1) / 2, larg = (z1 - z0) / 2 + 0.8;
+    for (let k = 0, y = Ht; ; k++, y += 0.6) { const d = larg - k * 0.75; if (d <= 0.3) { caixa(g, x0 - 0.7, y, meio - 0.4, x1 + 0.7, y + 0.4, meio + 0.4, tEsc); break; }
+      caixa(g, x0 - 0.6, y, meio - d, x1 + 0.6, y + 0.6, meio + d, k % 2 ? telha : mistura(telha, tEsc, 0.35));
+      if (k > 0) caixa(g, x0, y - 0.6, meio - d - 0.2, x1, y, meio + d + 0.2, TABUA[1]); }       // oitão de tábua por baixo do telhado
+    caixa(g, x1 - 2.2, Ht + 0.5, meio - 1.6, x1 - 1.0, Ht + 4.2, meio - 0.4, PEDRA);                       // chaminé
+  }
+  // prédio: torre de pedra clara com janelas em grade e beiral no topo
+  function predioBloco(g, x0, z0, x1, z1, h) {
+    const PAR = [196, 194, 188], FAIXA = [150, 146, 140];
+    caixa(g, x0 - 0.2, 0, z0 - 0.2, x1 + 0.2, 1.4, z1 + 0.2, PEDRA);
+    caixa(g, x0, 1.4, z0, x1, h, z1, PAR);
+    for (let y = 4.4; y < h - 1; y += 3.6) caixa(g, x0 - 0.12, y, z0 - 0.12, x1 + 0.12, y + 0.35, z1 + 0.12, FAIXA);
+    for (let y = 2.2; y + 1.6 < h - 0.6; y += 3.6) {
+      for (let a = x0 + 1; a + 1.4 <= x1 - 0.6; a += 2.6) { caixa(g, a, y, z1, a + 1.4, y + 1.6, z1 + 0.1, VIDRO_ESC); caixa(g, a, y, z0 - 0.1, a + 1.4, y + 1.6, z0, VIDRO_ESC); }
+      for (let b = z0 + 1; b + 1.4 <= z1 - 0.6; b += 2.6) { caixa(g, x1, y, b, x1 + 0.1, y + 1.6, b + 1.4, VIDRO_ESC); caixa(g, x0 - 0.1, y, b, x0, y + 1.6, b + 1.4, VIDRO_ESC); } }
+    const cx = (x0 + x1) / 2; caixa(g, cx - 1.3, 1.4, z1, cx + 1.3, 4, z1 + 0.15, [70, 90, 110]);
+    caixa(g, x0 - 0.4, h, z0 - 0.4, x1 + 0.4, h + 0.7, z1 + 0.4, FAIXA); caixa(g, x0 + 1.5, h + 0.7, z0 + 1.5, x0 + 4, h + 2.4, z0 + 4, PAR);
+  }
+  // árvore: tronco + copa em cubos (dois andares) com folhas soltas
+  function arvoreBloco(g, x, z, s, seed) {
+    const r = (k) => { const v = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+    const verde = [[58, 132, 52], [66, 146, 58], [52, 120, 48]][Math.floor(r(1) * 3)], claro = mistura(verde, [150, 210, 90], 0.25), esc = escurece(verde, 0.8);
+    const tr = Math.max(0.6, s * 0.14), ht = 1.8 + s * 0.3;
+    caixa(g, x - tr, 0, z - tr, x + tr, ht + 0.5, z + tr, [104, 72, 42]);
+    const a = s / 2, y0 = ht, y1 = ht + s * 0.62;
+    caixa(g, x - a, y0, z - a, x + a, y1, z + a, verde);
+    const b = Math.max(1, a - 1.2); caixa(g, x - b, y1, z - b, x + b, y1 + s * 0.3, z + b, claro);
+    for (let k = 0; k < 4; k++) { const lado = k % 2 ? 1 : -1, eixoX = k < 2, off = (r(k + 3) - 0.5) * a, yy = y0 + r(k + 7) * (y1 - y0 - 1.2);
+      if (eixoX) caixa(g, x + lado * a - (lado < 0 ? 0.9 : 0), yy, z + off - 0.6, x + lado * a + (lado > 0 ? 0.9 : 0), yy + 1.2, z + off + 0.6, esc);
+      else caixa(g, x + off - 0.6, yy, z + lado * a - (lado < 0 ? 0.9 : 0), x + off + 0.6, yy + 1.2, z + lado * a + (lado > 0 ? 0.9 : 0), esc); }
+  }
+
+  function montarIlha(alt, cor, w, h, troncos, casasL) {
     W = w; H = h;
     const N = W * H; topoA = new Float32Array(N); tipoA = new Uint8Array(N); deckA = new Float32Array(N);
     const corTopo = new Array(N);
@@ -156,11 +209,33 @@ window.Ilha3D = (function () {
       const hh = alt[i * 4] / 4, t = alt[i * 4 + 1]; tipoA[i] = t;
       topoA[i] = t === 3 || t === 4 ? AGUA : t === 2 ? 0 : hh;
       deckA[i] = t === 5 ? hh : 0;
-      corTopo[i] = t === 2 ? escurece(GRAMA, 0.8) : t === 3 || t === 4 ? (cor[i * 4] === 150 && cor[i * 4 + 1] === 190 ? [236, 246, 255] : t === 3 ? MAR : LAGOA)   // água lisa (sem as listras do 2D), só a espuma da praia
+      corTopo[i] = t === 2 ? GRAMA : t === 3 || t === 4 ? (cor[i * 4] === 150 && cor[i * 4 + 1] === 190 ? [236, 246, 255] : t === 3 ? MAR : LAGOA)   // água lisa (sem as listras do 2D), só a espuma da praia
         : diaCor(cor[i * 4], cor[i * 4 + 1], cor[i * 4 + 2]);
     }
-    const alturaCopa = new Float32Array(N);
-    for (let i = 0; i < N; i++) if (tipoA[i] === 2) alturaCopa[i] = alt[i * 4] / 4;
+    const casasB = [];
+    for (const [bx, by, nv] of casasL || []) {
+      const x0 = Math.round(bx) - 4, z0 = Math.round(by) - 3, ic = (z0 + 3) * W + x0 + 4;
+      if (x0 < 0 || z0 < 0 || x0 + 8 > W || z0 + 7 > H || tipoA[ic] !== 6) continue;
+      const telha = [[204, 62, 46], [186, 54, 40], [212, 92, 54], [204, 62, 46], [70, 102, 170], [196, 70, 52]][(x0 * 7 + z0 * 13) % 6];   // telhados vivos como no vídeo
+      for (let z = z0 - 1; z < z0 + 8; z++) for (let x = x0 - 1; x < x0 + 9; x++) { const i = z * W + x; if (tipoA[i] !== 6) continue; topoA[i] = 0; tipoA[i] = 0; corTopo[i] = [150, 150, 152]; }   // o lote inteiro (10 x 9)
+      if (!(nv >= 2)) casasB.push([x0 - 0.4, z0 - 0.4, x0 + 8.4, z0 + 7.2, telha]);
+    }
+    // árvores: cada mancha de copa vira árvores de cubos
+    const arvB = [], visto = new Uint8Array(N);
+    for (const [tx, tz, ts] of troncos) arvB.push([tx, tz, ts || 7]);
+    for (let i = 0; i < N; i++) { if (tipoA[i] !== 2 || visto[i]) continue;
+      const fila = [i], cel = []; visto[i] = 1;
+      while (fila.length) { const j = fila.pop(); cel.push(j); const x = j % W, z = (j / W) | 0;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, zz = z + dz, k = zz * W + xx;
+          if (xx >= 0 && zz >= 0 && xx < W && zz < H && !visto[k] && tipoA[k] === 2) { visto[k] = 1; fila.push(k); } } }
+      let mx = 0, mz = 0, x0 = W, x1 = 0, z0 = H, z1 = 0;
+      for (const j of cel) { const x = j % W, z = (j / W) | 0; mx += x; mz += z; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      mx = mx / cel.length + 0.5; mz = mz / cel.length + 0.5;
+      const bw = x1 - x0 + 1, bh = z1 - z0 + 1;
+      if (cel.length < 70) { if (!arvB.some(a => Math.hypot(a[0] - mx, a[1] - mz) < 4)) arvB.push([mx, mz, Math.max(4, Math.min(9, Math.min(bw, bh) + 1))]); continue; }
+      for (let z = z0 + 3; z <= z1 - 2; z += 7) for (let x = x0 + 3 + ((z / 7 | 0) % 2) * 3; x <= x1 - 2; x += 7) {
+        if (tipoA[z * W + x] !== 2 || arvB.some(a => Math.hypot(a[0] - x, a[1] - z) < 5)) continue; arvB.push([x + 0.5, z + 0.5, 6.5]); }
+    }
     const T = (x, z) => x < 0 || z < 0 || x >= W || z >= H ? AGUA : topoA[z * W + x];
     const PAREDE_CASA = [232, 220, 198], LUZ_J = [255, 216, 120], VIDRO = [150, 205, 240], MATA = [34, 88, 48];
     const corParede = (i) => { const t = tipoA[i], c = corTopo[i];
@@ -199,7 +274,7 @@ window.Ilha3D = (function () {
             }
           }
           // copa das árvores (flutua em cima do tronco)
-          if (t === 2) {
+          if (false) {
             const hc = alturaCopa[i], cc = diaCor(cor[i * 4], cor[i * 4 + 1], cor[i * 4 + 2]);
             quad(g, [x, hc, z], [x + 1, hc, z], [x + 1, hc, z + 1], [x, hc, z + 1], cc, luz(0, 1, 0));
             quad(g, [x, COPA, z], [x + 1, COPA, z], [x + 1, COPA, z + 1], [x, COPA, z + 1], cc, 0.45);
@@ -213,8 +288,8 @@ window.Ilha3D = (function () {
           }
         }
       }
-      for (const [tx, tz] of troncos) if (tz >= z0 && tz < z0 + PEDACO) caixa(g, tx - 1, 0, tz - 1, tx + 1, COPA + 0.2, tz + 1, [110, 76, 48]);
-      for (const [px, pz] of portas) if (pz - 1 >= z0 && pz - 1 < z0 + PEDACO) caixa(g, px - 1, 0, pz, px + 1, 2.6, pz + 0.12, [110, 74, 42]);
+      for (const [tx, tz, ts] of arvB) if (tz >= z0 && tz < z0 + PEDACO) arvoreBloco(g, tx, tz, ts, tx * 7 + tz);
+      for (const [a, b, c, d, te] of casasB) if (b >= z0 && b < z0 + PEDACO) casaBloco(g, a, b, c, d, 1, te);
       subir(g, false); g.p = g.c = null;            // já está na placa de vídeo
       pedacos.push({ g, z0, z1: z0 + PEDACO });
     }
@@ -251,6 +326,14 @@ window.Ilha3D = (function () {
         if (y1 <= P) continue;
         y0 = P;
       }
+      if (m.cerca) {                                      // cerquinha de madeira: postes e duas tábuas
+        const deitada = x1 - x0 >= y1 - y0, cm = [176, 128, 78], ce = [140, 98, 58];
+        if (deitada) { const zc = (y0 + y1) / 2; for (let a = x0; a <= x1 + 0.01; a += 2) caixa(g, Math.min(a, x1 - 0.5), 0, zc - 0.3, Math.min(a, x1 - 0.5) + 0.5, 1.9, zc + 0.3, ce);
+          caixa(g, x0, 0.6, zc - 0.15, x1, 0.95, zc + 0.15, cm); caixa(g, x0, 1.3, zc - 0.15, x1, 1.65, zc + 0.15, cm); }
+        else { const xc = (x0 + x1) / 2; for (let b = y0; b <= y1 + 0.01; b += 2) caixa(g, xc - 0.3, 0, Math.min(b, y1 - 0.5), xc + 0.3, 1.9, Math.min(b, y1 - 0.5) + 0.5, ce);
+          caixa(g, xc - 0.15, 0.6, y0, xc + 0.15, 0.95, y1, cm); caixa(g, xc - 0.15, 1.3, y0, xc + 0.15, 1.65, y1, cm); }
+        continue;
+      }
       const area = (x1 - x0) * (y1 - y0);
       let base = 0, alt;
       if (m.s) alt = m.a || (area <= 3 ? P : 2.5);       // pilares finos vão até o teto
@@ -286,9 +369,9 @@ window.Ilha3D = (function () {
 
   // ---------- coisas que mudam a cada quadro ----------
   const dyn = new Geo(32768), eu = new Geo(4096), sombras = new Geo(2048);
-  const brilho = new Geo(8192);           // luzes, feixes e poeirinha (transparentes, somados à cena)
+  const brilho = new Geo(8192), casasD = new Geo(16384);   // casasD: sobrados e prédios dos moradores (com textura)           // luzes, feixes e poeirinha (transparentes, somados à cena)
   let fila = [];                            // objetos de bloquinhos (emojis que viraram 3D)
-  function comecar() { dyn.n = 0; eu.n = 0; sombras.n = 0; brilho.n = 0; fila = []; }
+  function comecar() { dyn.n = 0; eu.n = 0; sombras.n = 0; brilho.n = 0; casasD.n = 0; fila = []; }
   function luzCaixa(x0, y0, z0, x1, y1, z1, cor, al) { caixa(brilho, x0, y0, z0, x1, y1, z1, cor, Math.max(3, al | 0)); }
   // poça de luz redonda no chão: forte no meio e sumindo na borda
   function poca(x, z, r, cor, al, y) { cor = rgb(cor); const yy = (y || 0) + 0.05, n = 14;
@@ -437,12 +520,15 @@ window.Ilha3D = (function () {
       gl.uniform2f(U_.furo2, asp, y + 0.35);
     }
     gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LESS);
+    gl.uniform1f(U_.tex, 1);
     if (s) desenhar(s.g);
     else {
       desenhar(mar);
       const lim = 140 + dist * 2.2;
       for (const p of pedacos) if (p.z1 > cam.alvo[2] - lim && p.z0 < cam.alvo[2] + lim) desenhar(p.g);
     }
+    subir(casasD, true); desenhar(casasD);
+    gl.uniform1f(U_.tex, 0);
     subir(dyn, true); desenhar(dyn);
     for (const f of fila) {                            // objetos de bloquinhos: cada um com sua posição, giro e tamanho
       const c = Math.cos(f.ang) * f.s, n = Math.sin(f.ang) * f.s;
@@ -472,6 +558,8 @@ window.Ilha3D = (function () {
     return out; }
   return {
     iniciar(canvas) { try { return iniciarGL(canvas); } catch (e) { console.warn("3D indisponível", e); return false; } },
+    casa: (x0, z0, x1, z1, andares, telha) => casaBloco(casasD, x0, z0, x1, z1, andares, telha),
+    predio: (x0, z0, x1, z1, h) => predioBloco(casasD, x0, z0, x1, z1, h),
     montarIlha, tamanho, proj, tocar, comecar, boneco, barco, veiculo, sprite, render, chao, aguaEm, pontosMar, objeto, luzCaixa, poca, feixe,
     caixa: (x0, y0, z0, x1, y1, z1, c) => caixa(dyn, x0, y0, z0, x1, y1, z1, c),
     caixaR: (ox, oy, oz, ang, x0, y0, z0, x1, y1, z1, c) => caixaR(dyn, ox, oy, oz, ang, x0, y0, z0, x1, y1, z1, c),
