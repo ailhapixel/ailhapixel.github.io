@@ -84,16 +84,24 @@ window.Ilha3D = (function () {
 
   // ---------- WebGL ----------
   const VS = `attribute vec3 p; attribute vec4 c; uniform mat4 m; uniform float t; uniform vec3 olho; uniform vec2 nev; uniform vec4 fixa;
-    varying vec3 vc; varying float vn; varying float va;
+    varying vec3 vc; varying float vn; varying float va; varying vec3 vt; varying float vy;
     void main() { vec3 q = p; float ag = c.a < 0.01 ? 1.0 : 0.0;
       if (ag > 0.5) q.y += sin(q.x * 0.35 + t * 1.7) * 0.12 + cos(q.z * 0.27 + t * 1.3) * 0.12;
-      gl_Position = m * vec4(q, 1.0);
+      gl_Position = m * vec4(q, 1.0); vt = gl_Position.xyw; vy = q.y;
       vc = c.rgb * (1.0 + ag * 0.10 * sin(q.x * 0.6 + q.z * 0.45 + t * 2.2));
       if (fixa.a > 0.0) vc = fixa.rgb;
       va = ag > 0.5 ? 1.0 : c.a;
       vn = clamp((distance(q, olho) - nev.x) / (nev.y - nev.x), 0.0, 1.0); }`;
-  const FS = `precision mediump float; varying vec3 vc; varying float vn; varying float va; uniform vec3 ceu; uniform float alfa;
-    void main() { gl_FragColor = vec4(mix(vc, ceu, vn), va * alfa); }`;
+  // "furo": o que fica entre a câmera e o boneco (telhado, parede) some num círculo em volta dele, para ele nunca sumir atrás das casas
+  const FS = `precision mediump float; varying vec3 vc; varying float vn; varying float va; varying vec3 vt; varying float vy;
+    uniform vec3 ceu; uniform float alfa; uniform vec4 furo; uniform vec2 furo2;
+    void main() {
+      if (furo.w > 0.0 && vy > furo2.y && vt.z < furo.z) {
+        vec2 d = vt.xy / vt.z - furo.xy; d.x *= furo2.x; float r = length(d) / furo.w;
+        if (r < 0.8) discard;
+        if (r < 1.0 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 1.0) discard;   // borda pontilhada
+      }
+      gl_FragColor = vec4(mix(vc, ceu, vn), va * alfa); }`;
   let gl = null, cv = null, prog = null, U_ = {}, A_ = {};
   function compilar(tipo, src) { const s = gl.createShader(tipo); gl.shaderSource(s, src); gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
@@ -104,7 +112,7 @@ window.Ilha3D = (function () {
     prog = gl.createProgram(); gl.attachShader(prog, compilar(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, compilar(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
     gl.useProgram(prog);
-    for (const u of ["m", "t", "olho", "nev", "fixa", "ceu", "alfa"]) U_[u] = gl.getUniformLocation(prog, u);
+    for (const u of ["m", "t", "olho", "nev", "fixa", "ceu", "alfa", "furo", "furo2"]) U_[u] = gl.getUniformLocation(prog, u);
     A_.p = gl.getAttribLocation(prog, "p"); A_.c = gl.getAttribLocation(prog, "c");
     gl.enableVertexAttribArray(A_.p); gl.enableVertexAttribArray(A_.c);
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
@@ -155,6 +163,7 @@ window.Ilha3D = (function () {
           let x2 = x + 1;
           while (x2 < W) { const j = z * W + x2; if (topoA[j] !== tp || corTopo[j][0] !== c[0] || corTopo[j][1] !== c[1] || corTopo[j][2] !== c[2]) break; x2++; }
           quad(g, [x, tp, z], [x2, tp, z], [x2, tp, z + 1], [x, tp, z + 1], c, ag ? 1 : luz(0, 1, 0), ag ? 0 : 255);
+          if (tp >= 1.5) quad(g, [x, 0.02, z], [x2, 0.02, z], [x2, 0.02, z + 1], [x, 0.02, z + 1], escurece(corParede(i), 0.5), 1);   // chão por dentro (aparece no furo em volta do boneco)
           x = x2;
         }
         for (let x = 0; x < W; x++) {
@@ -359,6 +368,13 @@ window.Ilha3D = (function () {
     gl.uniformMatrix4fv(U_.m, false, new Float32Array(VP)); gl.uniform1f(U_.t, tempo); gl.uniform3fv(U_.olho, olho);
     gl.uniform2f(U_.nev, s ? 1e5 : 110 + dist, s ? 1e5 + 1 : 260 + dist * 1.5); gl.uniform3fv(U_.ceu, ceu);
     gl.uniform4f(U_.fixa, 0, 0, 0, 0); gl.uniform1f(U_.alfa, 1);
+    gl.uniform4f(U_.furo, 0, 0, 0, 0);
+    if (!s && o.eu) {                                  // furo em volta do boneco (só na ilha)
+      const m = VP, [x, y, z] = o.eu, cl = (yy) => [m[0] * x + m[4] * yy + m[8] * z + m[12], m[1] * x + m[5] * yy + m[9] * z + m[13], m[3] * x + m[7] * yy + m[11] * z + m[15]];
+      const pe = cl(y), ca = cl(y + 6), cy = (pe[1] / pe[2] + ca[1] / ca[2]) / 2, alto = Math.abs(ca[1] / ca[2] - pe[1] / pe[2]);
+      gl.uniform4f(U_.furo, (pe[0] / pe[2] + ca[0] / ca[2]) / 2, cy, pe[2] - 1.5, Math.max(0.12, alto * 1.35));
+      gl.uniform2f(U_.furo2, asp, y + 0.35);
+    }
     gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LESS);
     if (s) desenhar(s.g);
     else {
@@ -368,6 +384,7 @@ window.Ilha3D = (function () {
     }
     subir(dyn, true); desenhar(dyn);
     subir(eu, true);
+    gl.uniform4f(U_.furo, 0, 0, 0, 0);                 // o próprio boneco nunca é cortado
     gl.enable(gl.BLEND); gl.depthMask(false);
     if (o.mostrarEu !== false && eu.n) {                // boneco aparece em dourado quando fica atrás dos prédios
       gl.depthFunc(gl.GREATER); gl.uniform4f(U_.fixa, 1, 0.8, 0.31, 1); gl.uniform1f(U_.alfa, 0.55); desenhar(eu);

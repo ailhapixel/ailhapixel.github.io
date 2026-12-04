@@ -2116,7 +2116,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         rot.push({ txt: "🏐", x: REDE.x1 + 2.5, y: 0, z: REDE.y, emoji: 2.6 });
       }
     }
-    R3.render({ alvo: sala ? [sala.def.w / 2 * 0.45 + pos.x * 0.55, 0, (sala.def.parede + sala.def.h) / 2 * 0.5 + pos.y * 0.5] : [pos.x, cabEu[4] + 3, pos.y], sala: sala ? sala.def : null, t: agora / 1000 });
+    R3.render({ alvo: sala ? [sala.def.w / 2 * 0.45 + pos.x * 0.55, 0, (sala.def.parede + sala.def.h) / 2 * 0.5 + pos.y * 0.5] : [pos.x, cabEu[4] + 3, pos.y], sala: sala ? sala.def : null, t: agora / 1000, eu: barco ? null : [pos.x, cabEu[4], pos.y] });
 
     // ----- por cima do 3D: decoração das salas, nomes, emojis, linha de pesca, seta -----
     if (sala) {
