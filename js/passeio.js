@@ -271,6 +271,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   function avisar(msg, ms = 3500) { $("info").textContent = msg; ultimaInfo = msg; infoAte = performance.now() + ms; }
 
   // ---------- moedas e peixes ----------
+  let mochilaMax = 60;                                // tamanho da mochila (aumenta por moedas: mochila.sql)
   let moedas = 0, online = false, peixes = +(localStorage.getItem("ilha_peixes") || 0);
   const fmt = v => Number(v) >= 999999 ? "∞" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: Number(v) % 1 ? 2 : 0, maximumFractionDigits: 2 });
   // fome e sede: caem com o tempo (fome -1 a cada 3 min, sede -1 a cada 2 min), igual ao banco
@@ -293,8 +294,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     online = false;
     if (sb && eu && apelido) {
       const r = await sb.rpc("meus_vitais");
-      if (!r.error) { online = true; moedas = Number(r.data.moedas || 0); vit = { fome: r.data.fome, sede: r.data.sede, em: Date.now() }; }
-    } else if (modoDemo()) { moedas = +(localStorage.getItem("ilha_moedas_demo") || 0);
+      if (!r.error) { online = true; moedas = Number(r.data.moedas || 0); mochilaMax = Number(r.data.mochila_max || 60); vit = { fome: r.data.fome, sede: r.data.sede, em: Date.now() }; }
+    } else if (modoDemo()) { moedas = +(localStorage.getItem("ilha_moedas_demo") || 0); mochilaMax = +(localStorage.getItem("ilha_mochila_tam_demo") || 60);
       vit = JSON.parse(localStorage.getItem("ilha_vitais_demo") || "null") || { fome: 100, sede: 100, em: Date.now() }; }
     hud();
   }
@@ -451,10 +452,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const demoMochila = () => JSON.parse(localStorage.getItem("ilha_mochila_demo") || "[]");
   const salvarDemo = l => localStorage.setItem("ilha_mochila_demo", JSON.stringify(l));
   function demoDar(item, emoji) { const l = demoMochila(), i = l.find(x => x.item === item);
-    if (l.reduce((a, x) => a + x.qtd, 0) >= 60) throw new Error("MOCHILA_CHEIA");
+    if (l.reduce((a, x) => a + x.qtd, 0) >= mochilaMax) throw new Error("MOCHILA_CHEIA");
     if (i) i.qtd++; else l.push({ item, emoji, qtd: 1 }); salvarDemo(l); }
   const erroLoja = e => { const m = String(e && e.message || e);
-    return m.includes("SEM_MOEDAS") ? "Moedas insuficientes. Trabalhe mais um pouco! 💼" : m.includes("MOCHILA_CHEIA") ? "Sua mochila está cheia (60 itens). Descarte alguma coisa 🎒"
+    return m.includes("SEM_MOEDAS") ? "Moedas insuficientes. Trabalhe mais um pouco! 💼" : m.includes("MOCHILA_CHEIA") ? `Sua mochila está cheia (${mochilaMax} itens). Descarte alguma coisa ou aumente a mochila 🎒`
       : m.includes("ENTRE") ? "Entre no fórum primeiro." : m.includes("CEDO") ? "Calma, o peixe ainda não mordeu." : m.includes("function") || m.includes("relation") ? "A loja ainda não está ligada no servidor." : m; };
   async function lerMochila() {
     if (logado()) { const r = await sb.from("inventario").select("item,emoji,qtd").eq("user_id", eu.id).order("item"); itens = r.error ? [] : r.data; }
@@ -501,7 +502,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     return null;
   }
   const j2 = (titulo, rodape) => { $("j2-titulo").textContent = titulo; $("j2-erro").textContent = ""; $("j2-rodape").textContent = rodape || "";
-    $("j2-moedas").textContent = (logado() || modoDemo()) ? `Você tem ${fmt(moedas)} 🪙 · mochila ${itens.reduce((a, x) => a + x.qtd, 0)}/60` : ""; $("janela2").hidden = false; };
+    $("j2-moedas").textContent = (logado() || modoDemo()) ? `Você tem ${fmt(moedas)} 🪙 · mochila ${itens.reduce((a, x) => a + x.qtd, 0)}/${mochilaMax}` : ""; $("janela2").hidden = false; };
   $("fechar2").onclick = () => $("janela2").hidden = true;
   let acaoEmAndamento = false, refazerJanela = null;
   function linha(rotulo, botoes) {
@@ -511,7 +512,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       b.onclick = async () => {
         if (acaoEmAndamento) return; acaoEmAndamento = true; b.disabled = true;
         try { await fn(); }
-        catch (e) { const m = String(e && e.message || e);
+        catch (e) { const m = String(e && e.message || e); console.warn("[ação]", e);
           if (m.includes("SEM_ITEM")) { await lerMochila(); if (refazerJanela) await refazerJanela(); }   // já tinha sido feito
           else $("j2-erro").textContent = erroLoja(e); }
         finally { acaoEmAndamento = false; b.disabled = false; } }; d.append(b); }
@@ -520,9 +521,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   async function abrirMochila() {
     refazerJanela = abrirMochila;
     await lerProdutos(); await lerMochila();
-    j2("🎒 Minha mochila", "Cabem até 60 itens. Peixes vêm da pesca; comidas, da Padaria e da Bella Pizza; certificados, da sala de aula; tatuagens, do estúdio da Tokyo.");
+    j2("🎒 Minha mochila", `Cabem até ${mochilaMax} itens (máximo 200). Peixes vêm da pesca; comidas, da Padaria e da Bella Pizza; certificados, da sala de aula; tatuagens, do estúdio da Tokyo.`);
     const ul = $("j2-lista"); ul.replaceChildren();
     if (!logado() && !modoDemo()) { ul.append(linha("Entre no fórum com o Google para ter sua mochila.", [["💬 Entrar", () => location.href = "forum.html"]])); return; }
+    const prox = MOCHILA_NIVEIS.find(n => n[0] > mochilaMax);
+    if (prox) ul.append(linha(`🎒➕ Mochila maior: ${mochilaMax} → ${prox[0]} itens`, [[`${prox[1]} 🪙`, () => aumentarMochila(prox)]]));
     if (!itens.length) { ul.append(linha("Mochila vazia. Vá pescar ou passe na Padaria! 🎣🥖", [])); return; }
     const com = comidas();
     for (const it of itens) {
@@ -533,6 +536,15 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       else bt.push(["🗑️ Descartar", async () => { if (!confirm(`Descartar 1 ${it.item}?`)) return; await tirar(it.item); avisar(`🗑️ Você descartou: ${it.item}`); }]);
       ul.append(linha(`${it.emoji} ${it.item} ×${it.qtd}`, bt));
     }
+  }
+  const MOCHILA_NIVEIS = [[100, 150], [150, 300], [200, 600]];   // [itens, preço] (igual ao mochila.sql)
+  async function aumentarMochila(prox) {
+    if (!confirm(`Aumentar a mochila para ${prox[0]} itens por ${prox[1]} 🪙?`)) return;
+    if (logado()) { const { data, error } = await sb.rpc("aumentar_mochila"); if (error) throw error;
+      mochilaMax = Number(data.mochila_max); moedas = Number(data.moedas); }
+    else { if (moedas < prox[1]) throw new Error("SEM_MOEDAS"); moedas -= prox[1]; mochilaMax = prox[0];
+      localStorage.setItem("ilha_moedas_demo", moedas); localStorage.setItem("ilha_mochila_tam_demo", mochilaMax); }
+    hud(); avisar(`🎒 Mochila maior! Agora cabem ${mochilaMax} itens`, 4000); await abrirMochila();
   }
   async function comer(it, pr) {
     if (logado()) { const { data, error } = await sb.rpc("comer", { p_item: it.item }); if (error) throw error;
