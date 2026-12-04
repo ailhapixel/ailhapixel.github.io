@@ -95,7 +95,7 @@ window.Ilha3D = (function () {
     precision mediump float;
     #endif
     varying vec3 vc; varying float va; varying vec3 vt; varying float vy; varying vec3 vw; varying float vag;
-    uniform vec3 ceu; uniform float alfa; uniform vec4 furo; uniform vec2 furo2; uniform float t; uniform vec3 olho; uniform vec2 nev;
+    uniform vec3 ceu; uniform float alfa; uniform vec4 furo; uniform vec2 furo2; uniform float t; uniform vec3 olho; uniform vec2 nev; uniform vec3 tinta;
     void main() {
       if (furo.w > 0.0 && vy > furo2.y && vt.z < furo.z) {
         vec2 d = vt.xy / vt.z - furo.xy; d.x *= furo2.x; float r = length(d) / furo.w;
@@ -110,6 +110,7 @@ window.Ilha3D = (function () {
         float br = step(0.988, fract(sin(dot(q + floor(t * 1.3), vec2(12.9898, 78.233))) * 43758.5453));
         col = mix(col, vec3(0.93, 0.97, 1.0), br * 0.75);
       }
+      col *= tinta;
       float vn = clamp((distance(vw, olho) - nev.x) / (nev.y - nev.x), 0.0, 1.0);   // neblina do horizonte (por ponto)
       gl_FragColor = vec4(mix(col, ceu, vn), va * alfa); }`;
   let gl = null, cv = null, prog = null, U_ = {}, A_ = {};
@@ -122,7 +123,7 @@ window.Ilha3D = (function () {
     prog = gl.createProgram(); gl.attachShader(prog, compilar(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, compilar(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
     gl.useProgram(prog);
-    for (const u of ["m", "t", "olho", "nev", "fixa", "ceu", "alfa", "furo", "furo2"]) U_[u] = gl.getUniformLocation(prog, u);
+    for (const u of ["m", "t", "olho", "nev", "fixa", "ceu", "alfa", "furo", "furo2", "tinta"]) U_[u] = gl.getUniformLocation(prog, u);
     A_.p = gl.getAttribLocation(prog, "p"); A_.c = gl.getAttribLocation(prog, "c");
     gl.enableVertexAttribArray(A_.p); gl.enableVertexAttribArray(A_.c);
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
@@ -285,7 +286,46 @@ window.Ilha3D = (function () {
 
   // ---------- coisas que mudam a cada quadro ----------
   const dyn = new Geo(32768), eu = new Geo(4096), sombras = new Geo(2048);
-  function comecar() { dyn.n = 0; eu.n = 0; sombras.n = 0; }
+  const brilho = new Geo(8192);           // luzes, feixes e poeirinha (transparentes, somados à cena)
+  let fila = [];                            // objetos de bloquinhos (emojis que viraram 3D)
+  function comecar() { dyn.n = 0; eu.n = 0; sombras.n = 0; brilho.n = 0; fila = []; }
+  function luzCaixa(x0, y0, z0, x1, y1, z1, cor, al) { caixa(brilho, x0, y0, z0, x1, y1, z1, cor, Math.max(3, al | 0)); }
+  // poça de luz redonda no chão: forte no meio e sumindo na borda
+  function poca(x, z, r, cor, al, y) { cor = rgb(cor); const yy = (y || 0) + 0.05, n = 14;
+    for (let k = 0; k < n; k++) { const a = k / n * 6.2832, b = (k + 1) / n * 6.2832;
+      brilho.v(x, yy, z, cor[0], cor[1], cor[2], al); brilho.v(x + Math.cos(a) * r, yy, z + Math.sin(a) * r, cor[0], cor[1], cor[2], 3); brilho.v(x + Math.cos(b) * r, yy, z + Math.sin(b) * r, cor[0], cor[1], cor[2], 3); } }
+  // feixe de luz: do ponto (ax, ay, az) até um círculo no chão em (bx, bz)
+  function feixe(ax, ay, az, bx, bz, r, cor, al, y) { cor = rgb(cor); const n = 10, r0 = r * 0.18, yb = (y || 0) + 0.05, a2 = Math.max(3, al * 0.35);
+    for (let k = 0; k < n; k++) { const a = k / n * 6.2832, b = (k + 1) / n * 6.2832, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+      const p1 = [ax + ca * r0, ay, az + sa * r0], p2 = [ax + cb * r0, ay, az + sb * r0], p3 = [bx + cb * r, yb, bz + sb * r], p4 = [bx + ca * r, yb, bz + sa * r];
+      for (const [q, A] of [[p1, al], [p2, al], [p3, a2], [p1, al], [p3, a2], [p4, a2]]) brilho.v(q[0], q[1], q[2], cor[0], cor[1], cor[2], A); }
+    poca(bx, bz, r * 1.1, cor, al * 1.4, y); }
+  // emoji -> objeto de bloquinhos com volume (desenha o emoji pequeno e transforma cada pontinho em bloco)
+  const modelos = new Map();
+  function modeloEmoji(e) {
+    if (modelos.has(e)) return modelos.get(e);
+    const N = 16, cv2 = document.createElement("canvas"); cv2.width = cv2.height = N;
+    const x = cv2.getContext("2d", { willReadFrequently: true });
+    x.textAlign = "center"; x.textBaseline = "middle"; x.font = `${N - 2}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+    x.fillText(e, N / 2, N / 2 + 1);
+    const d = x.getImageData(0, 0, N, N).data, on = (i, j) => i >= 0 && j >= 0 && i < N && j < N && d[(j * N + i) * 4 + 3] > 110;
+    let x0 = N, x1 = -1, y0 = N, y1 = -1;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (on(i, j)) { x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j); y1 = Math.max(y1, j); }
+    if (y1 < 0) { modelos.set(e, null); return null; }
+    const g = new Geo(8192), cx = (x0 + x1 + 1) / 2;
+    const prof = (i, j) => { let k = 1; while (k < 4 && on(i + k, j) && on(i - k, j) && on(i, j + k) && on(i, j - k)) k++; return k; };   // mais grosso no meio, fino na borda
+    const q = (i, j) => { const p = (j * N + i) * 4; return (d[p] >> 4) * 256 + (d[p + 1] >> 4) * 16 + (d[p + 2] >> 4); };
+    for (let j = y0; j <= y1; j++) { let i = x0;
+      while (i <= x1) { if (!on(i, j)) { i++; continue; }
+        const k = prof(i, j), c = q(i, j), p = (j * N + i) * 4; let i2 = i + 1;
+        while (i2 <= x1 && on(i2, j) && q(i2, j) === c && prof(i2, j) === k) i2++;
+        const yy = y1 - j, zz = 0.35 + k * 0.4;
+        caixa(g, i - cx, yy, -zz, i2 - cx, yy + 1, zz, [d[p], d[p + 1], d[p + 2]]);
+        i = i2; } }
+    subir(g, false); g.p = g.c = null;
+    const m = { g, h: y1 - y0 + 1 }; modelos.set(e, m); return m;
+  }
+  function objeto(e, x, y, z, tam, ang) { const m = modeloEmoji(e); if (m) fila.push({ m, x, y, z, s: tam / 14, ang: ang || 0 }); }
   function sombra(x, y, z, r) { const c = [0, 0, 0], yy = y + 0.04;
     quad(sombras, [x - r, yy, z - r * 0.7], [x + r, yy, z - r * 0.7], [x + r, yy, z + r * 0.7], [x - r, yy, z + r * 0.7], c, 1, 70); }
 
@@ -358,7 +398,13 @@ window.Ilha3D = (function () {
     const emSala = o.sala || null;
     let s = null;
     if (emSala) s = montarSala(emSala);
-    if (cam.emSala !== emSala) { cam.emSala = emSala; cam.ok = false; }
+    if (cam.emSala !== emSala) {
+      if (emSala && !cam.emSala) cam.yawIlha = cam.yawAlvo;
+      if (emSala) { cam.yaw = cam.yawAlvo = 0; cam.zoomIlha = cam.zoomIlha || cam.zoom; }
+      else if (cam.yawIlha !== undefined) cam.yaw = cam.yawAlvo = cam.yawIlha;
+      cam.emSala = emSala; cam.ok = false; }
+    if (s && o.seguir && o.atras !== undefined) {     // sala: a câmera vai para trás do boneco enquanto ele anda
+      let d = o.atras + Math.PI - cam.yawAlvo; d = Math.atan2(Math.sin(d), Math.cos(d)); cam.yawAlvo += d * 0.035; }
     // câmera
     cam.yaw += (cam.yawAlvo - cam.yaw) * 0.15;
     const alvo = o.alvo;
@@ -366,22 +412,25 @@ window.Ilha3D = (function () {
     else for (let k = 0; k < 3; k++) cam.alvo[k] += (alvo[k] - cam.alvo[k]) * 0.12;
     const asp = larg / alt_, fov = 0.9;
     let dist, pitch;
-    if (s) {             // sala: enquadra a sala inteira
-      const lw = (s.w / 2 + 4) / (Math.tan(fov / 2) * asp), ld = ((s.h - s.P) / 2 + 8) / Math.tan(fov / 2);
-      dist = Math.min(Math.max(lw, ld) * 1.05, 76) * cam.zoom; pitch = 0.88;   // celular em pé: chega mais perto e segue o boneco
-    } else { dist = 46 * cam.zoom; pitch = cam.pitch; }
-    const ch = Math.cos(pitch) * dist;
+    let ch;
+    if (s) {             // sala: câmera de perto, atrás do boneco (sem sair pela parede do fundo nem pelos lados)
+      dist = 42 * cam.zoom; pitch = 0.55; ch = Math.cos(pitch) * dist;
+      const sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw), A = cam.alvo;
+      if (cy < -0.01) ch = Math.min(ch, (A[2] - (s.P + 1.5)) / -cy);
+      if (sy > 0.01) ch = Math.min(ch, (s.w - 1.5 - A[0]) / sy); else if (sy < -0.01) ch = Math.min(ch, (A[0] - 1.5) / -sy);
+      ch = Math.max(2.5, ch);
+    } else { dist = 46 * cam.zoom; pitch = cam.pitch; ch = Math.cos(pitch) * dist; }
     olho = [cam.alvo[0] + Math.sin(cam.yaw) * ch, cam.alvo[1] + Math.sin(pitch) * dist, cam.alvo[2] + Math.cos(cam.yaw) * ch];
     VP = mult(persp(fov, asp, 0.5, 900), olhar(olho, cam.alvo)); INV = inverter(VP);
     gl.viewport(0, 0, cv.width, cv.height);
-    const ceu = s ? [0.043, 0.051, 0.11] : [0.62, 0.83, 0.98];
+    const ceu = s ? (o.clima && o.clima.ceu) || [0.043, 0.051, 0.11] : [0.62, 0.83, 0.98], tn = s && o.clima && o.clima.tinta || [1, 1, 1];
     gl.clearColor(ceu[0], ceu[1], ceu[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(prog);
     gl.uniformMatrix4fv(U_.m, false, new Float32Array(VP)); gl.uniform1f(U_.t, tempo); gl.uniform3fv(U_.olho, olho);
-    gl.uniform2f(U_.nev, s ? 1e5 : 110 + dist, s ? 1e5 + 1 : 260 + dist * 1.5); gl.uniform3fv(U_.ceu, ceu);
+    gl.uniform2f(U_.nev, s ? 1e5 : 110 + dist, s ? 1e5 + 1 : 260 + dist * 1.5); gl.uniform3fv(U_.ceu, ceu); gl.uniform3fv(U_.tinta, tn);
     gl.uniform4f(U_.fixa, 0, 0, 0, 0); gl.uniform1f(U_.alfa, 1);
     gl.uniform4f(U_.furo, 0, 0, 0, 0);
-    if (!s && o.eu) {                                  // furo em volta do boneco (só na ilha)
+    if (o.eu) {                                        // furo em volta do boneco (na ilha e nas salas)
       const m = VP, [x, y, z] = o.eu, cl = (yy) => [m[0] * x + m[4] * yy + m[8] * z + m[12], m[1] * x + m[5] * yy + m[9] * z + m[13], m[3] * x + m[7] * yy + m[11] * z + m[15]];
       const pe = cl(y), ca = cl(y + 6), cy = (pe[1] / pe[2] + ca[1] / ca[2]) / 2, alto = Math.abs(ca[1] / ca[2] - pe[1] / pe[2]);
       gl.uniform4f(U_.furo, (pe[0] / pe[2] + ca[0] / ca[2]) / 2, cy, pe[2] - 1.5, Math.max(0.12, alto * 1.35));
@@ -395,6 +444,10 @@ window.Ilha3D = (function () {
       for (const p of pedacos) if (p.z1 > cam.alvo[2] - lim && p.z0 < cam.alvo[2] + lim) desenhar(p.g);
     }
     subir(dyn, true); desenhar(dyn);
+    for (const f of fila) {                            // objetos de bloquinhos: cada um com sua posição, giro e tamanho
+      const c = Math.cos(f.ang) * f.s, n = Math.sin(f.ang) * f.s;
+      gl.uniformMatrix4fv(U_.m, false, new Float32Array(mult(VP, [c, 0, -n, 0, 0, f.s, 0, 0, n, 0, c, 0, f.x, f.y, f.z, 1]))); desenhar(f.m.g); }
+    gl.uniformMatrix4fv(U_.m, false, new Float32Array(VP));
     subir(eu, true);
     gl.uniform4f(U_.furo, 0, 0, 0, 0);                 // o próprio boneco nunca é cortado
     gl.enable(gl.BLEND); gl.depthMask(false);
@@ -403,6 +456,7 @@ window.Ilha3D = (function () {
       gl.depthFunc(gl.LESS); gl.uniform4f(U_.fixa, 0, 0, 0, 0); gl.uniform1f(U_.alfa, 1);
     }
     subir(sombras, true); desenhar(sombras);
+    if (brilho.n) { gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.uniform3f(U_.tinta, 1, 1, 1); subir(brilho, true); desenhar(brilho); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
     gl.depthMask(true); gl.disable(gl.BLEND);
     desenhar(eu);
   }
@@ -410,9 +464,15 @@ window.Ilha3D = (function () {
   // altura do chão onde dá para andar (ponte e trapiche são mais altos)
   function chao(x, z) { x |= 0; z |= 0; if (!deckA || x < 0 || z < 0 || x >= W || z >= H) return 0; return deckA[z * W + x]; }
   function aguaEm() { return AGUA; }
+  // pontos do mar com água em volta (raio r) para os bichos do mar
+  function pontosMar(r) { const out = [], mar_ = (x, z) => x < 0 || z < 0 || x >= W || z >= H || tipoA[z * W + x] === 3;
+    for (let z = 6; z < H - 6; z += 6) for (let x = 6; x < W - 6; x += 6) { if (!mar_(x, z)) continue; let ok = true;
+      for (let k = 0; k < 16 && ok; k++) { const a = k / 16 * 6.2832; for (const f of [0.5, 1]) if (!mar_(Math.round(x + Math.cos(a) * r * f), Math.round(z + Math.sin(a) * r * f))) ok = false; }
+      if (ok) out.push([x, z]); }
+    return out; }
   return {
     iniciar(canvas) { try { return iniciarGL(canvas); } catch (e) { console.warn("3D indisponível", e); return false; } },
-    montarIlha, tamanho, proj, tocar, comecar, boneco, barco, veiculo, sprite, render, chao, aguaEm,
+    montarIlha, tamanho, proj, tocar, comecar, boneco, barco, veiculo, sprite, render, chao, aguaEm, pontosMar, objeto, luzCaixa, poca, feixe,
     caixa: (x0, y0, z0, x1, y1, z1, c) => caixa(dyn, x0, y0, z0, x1, y1, z1, c),
     caixaR: (ox, oy, oz, ang, x0, y0, z0, x1, y1, z1, c) => caixaR(dyn, ox, oy, oz, ang, x0, y0, z0, x1, y1, z1, c),
     sombra, alturaSala: (d, x, z) => montarSala(d).topoEm(x - 0.3, z - 0.3, x + 0.3, z + 0.3),

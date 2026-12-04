@@ -1050,6 +1050,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     "📋 B.O.: o malandro da praia vendeu um coco sem água 🥥", "📋 B.O.: capivara invadiu a lagoa de novo 🦫"];
   async function fazerPonto(p) {
     const def = sala.def;
+    if (modo3d && !sentado) efeito3D(p);
     if (sentado) return levantar();
     switch (p.acao) {
       case "sentar": sentar(p, ""); return avisar("🪑 Você sentou. Pode comer o que tem na mochila 🎒", 3000);
@@ -1407,6 +1408,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const id = qsDemo.get("sala"), en = ENTRADAS.find(e => e[1] === id);
     setTimeout(() => { entrarSala({ id, lugar: en ? en[0] : "", dono: id === "tattoo" ? "@o_tokyo__" : null });
       const sp = qsDemo.get("salapos"); if (sp) { const [x, y] = sp.split(",").map(Number); pos = { x, y }; } }, 300); }
+  if (modoDemo() && qsDemo.get("pos")) setTimeout(() => { const [x, y] = qsDemo.get("pos").split(",").map(Number); pos = { x, y }; }, 300);   // teste: ?demo=...&pos=x,y
   $("sair").onclick = sairSala;
   $("cctv").onclick = () => { cctv = null; levantar(); };
   if (modoDemo() && qsDemo.get("entrega")) setTimeout(() => {        // teste/vídeo no PC: entrega já em andamento, perto da casa
@@ -1927,6 +1929,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         if (pr) troncos.push([(pr.x0 + pr.x1) / 2, (pr.y0 + pr.y1) / 2]);
         R3.montarIlha(lerPixels(alt), lerPixels(cor), alt.width, alt.height, troncos, casas.map(c => [c.bx, c.by + 5]));
         R3.tamanho(innerWidth, innerHeight); pronto3d = true;
+        montarMar3D();
       } catch (e) { montando3d = false; localStorage.removeItem("ilha_3d"); return avisar("😕 Esse aparelho não abriu o modo 3D. Continue no 2D!", 4500); }
       montando3d = false;
     }
@@ -2003,7 +2006,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     return p;
   }
   function texto3D(txt, x, y, z, tam, cor, emoji) {      // escrita/emoji presos num ponto do 3D (placas, decoração)
-    const p = R3.proj(x, y, z); if (!p) return; const G = R3.escala(x, y, z);
+    const p = R3.proj(x, y, z); if (!p) return; const G = Math.min(5, R3.escala(x, y, z));
     ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
     if (emoji) ctx.font = `${Math.round(tam * G)}px sans-serif`; else { ctx.font = `bold ${Math.round(tam * G)}px monospace`; ctx.fillStyle = cor; }
     ctx.fillText(txt, p.x, p.y);
@@ -2061,6 +2064,179 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     return txts;
   }
 
+  // ---------- 🦈🐬🐋 bichos do mar (só no 3D) ----------
+  let mar3d = [];
+  const avisosMar = new Set();
+  function montarMar3D() {
+    let sem = 7; const rnd = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
+    const escolher = (lista, n, tipo) => { const l = lista.slice(); for (let i = l.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [l[i], l[j]] = [l[j], l[i]]; }
+      for (const [x, z] of l) { if (n <= 0) break; if (mar3d.some(m => Math.hypot(m.x - x, m.z - z) < 70)) continue; mar3d.push({ tipo, x, z, f: rnd() * 20 }); n--; } };
+    escolher(R3.pontosMar(24), 2, "baleia");
+    const meio = R3.pontosMar(12);
+    escolher(meio, 4, "golfinho"); escolher(meio, 4, "tubarao");
+  }
+  if (modoDemo()) window.__mar = () => mar3d;
+  function respingo(x, z, s, n, r) {                     // gotinhas brancas saindo da água
+    if (s <= 0 || s >= 1) return; const A = R3.aguaEm();
+    for (let k = 0; k < n; k++) { const a = k / n * 6.2832, d = s * r, h = Math.sin(s * Math.PI) * r * 0.9, t = 0.28 * (1 - s) + 0.1;
+      R3.caixa(x + Math.cos(a) * d - t, A + h, z + Math.sin(a) * d - t, x + Math.cos(a) * d + t, A + h + t * 2, z + Math.sin(a) * d + t, "#f4faff"); }
+    R3.poca(x, z, r * (0.6 + s), "#ffffff", 120 * (1 - s), A);
+  }
+  function mar3D(agora) {
+    const t = agora / 1000, A = R3.aguaEm();
+    for (const m of mar3d) {
+      const dd = Math.hypot(m.x - pos.x, m.z - pos.y); if (dd > 240) continue;
+      if (barco && dd < 50 && !avisosMar.has(m)) { avisosMar.add(m);
+        avisar(m.tipo === "tubarao" ? "🦈 Barbatana à vista! Tem tubarão rodando por aqui..." : m.tipo === "baleia" ? "🐋 Uma baleia! Fica de olho que ela solta água!" : "🐬 Golfinhos pulando perto do barco!", 4000); }
+      if (m.tipo === "tubarao") {
+        const th = t * 0.45 + m.f, R = 9, x = m.x + Math.cos(th) * R, z = m.z + Math.sin(th) * R, ang = Math.atan2(-Math.sin(th), Math.cos(th));
+        const y = A - 0.35 + Math.sin(t * 2 + m.f) * 0.12, B = (a, b, c, d, e, f, cor) => R3.caixaR(x, y, z, ang, a * 1.7, b * 1.7, c * 1.7, d * 1.7, e * 1.7, f * 1.7, cor);
+        B(-0.18, 0, -1.3, 0.18, 0.8, 0.7, "#3a4450"); B(-0.16, 0.8, -1.2, 0.16, 1.5, 0.2, "#3a4450"); B(-0.14, 1.5, -1.1, 0.14, 2.1, -0.25, "#3a4450"); B(-0.12, 2.1, -1.05, 0.12, 2.5, -0.6, "#2e3640");
+        const tl = th - 0.42, tx = m.x + Math.cos(tl) * R, tz = m.z + Math.sin(tl) * R;   // pontinha do rabo
+        R3.caixaR(tx, A - 0.3 + Math.abs(Math.sin(t * 5)) * 0.2, tz, ang + Math.sin(t * 5) * 0.4, -0.08, 0, -0.3, 0.08, 1.0, 0.35, "#4a5662");
+        for (let k = 1; k <= 6; k++) { const a = th - k * 0.07, r = 0.35 - k * 0.04, wx = m.x + Math.cos(a) * (R + (k % 2 ? 0.5 : -0.5)), wz = m.z + Math.sin(a) * (R + (k % 2 ? 0.5 : -0.5));
+          R3.caixa(wx - r, A + 0.02, wz - r, wx + r, A + 0.1, wz + r, "#eef6ff"); }
+      } else if (m.tipo === "golfinho") {
+        for (let k = 0; k < 3; k++) {
+          const u = ((t + m.f + k * 1.7) % 5.2) / 1.4; if (u > 1.35) continue;
+          const h = t * 0.08 + m.f + k * 2.1, fx = Math.sin(h), fz = Math.cos(h), ox = m.x + fz * (k - 1) * 4, oz = m.z - fx * (k - 1) * 4;
+          const pt = (v) => [ox + fx * (v - 0.5) * 10, A - 1 + Math.sin(Math.max(0, Math.min(1, v)) * Math.PI) * 5, oz + fz * (v - 0.5) * 10];
+          if (u < 1) { const tam = [0.7, 0.8, 0.78, 0.62, 0.45, 0.3];
+            for (let j = 0; j < 6; j++) { const v = u - j * 0.05; if (v < 0) break; const [x, y, z] = pt(v), r = tam[j], B = (a, b, c, d, e, f, cor) => R3.caixaR(x, y, z, h, a, b, c, d, e, f, cor);
+              B(-r, -r, -0.55, r, r, 0.55, "#5a7a9e"); if (j === 1 || j === 2) B(-r * 0.8, -r - 0.06, -0.5, r * 0.8, -r * 0.3, 0.5, "#d4dee8");
+              if (j === 0) { B(-0.28, -0.35, 0.5, 0.28, 0.05, 1.15, "#5a7a9e"); B(-0.4, 0.15, 0.56, -0.2, 0.35, 0.62, "#141418"); B(0.2, 0.15, 0.56, 0.4, 0.35, 0.62, "#141418"); }
+              if (j === 2) B(-0.1, r, -0.4, 0.1, r + 0.75, 0.15, "#4a6a8e");
+              if (j === 5) B(-1.0, -0.12, -0.35, 1.0, 0.12, 0.1, "#4a6a8e"); } }
+          const [sx, , sz] = pt(0), [ex, , ez] = pt(1);
+          respingo(sx, sz, u / 0.3, 8, 1.6); respingo(ex, ez, (u - 0.92) / 0.4, 10, 2);
+        }
+      } else {                                           // baleia: sobe, solta água, mergulha mostrando o rabo
+        const th = t * 0.05 + m.f, R = 16, x = m.x + Math.cos(th) * R, z = m.z + Math.sin(th) * R, ang = Math.atan2(-Math.sin(th), Math.cos(th));
+        const ph = (t + m.f * 3) % 17, sb = ph < 9 ? Math.sin(ph / 9 * Math.PI) : 0, yt = A - 1.6 + sb * 2.1, B = (a, b, c, d, e, f, cor) => R3.caixaR(x, yt, z, ang, a, b, c, d, e, f, cor);
+        if (sb > 0.05) { B(-2.2, -3.4, -7, 2.2, 0, 6, "#33465e"); B(-1.8, -3, 6, 1.8, -0.3, 8.6, "#33465e"); B(-1.1, 0, -5, 1.1, 0.28, 3.5, "#3e5470");
+          B(-1.9, -1.1, 7.2, -1.75, -0.7, 7.6, "#101820"); B(1.75, -1.1, 7.2, 1.9, -0.7, 7.6, "#101820"); R3.poca(x, z, 9, "#ffffff", 60 * sb, A); }
+        if (ph > 2.5 && ph < 5.5 && sb > 0.4) {           // jato de água
+          const bx = x + Math.sin(ang) * 4.5, bz = z + Math.cos(ang) * 4.5;
+          for (let k = 0; k < 14; k++) { const fr = (ph * 1.6 + k / 14) % 1, a = k * 2.4, sp = fr * fr * 2.2, y = yt + 0.3 + fr * 7 - fr * fr * 2, q = 0.55 * (1 - fr) + 0.18;
+            R3.caixa(bx + Math.cos(a) * sp - q, y, bz + Math.sin(a) * sp - q, bx + Math.cos(a) * sp + q, y + q * 2, bz + Math.sin(a) * sp + q, "#f0f8ff"); } }
+        if (ph > 10 && ph < 14) {                         // rabo saindo da água no mergulho
+          const q = (ph - 10) / 4, rx = x - Math.sin(ang) * 6, rz = z - Math.cos(ang) * 6, fy = A - 1.5 + Math.sin(q * Math.PI) * 5.5;
+          R3.caixaR(rx, fy, rz, ang, -0.7, -4, -0.7, 0.7, 0, 0.7, "#33465e");
+          R3.caixaR(rx, fy, rz, ang, -3.2, 0, -0.9, -0.3, 0.7, 0.5, "#33465e"); R3.caixaR(rx, fy, rz, ang, 0.3, 0, -0.9, 3.2, 0.7, 0.5, "#33465e");
+          R3.caixaR(rx, fy, rz, ang, -3.2, 0.7, -0.9, -2.2, 1.3, 0.2, "#33465e"); R3.caixaR(rx, fy, rz, ang, 2.2, 0.7, -0.9, 3.2, 1.3, 0.2, "#33465e");
+          respingo(rx, rz, q, 12, 3); }
+      }
+    }
+  }
+
+  // ---------- salas no 3D: objetos de verdade, luz de cada lugar e móveis que reagem ----------
+  const CLIMA = { "Fazenda da Ilha": "ceu", "Horta no terraço": "ceu", "Piscina na cobertura": "ceu", "Catedral": "vitral",
+    "Pub de Rock do Marcos": "show", "Espaço de Eventos": "show", "Estúdio de música": "show", "Sala de games": "show", "Home cinema": "show" };
+  const BICHO3D = new Set(["🐔", "🐦", "🐟", "🦐", "🦁", "🐉"]);
+  let fx3d = [];
+  function efeito3D(p) {                                // ao usar um móvel: estrelinhas e o emoji da ação subindo
+    const e = (p.txt || "✨").split(" ")[0], t0 = performance.now(), cores = ["#ffd84a", "#ff6aa8", "#4af0e8", "#7ae05a", "#ffffff"];
+    const conf = Array.from({ length: 16 }, (_, k) => ({ a: k / 16 * 6.2832 + Math.random() * 0.4, v: 3 + Math.random() * 4, up: 6 + Math.random() * 5, c: cores[k % cores.length] }));
+    fx3d.push({ x: p.x, z: p.y, t0, e, conf });
+  }
+  function clima3D(d, agora) {
+    const tipo = CLIMA[d.nome] || "lampada", P = d.parede, t = agora / 1000, mz = (P + d.h) / 2;
+    for (let k = 0; k < 16; k++) {                       // poeirinha / pólen flutuando
+      const x = (k * 37.3 + t * (0.6 + k % 3 * 0.3)) % d.w, z = P + 2 + (k * 23.7 + Math.sin(t * 0.4 + k) * 3) % (d.h - P - 2), y = 2 + (k * 5.3 + Math.sin(t * 0.7 + k) * 1.5) % 9;
+      R3.luzCaixa(x - 0.12, y - 0.12, z - 0.12, x + 0.12, y + 0.12, z + 0.12, tipo === "ceu" ? "#fff8c0" : "#fff4d8", 150); }
+    if (tipo === "ceu") {
+      for (let k = 0; k < 3; k++) { const x = ((k * 31 + t * 1.2) % (d.w + 40)) - 20, y = P + 5 + k * 1.5, z = P - 8 - k * 5;
+        R3.caixa(x - 5, y, z - 2, x + 5, y + 2, z + 2, "#ffffff"); R3.caixa(x - 2.5, y + 2, z - 1.5, x + 3, y + 3.6, z + 1.5, "#ffffff"); }
+      R3.poca(d.w * 0.55, mz + 4, d.w * 0.45, "#fff4c0", 40);
+      return { ceu: [0.55, 0.8, 0.98], tinta: [1.05, 1.03, 0.96] };
+    }
+    if (tipo === "vitral") {
+      [[8, "#ff6060"], [19, "#6a9aff"], [41, "#ffd850"], [52, "#60d080"]].forEach(([x, c], k) => {
+        if (x < d.w) R3.feixe(x, P - 5, P + 0.6, x + Math.sin(t * 0.3 + k) * 1.5 + (x < d.w / 2 ? 4 : -4), P + 17, 4.5, c, 34); });
+      return { ceu: [0.05, 0.045, 0.08], tinta: [0.96, 0.92, 0.88] };
+    }
+    if (tipo === "show") {
+      ["#ff3ad0", "#3ae8ff", "#ffe03a", "#7a5aff"].forEach((c, k) => {
+        const bx = d.w / 2 + Math.sin(t * 0.9 + k * 1.7) * d.w * 0.33, bz = mz + Math.cos(t * 0.7 + k * 2.3) * (d.h - P) * 0.3;
+        R3.feixe(d.w * (k + 0.5) / 4, P + 9, P + 2, bx, bz, 4, c, 46); });
+      const gx = d.w / 2, gy = P + 7, gz = mz;                 // globo espelhado girando
+      for (let k = 0; k < 4; k++) R3.caixaR(gx, gy - 1.2, gz, t * 1.5 + k * 0.4, -1.2 + k * 0.1, 0, -1.2 + k * 0.1, 1.2 - k * 0.1, 2.4, 1.2 - k * 0.1, k % 2 ? "#e8e8f0" : "#b0b0c8");
+      R3.caixa(gx - 0.06, gy + 1.2, gz - 0.06, gx + 0.06, gy + 6, gz + 0.06, "#303038");
+      return { ceu: [0.03, 0.02, 0.06], tinta: [0.82, 0.78, 0.96] };
+    }
+    const n = d.w > 64 ? 4 : 3;                          // lâmpadas penduradas com luz amarelinha
+    for (let k = 0; k < n; k++) { const x = d.w * (k + 0.5) / n, y = P + 5, bal = Math.sin(t * 0.8 + k) * 0.15;
+      R3.caixa(x - 0.05 + bal, y + 1.2, mz - 0.05, x + 0.05 + bal, y + 8, mz + 0.05, "#2a2a30");
+      R3.caixa(x - 1.1 + bal, y + 0.5, mz - 1.1, x + 1.1 + bal, y + 1.3, mz + 1.1, "#3a3a44");
+      R3.caixa(x - 0.5 + bal, y, mz - 0.5, x + 0.5 + bal, y + 0.55, mz + 0.5, "#fff6c8");
+      R3.feixe(x + bal, y, mz, x, mz, 8, "#ffe0a0", 22); }
+    return { ceu: [0.05, 0.045, 0.07], tinta: [1.0, 0.96, 0.9] };
+  }
+  function moveisSala3D(d, agora, pp) {
+    const P = d.parede, t = agora / 1000, yaw = R3.yaw;
+    for (const o of d.deco || []) {
+      if (!o.e) continue;
+      if (o.y <= P) {
+        if (o.e === "☀️" && CLIMA[d.nome] === "ceu") { R3.objeto("☀️", d.w * 0.78, P + 4, P - 10, 9, Math.sin(t * 0.5) * 0.3); continue; }
+        R3.objeto(o.e, o.x, P - o.y, P + 0.45, o.tam, 0); continue; }
+      const zz = Math.min(d.h - 0.5, o.y + 0.8), bicho = BICHO3D.has(o.e);
+      let x = o.x, hop = 0, ang = yaw;
+      if (bicho) { x += Math.sin(t * 0.5 + o.x) * 1.5; hop = Math.abs(Math.sin(t * 5 + o.x)) * 0.5; ang += Math.sin(t * 0.8 + o.x) * 0.7; }
+      if (pp && Math.hypot(o.x - pp.x, zz - pp.y) < pp.r + 7) hop += Math.abs(Math.sin(t * 7)) * 0.9;   // pulinho perto de onde dá para usar
+      R3.objeto(o.e, x, R3.alturaSala(d, o.x, zz) + 0.05 + hop, zz, o.tam, ang);
+    }
+  }
+  function moveisTextos3D(d) {                          // escritas (placas, nomes) por cima, depois do 3D
+    const P = d.parede;
+    for (const o of d.deco || []) { if (o.e) continue;
+      if (o.y <= P) texto3D(o.txt, o.x, P - o.y, P + 0.5, o.tam, o.c, false);
+      else { const zz = Math.min(d.h - 0.5, o.y + 0.8); texto3D(o.txt, o.x, R3.alturaSala(d, o.x, zz) + 0.05, zz, o.tam, o.c, false); } }
+  }
+  function destaque3D(d, pp, agora) {                   // o móvel acende e aparece o balão "toque para usar"
+    const P = d.parede, t = agora / 1000, k = 0.5 + 0.5 * Math.sin(t * 6);
+    let best = null, bd = Infinity;
+    for (const m of d.moveis) { if (m.y + m.h <= P || m.w * m.h > 400) continue;
+      const z0 = Math.max(m.y, P), cx = Math.max(m.x, Math.min(pp.x, m.x + m.w)), cz = Math.max(z0, Math.min(pp.y, m.y + m.h));
+      const dd = Math.hypot(cx - pp.x, cz - pp.y) + (m.s ? 0 : 3); if (dd < bd) { bd = dd; best = m; } }
+    let cx = pp.x, cz = pp.y, top = 0.3;
+    if (best && bd < pp.r + 3) {
+      const x0 = best.x - 0.3, x1 = best.x + best.w + 0.3, z0 = Math.max(best.y, P) - 0.3, z1 = best.y + best.h + 0.3;
+      top = Math.max(0.6, R3.alturaSala(d, (x0 + x1) / 2, (z0 + z1) / 2)) + 0.3; cx = (x0 + x1) / 2; cz = (z0 + z1) / 2;
+      const e = 0.16, c = "#ffd84a";
+      for (const [a, b] of [[x0, z0], [x1 - e, z0], [x0, z1 - e], [x1 - e, z1 - e]]) R3.caixa(a, 0, b, a + e, top, b + e, c);
+      for (const y of [0.02, top - e]) { R3.caixa(x0, y, z0, x1, y + e, z0 + e, c); R3.caixa(x0, y, z1 - e, x1, y + e, z1, c); R3.caixa(x0, y, z0, x0 + e, y + e, z1, c); R3.caixa(x1 - e, y, z0, x1, y + e, z1, c); }
+      R3.luzCaixa(x0, 0, z0, x1, top, z1, "#ffd84a", 30 + 40 * k);
+    }
+    R3.poca(cx, cz, 5 + k, "#ffd84a", 70 + 50 * k);
+    const my = top + 2.2 + Math.abs(Math.sin(t * 3)) * 0.8;            // "!" dourado girando em cima
+    R3.caixaR(cx, my + 0.9, cz, t * 2, -0.3, 0, -0.3, 0.3, 1.6, 0.3, "#ffd84a"); R3.caixaR(cx, my, cz, t * 2, -0.3, 0, -0.3, 0.3, 0.6, 0.3, "#ffd84a");
+    return { x: cx, y: my + 3, z: cz };
+  }
+  function balao3D(b, txt) {
+    const p = R3.proj(b.x, b.y, b.z); if (!p) return;
+    ctx.font = "bold 13px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const msg = "👆 " + txt, w = ctx.measureText(msg).width + 18, x = Math.max(w / 2 + 4, Math.min(tela.width - w / 2 - 4, p.x)), y = Math.max(70, p.y - 14);
+    ctx.fillStyle = "#14182ef0"; ctx.fillRect(x - w / 2, y - 13, w, 26); ctx.strokeStyle = "#ffd84a"; ctx.lineWidth = 2; ctx.strokeRect(x - w / 2, y - 13, w, 26);
+    ctx.beginPath(); ctx.moveTo(x - 6, y + 13); ctx.lineTo(x + 6, y + 13); ctx.lineTo(x, y + 20); ctx.closePath(); ctx.fillStyle = "#ffd84a"; ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.fillText(msg, x, y + 1); ctx.textBaseline = "alphabetic";
+  }
+  function fx3D(agora) {
+    fx3d = fx3d.filter(f => agora - f.t0 < 1800);
+    for (const f of fx3d) {
+      const s = (agora - f.t0) / 1000, base = R3.alturaSala(sala.def, f.x, f.z);
+      for (const c of f.conf) { const y = base + 1 + c.up * s - 9 * s * s; if (y < 0) continue; const x = f.x + Math.cos(c.a) * c.v * s, z = f.z + Math.sin(c.a) * c.v * s;
+        R3.caixaR(x, y, z, s * 8 + c.a, -0.22, -0.22, -0.22, 0.22, 0.22, 0.22, c.c); }
+      R3.poca(f.x, f.z, 2 + s * 8, "#ffffff", Math.max(0, 160 * (1 - s / 0.8)));
+    }
+  }
+  function fx3D2(agora) {
+    for (const f of fx3d) {
+      const s = (agora - f.t0) / 1000, base = R3.alturaSala(sala.def, f.x, f.z);
+      const p = R3.proj(f.x, base + 3 + s * 6, f.z); if (p) { ctx.globalAlpha = Math.max(0, 1 - s / 1.8); ctx.font = `${Math.round(26 + s * 10)}px sans-serif`; ctx.textAlign = "center";
+        ctx.fillText(f.e, p.x, p.y); ctx.fillText(f.e, p.x - 26, p.y + 18 - s * 10); ctx.fillText(f.e, p.x + 26, p.y + 12 - s * 14); ctx.globalAlpha = 1; }
+    }
+  }
+
   function quadro3D(dt, agora) {
     ctx.clearRect(0, 0, tela.width, tela.height);
     if (fute) { desenharFute(dt, agora); return; }
@@ -2090,9 +2266,13 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         pula: o.t === "🥋" || o.t === "🏋️" ? Math.abs(Math.sin(agora / 110)) : 0, vm: o.ve && !o.b && !o.sa ? o.vm || 1.3 : 0 }, false);
       lista.push({ o, nm, cab });
     }
-    let rot = [];
+    let rot = [], clima = null, pp3 = null, bal = null;
     if (sala) {
       rot = salaFixos3D(agora);
+      clima = clima3D(sala.def, agora);
+      pp3 = sentado ? null : pontoPerto();
+      moveisSala3D(sala.def, agora, pp3);
+      if (pp3) bal = destaque3D(sala.def, pp3, agora);
       salaView = { G: 6, ox: 0, oy: 130 };
     } else {
       // bichinhos, pombos, frutas, casas melhoradas, obra e rede do futevôlei
@@ -2107,7 +2287,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         R3.sprite(PX_POMBO, COR_POMBO, q.x, Math.abs(Math.sin(agora / 180 + p.fase)) * 0.4, q.y, 0.45, Math.cos(agora / 1300 + p.fase) > 0 ? 1 : -1, 1.2, 0); }
       for (const a of ARV) { const n = frutasN[a.id] || 0; if (!n || Math.abs(a.x - pos.x) > 140 || Math.abs(a.y - pos.y) > 180) continue;
         [[-2, -2], [2, -1], [0, 2]].slice(0, n).forEach(([dx, dy]) => R3.caixa(a.x + dx * 1.3 - 0.5, 2.1, a.y + dy * 1.3 - 0.5, a.x + dx * 1.3 + 0.5, 3.1, a.y + dy * 1.3 + 0.5, FRUTA_COR[a.fruta] || "#e04040")); }
-      casas3D();
+      casas3D(); mar3D(agora);
       const ob = obra3D(); if (ob) rot.push(ob);
       if (Math.abs(REDE.x0 - pos.x) < 150 && Math.abs(REDE.y - pos.y) < 200) {
         R3.caixa(REDE.x0, 0, REDE.y - 0.3, REDE.x0 + 0.6, 6, REDE.y + 0.3, "#6e4a2a"); R3.caixa(REDE.x1, 0, REDE.y - 0.3, REDE.x1 + 0.6, 6, REDE.y + 0.3, "#6e4a2a");
@@ -2116,15 +2296,16 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         rot.push({ txt: "🏐", x: REDE.x1 + 2.5, y: 0, z: REDE.y, emoji: 2.6 });
       }
     }
-    R3.render({ alvo: sala ? [sala.def.w / 2 * 0.45 + pos.x * 0.55, 0, (sala.def.parede + sala.def.h) / 2 * 0.5 + pos.y * 0.5] : [pos.x, cabEu[4] + 3, pos.y], sala: sala ? sala.def : null, t: agora / 1000, eu: barco ? null : [pos.x, cabEu[4], pos.y] });
+    if (sala) fx3D(agora);
+    R3.render({ alvo: sala ? [pos.x, cabEu[4] + 4, pos.y] : [pos.x, cabEu[4] + 3, pos.y], sala: sala ? sala.def : null, t: agora / 1000, eu: barco ? null : [pos.x, cabEu[4], pos.y],
+      atras: cabEu[3], seguir: andando && !alvo, clima });
 
     // ----- por cima do 3D: decoração das salas, nomes, emojis, linha de pesca, seta -----
     if (sala) {
       const d = sala.def, P = d.parede;
-      for (const t of d.deco || []) {
-        if (t.y <= P) texto3D(t.e || t.txt, t.x, P - t.y, P + 0.5, t.tam, t.c, !!t.e);
-        else { const zz = Math.min(d.h - 0.5, t.y + 0.8); texto3D(t.e || t.txt, t.x, R3.alturaSala(d, t.x, zz) + 0.05, zz, t.tam, t.c, !!t.e); }
-      }
+      moveisTextos3D(d);
+      if (bal && pp3) balao3D(bal, pp3.txt);
+      if (fx3d.length) fx3D2(agora);
       texto3D("SAÍDA", d.w / 2, 0.3, d.h + 1.6, 1.5, "#ffcd50");
       for (const r of rot) texto3D(r[0], r[1], r[2], r[3], r[4], r[5]);
       if (arcade) { atualizarArcade(dt, agora); const a = arcade;
