@@ -137,7 +137,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     for (const c of casas) { const d = Math.hypot(c.bx - pos.x, c.by - pos.y); if (d < dm) { dm = d; melhor = c; } }
     const lu = lugares.filter(l => pos.x >= l.x0 - 3 && pos.x <= l.x1 + 3 && pos.y >= l.y0 - 3 && pos.y <= l.y1 + 3)
       .sort((a, b) => (b.prioridade || 0) - (a.prioridade || 0) || (a.x1 - a.x0) * (a.y1 - a.y0) - (b.x1 - b.x0) * (b.y1 - b.y0))[0];
-    if (lu && lu.nome === "Obra do Shopping" && obraAt && obraAt.pronta) return "📍 Shopping da Ilha · construído pelos moradores! 🛍️";
+    if (lu && lu.nome === "Obra do Shopping") return "📍 Shopping da Ilha · construído pelos moradores! 🛍️";
+    if (lu && lu.nome === "Obra do Estádio") return obraAt && obraAt.id === "estadio" && obraAt.pronta ? "📍 Estádio do Avaí · construído pelos moradores! 🏟️"
+      : `📍 Canteiro de obras da Prefeitura · Estádio do Avaí${obraAt && obraAt.id === "estadio" ? ": " + obraPct() + "%" : ""} 🧱`;
     if (lu && lu.prioridade) return "📍 " + lu.nome + " · " + lu.desc;
     if (melhor) return "🏠 Casa de " + melhor.nome + " · " + melhor.profissao;
     if (lu) return "📍 " + lu.nome + " · " + lu.desc;
@@ -970,7 +972,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (!SALAS[id]) continue;
       const ls = lugares.filter(l => l.nome === nomeL); if (ls.length && dentroMundo(ls)) return { id, txt, lugar: nomeL };
     }
-    if (obraAt && obraAt.pronta && obraAt.id === "shopping" && SALAS.shopping) {
+    if (SALAS.shopping) {                                  // o Shopping ficou pronto (03/12): sempre aberto
       const ls = lugares.filter(l => l.nome === "Obra do Shopping"); if (ls.length && dentroMundo(ls)) return { id: "shopping", txt: "🛍️ Entrar no Shopping da Ilha", lugar: "Obra do Shopping" }; }
     const eu = meuInsta(), mod = souModerador();
     let perto = null, dp = 9;
@@ -1169,7 +1171,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (t.e) { ctx.font = `${Math.round(t.tam * G)}px sans-serif`; ctx.fillText(t.e, ox + t.x * G, oy + t.y * G); }
       else { ctx.font = `bold ${Math.round(t.tam * G)}px monospace`; ctx.fillStyle = t.c; ctx.fillText(t.txt, ox + t.x * G, oy + t.y * G); }
     }
-    if (d.placa) { const top = (obraAt && obraAt.top || []).slice(0, 3).map(x => ((porInsta[(x.insta || "").toLowerCase()] || {}).nome || x.insta).toUpperCase());
+    if (d.placa) { const top = (shopTop || []).slice(0, 3).map(x => ((porInsta[(x.insta || "").toLowerCase()] || {}).nome || x.insta).toUpperCase());
       const [px, py] = d.placa; R(px - 17, py - 3, 34, 6.5, "#6e4a2a"); R(px - 16.5, py - 2.5, 33, 5.5, "#f0d898");
       ctx.fillStyle = "#4a2a10"; ctx.font = `bold ${Math.round(1.25 * G)}px monospace`; ctx.textAlign = "center";
       ctx.fillText("CONSTRUÍDO PELOS MORADORES", ox + px * G, oy + (py - 0.6) * G);
@@ -1215,20 +1217,26 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // ---------- OBRA COLETIVA (Shopping): a ilha inteira junta tijolos ----------
   // =====================================================================
   const qsDemo = new URLSearchParams(location.search);
+  let shopTop = null;                                    // quem construiu o Shopping (placa)
+  const OBRA_LUGAR = { shopping: "Obra do Shopping", estadio: "Obra do Estádio" };
   async function lerObra() {
-    if (sb && !(modoDemo() && qsDemo.get("obra"))) { const r = await sb.rpc("obra_agora"); if (!r.error && r.data) { obraAt = r.data; return; } }
-    if (modoDemo()) { const dd = JSON.parse(localStorage.getItem("ilha_obra_demo") || "null") || { t: +(qsDemo.get("obra") || 0), meus: 0 };
-      obraAt = { id: "shopping", nome: "Shopping da Ilha", emoji: "🛍️", meta: 500, tijolos: Math.min(500, dd.t), pronta: dd.t >= 500,
+    if (sb && !(modoDemo() && qsDemo.get("obra"))) { const r = await sb.rpc("obra_agora"); if (!r.error && r.data) { obraAt = r.data;
+      if (obraAt.id === "shopping") shopTop = obraAt.top;
+      else if (!shopTop) { const q = await sb.rpc("obra_info", { p_id: "shopping" }); if (!q.error && q.data) shopTop = q.data.top || []; }
+      return; } }
+    if (modoDemo()) { const dd = JSON.parse(localStorage.getItem("ilha_obra_demo2") || "null") || { t: +(qsDemo.get("obra") || 0), meus: 0 };
+      obraAt = { id: "estadio", nome: "Estádio do Avaí", emoji: "🏟️", meta: 1000, tijolos: Math.min(1000, dd.t), pronta: dd.t >= 1000,
         top: dd.meus ? [{ insta: "@demo", tijolos: dd.meus }] : [] }; }
   }
-  const salvarObraDemo = (soma) => { const dd = JSON.parse(localStorage.getItem("ilha_obra_demo") || "null") || { t: obraAt ? obraAt.tijolos : 0, meus: 0 };
-    dd.t = Math.min(500, dd.t + soma); dd.meus += soma; localStorage.setItem("ilha_obra_demo", JSON.stringify(dd)); };
+  const salvarObraDemo = (soma) => { const dd = JSON.parse(localStorage.getItem("ilha_obra_demo2") || "null") || { t: obraAt ? obraAt.tijolos : 0, meus: 0 };
+    dd.t = Math.min(1000, dd.t + soma); dd.meus += soma; localStorage.setItem("ilha_obra_demo2", JSON.stringify(dd)); };
   lerObra(); setInterval(lerObra, 60000);
   const obraPct = () => obraAt ? Math.floor(100 * obraAt.tijolos / obraAt.meta) : 0;
   const obraAberta = () => !!(obraAt && !obraAt.pronta);
   const obreiro = () => /constru|engenheir|eletric|solda/.test(sem(profissao || ""));
   function naObra() { if (sala || barco || pesca || fute) return false;
-    const ls = lugares.filter(l => l.nome === "Canteiro de Obras" || l.nome === "Obra do Shopping"); return ls.length && dentroMundo(ls); }
+    const lo = obraAt && OBRA_LUGAR[obraAt.id];
+    const ls = lugares.filter(l => l.nome === "Canteiro de Obras" || l.nome === lo); return ls.length && dentroMundo(ls); }
   async function abrirObra() {
     refazerJanela = abrirObra; if (!obraAt) await lerObra();
     if (!obraAt) { j2("🧱 Obra coletiva", ""); $("j2-lista").replaceChildren(linha("A obra coletiva abre em breve!", [])); return; }
@@ -1267,7 +1275,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       soma = data.tijolos - (obraAt ? obraAt.tijolos : 0); moedas = Number(data.moedas); obraAt = { ...obraAt, tijolos: data.tijolos, pronta: data.pronta }; }
     else { if (moedas < q) throw new Error("SEM_MOEDAS"); soma = Math.min(q, obraAt.meta - obraAt.tijolos); moedas -= soma; localStorage.setItem("ilha_moedas_demo", moedas); salvarObraDemo(soma); }
     if (conectado) canal.send({ type: "broadcast", event: "obra", payload: {} });
-    hud(); avisar(obraAt && obraAt.pronta ? "🎉 Sua doação TERMINOU a obra! A ilha agradece! 🛍️" : `💰 Obrigado! +${soma} tijolos na obra 🧱`, 4500);
+    hud(); avisar(obraAt && obraAt.pronta ? "🎉 Sua doação TERMINOU a obra! A ilha agradece! " + obraAt.emoji : `💰 Obrigado! +${soma} tijolos na obra 🧱`, 4500);
     await abrirObra();
   }
   let pagandoObra = false;
@@ -1282,40 +1290,42 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         moedas = Math.round((moedas + trab.info.salario / (meia ? 2 : 1)) * 100) / 100; localStorage.setItem("ilha_moedas_demo", moedas); salvarObraDemo(t); await lerObra(); }
       if (conectado) canal.send({ type: "broadcast", event: "obra", payload: {} });
       hud();
-      if (obraAt && obraAt.pronta) { trab = null; return avisar(`🎉🎉 A OBRA FICOU PRONTA! O ${obraAt.nome} foi construído pela ilha inteira! 🛍️`, 8000); }
+      if (obraAt && obraAt.pronta) { trab = null; return avisar(`🎉🎉 A OBRA FICOU PRONTA! O ${obraAt.nome} foi construído pela ilha inteira! ${obraAt.emoji}`, 8000); }
       if (trab) { trab.t0 = performance.now();
         avisar(`🧱 +${t} tijolo${t > 1 ? "s" : ""} na obra (${obraPct()}%) · +${fmt(moedas - antes)} 🪙. Continue parado para o próximo minuto!`, 4500); }
     } finally { pagandoObra = false; }
   }
   // a obra subindo no terreno (fundação → pilares → paredes → shopping pronto)
   function desenharObra(agora) {
-    if (!obraAt) return;
-    const ob = lugares.find(l => l.nome === "Obra do Shopping"); if (!ob) return;
-    const x0 = ob.x0 + 6, x1 = ob.x1 - 6, chaoY = ob.y1 - 10, alt = 30, w = x1 - x0;
-    const sx = (x0 - camX) * F, sy = (chaoY - camY) * F;
-    if (sx > tela.width + 20 || sx + w * F < -20 || sy < -20 || sy - alt * F > tela.height + 20) return;
+    // Shopping (pronto desde 03/12)
+    const ob = lugares.find(l => l.nome === "Obra do Shopping");
+    if (ob) { const x0 = ob.x0 + 6, x1 = ob.x1 - 6, chaoY = ob.y1 - 10, w = x1 - x0, sx = (x0 - camX) * F, sy = (chaoY - camY) * F;
+      if (!(sx > tela.width + 20 || sx + w * F < -20 || sy < -20 || sy - 30 * F > tela.height + 20)) {
+        const R = (a, b, ww, hh, cor) => { ctx.fillStyle = cor; ctx.fillRect(sx + a * F, sy - b * F - hh * F, ww * F, hh * F); };
+        R(-1, 0, w + 2, 24, "#e8e4f0"); R(-1, 22, w + 2, 3, "#8a4ac8");
+        for (let b = 3; b < 20; b += 5) R(1, b, w - 2, 3, "#7ac0f0");
+        for (let a = 4; a < w - 2; a += 6) R(a, 3, 0.6, 17, "#e8e4f0");
+        R(w / 2 - 3, 0, 6, 4, "#3a3050"); R(w / 2 - 0.2, 0, 0.4, 4, "#7ac0f0");
+        ["#e04848", "#f0c840", "#48b060", "#4880e0"].forEach((cor, k) => R(2 + k * (w - 4) / 4, 25, 1.5, 2, cor));
+        ctx.font = `bold ${Math.max(9, F * 2.6)}px monospace`; ctx.textAlign = "center"; ctx.fillStyle = "#fff";
+        ctx.fillText("SHOPPING", sx + w / 2 * F, sy - 22.3 * F); } }
+    // Estádio do Avaí (obra da Prefeitura)
+    const oe = lugares.find(l => l.nome === "Obra do Estádio"); if (!oe) return;
+    const p = obraAt && obraAt.id === "estadio" ? obraPct() : 0, pronto = obraAt && obraAt.id === "estadio" && obraAt.pronta;
+    const x0 = oe.x0 + 3, x1 = oe.x1 - 3, w = x1 - x0, chaoY = oe.y1 - 6, sx = (x0 - camX) * F, sy = (chaoY - camY) * F;
+    if (sx > tela.width + 20 || sx + w * F < -20 || sy < -20 || sy - 40 * F > tela.height + 20) return;
     const R = (a, b, ww, hh, cor) => { ctx.fillStyle = cor; ctx.fillRect(sx + a * F, sy - b * F - hh * F, ww * F, hh * F); };
-    const p = obraPct();
-    if (obraAt.pronta) {                                   // Shopping pronto
-      R(-1, 0, w + 2, 24, "#e8e4f0"); R(-1, 22, w + 2, 3, "#8a4ac8");
-      for (let b = 3; b < 20; b += 5) R(1, b, w - 2, 3, "#7ac0f0");
-      for (let a = 4; a < w - 2; a += 6) R(a, 3, 0.6, 17, "#e8e4f0");
-      R(w / 2 - 3, 0, 6, 4, "#3a3050"); R(w / 2 - 0.2, 0, 0.4, 4, "#7ac0f0");
-      ["#e04848", "#f0c840", "#48b060", "#4880e0"].forEach((cor, k) => R(2 + k * (w - 4) / 4, 25, 1.5, 2, cor));
-      ctx.font = `bold ${Math.max(9, F * 2.6)}px monospace`; ctx.textAlign = "center"; ctx.fillStyle = "#fff";
-      ctx.fillText("SHOPPING", sx + w / 2 * F, sy - 22.3 * F);
-      return;
-    }
-    if (p >= 1) R(0, 0, w, 2, "#8a8a90");                                         // fundação
-    const hp = p < 20 ? 0 : Math.min(1, (p - 20) / 30) * 22;                        // pilares
-    if (hp) for (const a of [1, w / 3, 2 * w / 3, w - 2.5]) R(a, 2, 1.5, hp, "#a0a0a8");
-    const hw = p < 50 ? 0 : Math.min(1, (p - 50) / 40) * 20;                        // paredes de vidro subindo
-    if (hw) { R(1, 2, w - 2, hw, "#d8d0c0"); for (let b = 4; b < hw; b += 5) R(2, 2 + b - 2, w - 4, 2, "#7ac0f0"); }
-    if (hp) {                                                                      // andaime amarelo
-      ctx.strokeStyle = "#f0c030"; ctx.lineWidth = Math.max(1, F * 0.3);
-      for (let b = 6; b < hp + 2; b += 6) { ctx.beginPath(); ctx.moveTo(sx - F, sy - b * F); ctx.lineTo(sx + (w + 1) * F, sy - b * F); ctx.stroke(); }
-    }
-    etiqueta(sx + w / 2 * F, sy - Math.max(hp, hw, 2) * F - 8, `${obraAt.emoji} ${p}%`);
+    const hs = pronto ? 1 : Math.max(0, Math.min(1, (p - 20) / 50));
+    if (hs > 0) for (let k = 0; k < 5; k++) { if (hs * 5 <= k) break; const c = pronto || p >= 75 ? (k % 2 ? "#f4f4f4" : "#2a64d0") : "#b8b8c0";
+      R(k * 1.6, k * 2, 6, 2, c); R(w - 6 - k * 1.6, k * 2, 6, 2, c); }
+    R(9, 0, w - 18, 1.2, p >= 15 || pronto ? "#58b048" : "#9a7a4a");
+    if (pronto || p >= 80) for (const a of [0, w - 1]) { const hh = pronto ? 20 : Math.min(20, (p - 80) / 15 * 20); R(a, 0, 0.8, hh, "#9a9aa4"); R(a - 1, hh, 2.8, 1.6, "#fff6c0"); }
+    if (!pronto) {
+      for (let a = -1; a < w + 1; a += 2) R(a, 0, 2, 2.4, (a / 2 | 0) % 2 ? "#f4f4f4" : "#2a64d0");     // tapume
+      R(w - 5, 0, 0.8, 28, "#f0c030"); R(4, 27, w - 6, 0.7, "#f0c030"); R(w - 1, 25, 3, 2, "#606068");         // guindaste
+      const gx = 10 + Math.sin(agora / 2500) * 6; R(gx, 14 + Math.sin(agora / 1300) * 4, 0.15, 13 - Math.sin(agora / 1300) * 4, "#303038"); R(gx - 1, 13 + Math.sin(agora / 1300) * 4, 2.2, 1.2, "#c84a30");
+    } else { ctx.font = `bold ${Math.max(9, F * 2.6)}px monospace`; ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.fillText("AVAÍ", sx + w / 2 * F, sy - 12 * F); }
+    etiqueta(sx + w / 2 * F, sy - 30 * F, pronto ? "🏟️ ESTÁDIO DO AVAÍ" : `🏟️ ${p}% · obra da Prefeitura`);
   }
 
   // =====================================================================
@@ -1443,7 +1453,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const ev = lugares.find(l => l.nome === "Espaço de Eventos");
     if (ev) out.push({ nome: "Karaokê (no Espaço de Eventos)", x: (ev.x0 + ev.x1) / 2, y: (ev.y0 + ev.y1) / 2 + 2, e: "🎤" });
     const sh = lugares.find(l => l.nome === "Obra do Shopping");
-    if (sh && obraAt && obraAt.pronta) out.push({ nome: "Cinema (no Shopping)", x: (sh.x0 + sh.x1) / 2, y: (sh.y0 + sh.y1) / 2 + 2, e: "🎬" });
+    if (sh) out.push({ nome: "Cinema (no Shopping)", x: (sh.x0 + sh.x1) / 2, y: (sh.y0 + sh.y1) / 2 + 2, e: "🎬" });
     if (minhaCasa) out.push({ nome: "Minha casa", x: minhaCasa.x + 3, y: minhaCasa.y + 3, e: "🏠" });
     return out;
   }
@@ -1501,7 +1511,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // ---------- CÂMERAS AO VIVO (Central de Segurança): a ilha em tempo real ----------
   // =====================================================================
   const NOMES_CAM = [["Praça da Figueira", "PRAÇA"], ["Mercado Público", "MERCADO"], ["Barraca do Peixe", "PRAIA"], ["Parque da Lagoa", "PARQUE"],
-    ["Ponte da Ilha", "PONTE"], ["Obra do Shopping", "OBRA"], ["Bar do Avaí", "AVAÍ"], ["Trapiche", "TRAPICHE"]];
+    ["Ponte da Ilha", "PONTE"], ["Obra do Shopping", "SHOPPING"], ["Obra do Estádio", "ESTÁDIO"], ["Bar do Avaí", "AVAÍ"], ["Trapiche", "TRAPICHE"]];
   let CAMS = null, cctvAreas = [];
   function camsLista() {
     if (CAMS) return CAMS;
@@ -2013,28 +2023,122 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (emoji) ctx.font = `${Math.round(tam * G)}px sans-serif`; else { ctx.font = `bold ${Math.round(tam * G)}px monospace`; ctx.fillStyle = cor; }
     ctx.fillText(txt, p.x, p.y);
   }
-  // obra coletiva do Shopping subindo (ou pronto)
-  function obra3D() {
-    if (!obraAt) return null; const ob = lugares.find(l => l.nome === "Obra do Shopping"); if (!ob) return null;
-    const x0 = ob.x0 + 6, x1 = ob.x1 - 6, z0 = ob.y0 + 6, z1 = ob.y1 - 10, cx = (x0 + x1) / 2, w = x1 - x0, p = obraPct();
+  // obra coletiva: Shopping (pronto) + Estádio do Avaí (obra da Prefeitura) com canteiro de obras
+  function shopping3D() {
+    const ob = lugares.find(l => l.nome === "Obra do Shopping"); if (!ob) return null;
+    const x0 = ob.x0 + 6, x1 = ob.x1 - 6, z0 = ob.y0 + 6, z1 = ob.y1 - 10, cx = (x0 + x1) / 2, w = x1 - x0;
     if (Math.abs(cx - pos.x) > 220 || Math.abs((z0 + z1) / 2 - pos.y) > 260) return null;
-    if (obraAt.pronta) {
-      R3.caixa(x0, 0, z0, x1, 22, z1, "#e8e4f0");
-      for (let b = 3; b < 20; b += 5) R3.caixa(x0 - 0.06, b, z0 - 0.06, x1 + 0.06, b + 2.4, z1 + 0.06, "#7ac0f0");
-      for (let a = x0 + 4; a < x1 - 2; a += 6) R3.caixa(a, 2, z1, a + 0.6, 20, z1 + 0.12, "#e8e4f0");
-      R3.caixa(x0 - 0.4, 22, z0 - 0.4, x1 + 0.4, 23.4, z1 + 0.4, "#8a4ac8");
-      R3.caixa(cx - 3, 0, z1, cx + 3, 4, z1 + 0.15, "#3a3050"); R3.caixa(cx - 0.2, 0, z1 + 0.15, cx + 0.2, 4, z1 + 0.2, "#7ac0f0");
-      ["#e04848", "#f0c840", "#48b060", "#4880e0"].forEach((c, k) => { const a = x0 + 2 + k * (w - 4) / 4; R3.caixa(a, 23.4, z1 - 1, a + 0.3, 27, z1 - 0.7, "#eeeeee"); R3.caixa(a + 0.3, 25.6, z1 - 1, a + 2.3, 27, z1 - 0.8, c); });
-      return { txt: "SHOPPING", x: cx, y: 23.6, z: z1 + 0.5, grande: true };
+    R3.caixa(x0, 0, z0, x1, 22, z1, "#eeeaf4");
+    for (let b = 3; b < 20; b += 5) R3.caixa(x0 - 0.06, b, z0 - 0.06, x1 + 0.06, b + 2.4, z1 + 0.06, "#8ccaf2");
+    for (let a = x0 + 4; a < x1 - 2; a += 6) R3.caixa(a, 2, z1, a + 0.6, 20, z1 + 0.12, "#eeeaf4");
+    R3.caixa(x0 - 0.4, 22, z0 - 0.4, x1 + 0.4, 23.4, z1 + 0.4, "#9a5ad8");
+    R3.caixa(cx - 3, 0, z1, cx + 3, 4, z1 + 0.15, "#3a3050"); R3.caixa(cx - 0.2, 0, z1 + 0.15, cx + 0.2, 4, z1 + 0.2, "#8ccaf2");
+    ["#e04848", "#f0c840", "#48b060", "#4880e0"].forEach((c, k) => { const a = x0 + 2 + k * (w - 4) / 4; R3.caixa(a, 23.4, z1 - 1, a + 0.3, 27, z1 - 0.7, "#eeeeee"); R3.caixa(a + 0.3, 25.6, z1 - 1, a + 2.3, 27, z1 - 0.8, c); });
+    return { txt: "SHOPPING", x: cx, y: 23.6, z: z1 + 0.5, grande: true };
+  }
+  const OPERARIO = { pele: "#e8b890", cab: "#3a2a1e", roupa: "#f08a20", calca: "#3a4a6a", ac: "capacete" };
+  // canteiro de obras da Prefeitura: tapume azul e branco, placa, contêiner, guindaste girando, betoneira, tijolos, cones e operários
+  function canteiro3D(r, t, tapume, placaTxt) {
+    const [x0, z0, x1, z1] = r, C = R3.caixa, CR = R3.caixaR, gz = (z0 + z1) / 2;
+    if (tapume) {
+      for (let x = x0; x < x1; x += 2) for (const z of [z0, z1]) C(x, 0, z - 0.12, Math.min(x1, x + 2), 2.4, z + 0.12, (x / 2 | 0) % 2 ? "#f4f4f4" : "#2a64d0");
+      for (let z = z0; z < z1; z += 2) { if (Math.abs(z + 1 - gz) < 4) continue; for (const x of [x0, x1]) C(x - 0.12, 0, z, x + 0.12, 2.4, Math.min(z1, z + 2), (z / 2 | 0) % 2 ? "#f4f4f4" : "#2a64d0"); }
+      for (const z of [gz - 4, gz + 4]) R3.cil(x0, z, 0, 3.2, 0.25, 6, "#f4f4f4");                       // portão aberto
+      // placa da Prefeitura na frente
+      C(x0 - 6.2, 0, gz - 5.6, x0 - 5.8, 5.6, gz - 5.2, "#8a8a94"); C(x0 - 6.2, 0, gz + 5.2, x0 - 5.8, 5.6, gz + 5.6, "#8a8a94");
+      C(x0 - 6.35, 2.4, gz - 5.8, x0 - 6.0, 6.4, gz + 5.8, "#2a64d0"); C(x0 - 6.45, 5.6, gz - 5.8, x0 - 6.3, 6.4, gz + 5.8, "#f0c030");
+      for (const z of [gz - 6.5, gz + 6.5, gz - 8.5]) { R3.cil(x0 - 2.5, z, 0, 1.1, 0.45, 6, "#f07020", 0.08); C(x0 - 2.85, 0.45, z - 0.35, x0 - 2.15, 0.6, z + 0.35, "#f4f4f4"); }   // cones
     }
-    if (p >= 1) R3.caixa(x0, 0, z0, x1, 1, z1, "#8a8a90");
-    const hp = p < 20 ? 0 : Math.min(1, (p - 20) / 30) * 22, hw = p < 50 ? 0 : Math.min(1, (p - 50) / 40) * 20;
-    if (hp) for (const a of [x0 + 1, x0 + w / 3, x0 + 2 * w / 3, x1 - 2.5]) for (const zz of [z0 + 1, z1 - 2.5]) R3.caixa(a, 1, zz, a + 1.5, 1 + hp, zz + 1.5, "#a0a0a8");
-    if (hw) { R3.caixa(x0 + 1, 1, z0 + 1, x1 - 1, 1 + hw, z1 - 1, "#d8d0c0");
-      for (let b = 4; b < hw; b += 5) R3.caixa(x0 + 0.94, b, z0 + 0.94, x1 - 0.94, b + 2, z1 - 0.94, "#7ac0f0"); }
-    if (hp) { for (let b = 6; b < hp + 2; b += 6) R3.caixa(x0 - 1, b, z1 + 0.4, x1 + 1, b + 0.3, z1 + 0.7, "#f0c030");
-      for (const a of [x0 - 1, cx, x1 + 0.7]) R3.caixa(a, 0, z1 + 0.4, a + 0.3, hp + 2, z1 + 0.7, "#f0c030"); }
-    return { txt: `${obraAt.emoji} ${p}%`, x: cx, y: Math.max(hp, hw, 2) + 3, z: (z0 + z1) / 2, etiqueta: true };
+    C(x0 + 1, 0, z0 + 1, x0 + 8, 2.8, z0 + 4, "#f4f4f8"); C(x0 + 1, 1.0, z0 + 3.98, x0 + 8, 1.5, z0 + 4.08, "#2a64d0");          // contêiner (escritório da obra)
+    C(x0 + 2, 1.6, z0 + 4, x0 + 3.6, 2.4, z0 + 4.08, "#9ad0f0"); C(x0 + 5.4, 1.6, z0 + 4, x0 + 7, 2.4, z0 + 4.08, "#9ad0f0"); C(x0 + 3.9, 0, z0 + 4, x0 + 5, 2.2, z0 + 4.08, "#5a6a7a");
+    C(x0 + 1.5, 2.8, z0 + 1, x0 + 7.5, 5.4, z0 + 3.6, "#e8e8ee"); C(x0 + 1.5, 3.6, z0 + 3.58, x0 + 7.5, 4.0, z0 + 3.66, "#f0a030");
+    // guindaste de torre amarelo, girando
+    const gx = x1 - 4, gzz = z0 + 4, H = 26;
+    for (const [a, b] of [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]) C(gx + a - 0.12, 0, gzz + b - 0.12, gx + a + 0.12, H, gzz + b + 0.12, "#f2c21a");
+    for (let y = 1.5; y < H; y += 2.2) { C(gx - 0.8, y, gzz - 0.8, gx + 0.8, y + 0.14, gzz + 0.8, "#f2c21a"); }
+    C(gx - 1.6, 0, gzz - 1.6, gx + 1.6, 0.6, gzz + 1.6, "#8a8a94");
+    const ang = t * 0.12, ca = Math.sin(ang), cz = Math.cos(ang);
+    CR(gx, H, gzz, ang, -0.5, 0, -7, 0.5, 0.9, 22, "#f2c21a"); CR(gx, H, gzz, ang, -0.9, -1.4, -7, 0.9, 0, -4.4, "#7a7a84");   // lança e contrapeso
+    CR(gx, H, gzz, ang, -1.1, 0, -1.2, 1.1, 2.2, 1.2, "#f4f4f4"); CR(gx, H + 0.9, gzz, ang, -0.06, 0, -6, 0.06, 4, -5.8, "#d8d8d8");
+    const dd = 11 + Math.sin(t * 0.35) * 7, hx = gx + ca * dd, hz = gzz + cz * dd, hy = 6 + (Math.sin(t * 0.5) * 0.5 + 0.5) * 12;
+    C(hx - 0.04, hy + 0.8, hz - 0.04, hx + 0.04, H, hz + 0.04, "#303038");
+    CR(hx, hy, hz, ang, -0.9, 0, -0.9, 0.9, 0.25, 0.9, "#8a6a4a"); CR(hx, hy + 0.25, hz, ang, -0.8, 0, -0.8, 0.8, 0.6, 0.8, "#c8543a");   // palete de tijolos
+    // betoneira
+    const bx = x0 + 4, bz = z1 - 5; C(bx - 1.2, 0, bz - 0.8, bx + 1.2, 0.8, bz + 0.8, "#5a5a64");
+    for (let k = 0; k < 3; k++) CR(bx, 1.0 + k * 0.5, bz, t * 2 + k * 0.4, -1.0 + k * 0.2, 0, -1.0 + k * 0.2, 1.0 - k * 0.2, 0.55, 1.0 - k * 0.2, k % 2 ? "#f07020" : "#e05a18");
+    // pilhas de tijolos e areia
+    for (const [a, b, n] of [[x0 + 10, z1 - 4, 4], [x0 + 13, z1 - 4, 3], [x0 + 10, z1 - 7, 2]]) for (let k = 0; k < n; k++) C(a, k * 0.55, b, a + 2, k * 0.55 + 0.5, b + 1.2, k % 2 ? "#c8543a" : "#b84a32");
+    R3.bola(x0 + 17, 0, z1 - 4, 2.2, 0.45, "#e8c888", 3);
+    // operários de capacete carregando tijolo
+    for (let k = 0; k < 3; k++) { const u = t * 0.18 + k * 2.1, ox = x0 + 9 + Math.sin(u) * (x1 - x0 - 20) * 0.4 + 6, oz = z0 + 8 + k * ((z1 - z0 - 14) / 3), dir = Math.cos(u) > 0 ? Math.PI / 2 : -Math.PI / 2;
+      R3.boneco(ox, 0, oz, dir, { ...OPERARIO, ps: t * 2 + k, an: true, sem: false }, false);
+      R3.caixaR(ox, 2.0, oz, dir, -0.6, 0, 0.6, 0.6, 0.5, 1.2, "#c8543a"); }
+    return placaTxt ? [placaTxt, x0 - 6.5, 4.4, gz] : null;
+  }
+  function estadio3D(t) {
+    const oe = lugares.find(l => l.nome === "Obra do Estádio"); if (!oe) return null;
+    if (Math.abs((oe.x0 + oe.x1) / 2 - pos.x) > 200 || Math.abs((oe.y0 + oe.y1) / 2 - pos.y) > 240) return null;
+    const p = obraAt && obraAt.id === "estadio" ? obraPct() : 0, pronto = !!(obraAt && obraAt.id === "estadio" && obraAt.pronta);
+    const X0 = oe.x0 + 3, X1 = oe.x1 - 3, Z0 = oe.y0 + 3, Z1 = oe.y1 - 3, C = R3.caixa, cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2;
+    const fx0 = X0 + 7, fx1 = X1 - 7, fz0 = Z0 + 7, fz1 = Z1 - 7;
+    C(X0, 0, Z0, X1, 0.12, Z1, pronto || p >= 10 ? "#c8c8cc" : "#a8845a");                                 // piso / terra
+    const g = pronto ? 1 : Math.max(0, Math.min(1, (p - 10) / 15));                                        // gramado sendo plantado
+    if (g > 0) { const hw = (fx1 - fx0) / 2 * g, hd = (fz1 - fz0) / 2 * g;
+      for (let z = cz - hd, k = 0; z < cz + hd - 0.01; z += 3, k++) C(cx - hw, 0.12, z, cx + hw, 0.2, Math.min(cz + hd, z + 3), k % 2 ? "#5cb84a" : "#68c454");
+      if (g >= 1) { const L = (a, b, c, d) => C(a, 0.2, b, c, 0.24, d, "#ffffff");
+        L(fx0, fz0, fx1, fz0 + 0.25); L(fx0, fz1 - 0.25, fx1, fz1); L(fx0, fz0, fx0 + 0.25, fz1); L(fx1 - 0.25, fz0, fx1, fz1); L(fx0, cz - 0.12, fx1, cz + 0.12);
+        for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283; L(cx + Math.cos(a) * 3 - 0.2, cz + Math.sin(a) * 3 - 0.2, cx + Math.cos(a) * 3 + 0.2, cz + Math.sin(a) * 3 + 0.2); }
+        for (const zz of [fz0, fz1]) { const s = zz === fz0 ? -1 : 1; C(cx - 2.2, 0, zz + s * 0.2, cx - 2, 2.2, zz + s * 0.4, "#ffffff"); C(cx + 2, 0, zz + s * 0.2, cx + 2.2, 2.2, zz + s * 0.4, "#ffffff");
+          C(cx - 2.2, 2.0, zz + s * 0.2, cx + 2.2, 2.2, zz + s * 0.4, "#ffffff"); } } }
+    // arquibancadas: 5 degraus em volta, sobem com a obra; ganham cor azul e branca no fim
+    const hs = pronto ? 1 : Math.max(0, Math.min(1, (p - 20) / 50)), pinta = pronto || p >= 75;
+    for (let k = 0; k < 5; k++) { if (hs * 5 <= k) break; const y = 0.12 + Math.min(1, hs * 5 - k) * 1.3 * (k + 1), a = k * 1.3, c = pinta ? (k % 2 ? "#f4f4f4" : "#2a64d0") : "#b4b4bc";
+      C(X0 + a, 0, Z0 + a, X1 - a, y, Z0 + a + 1.3, c); C(X0 + a, 0, Z1 - a - 1.3, X1 - a, y, Z1 - a, c);
+      C(X0 + a, 0, Z0 + a, X0 + a + 1.3, y, Z1 - a, c); C(X1 - a - 1.3, 0, Z0 + a, X1 - a, y, Z1 - a, c); }
+    if (!pronto && hs > 0 && p < 95) for (let x = X0; x <= X1; x += 4) for (const z of [Z0 - 0.4, Z1 + 0.4]) C(x - 0.1, 0, z - 0.1, x + 0.1, 1.3 * 5 * hs + 1, z + 0.1, "#f0c030");   // andaime
+    // cobertura nas laterais compridas
+    if (pronto || p >= 90) { const k = pronto ? 1 : (p - 90) / 10; for (const [xa, xb] of [[X0 - 0.5, X0 + 6.5 * k], [X1 - 6.5 * k, X1 + 0.5]]) C(xa, 9, Z0 + 2, xb, 9.4, Z1 - 2, "#f4f4f8");
+      for (const x of [X0 - 0.3, X1 + 0.1]) for (let z = Z0 + 3; z < Z1 - 2; z += 8) C(x, 0, z, x + 0.25, 9, z + 0.25, "#d8d8e0"); }
+    // refletores nos cantos
+    if (pronto || p >= 80) { const hh = pronto ? 18 : Math.min(18, (p - 80) / 10 * 18);
+      for (const [a, b] of [[X0 - 1, Z0 - 1], [X1 + 1, Z0 - 1], [X0 - 1, Z1 + 1], [X1 + 1, Z1 + 1]]) { R3.cil(a, b, 0, hh, 0.35, 6, "#9a9aa4", 0.25);
+        if (hh >= 18) { C(a - 1.4, 18, b - 0.3, a + 1.4, 20, b + 0.3, "#5a5a64"); C(a - 1.2, 18.2, b + (b < cz ? 0.3 : -0.4), a + 1.2, 19.8, b + (b < cz ? 0.4 : -0.3), "#fff8c8"); } } }
+    let txt = null;
+    if (pronto) { C(cx - 5, 6, Z0 - 1.2, cx + 5, 11, Z0 - 0.4, "#1a1a24"); C(cx - 4.6, 6.4, Z0 - 0.4, cx + 4.6, 10.6, Z0 - 0.3, "#2a64d0");   // placar
+      for (const [a, b] of [[X0, Z0], [X1, Z1]]) { R3.cil(a, b, 6, 14, 0.12, 4, "#e8e8e8"); R3.caixaR(a, 12.4, b, 0, 0, 0, 0, 0.06, 1.6, 2.6 + Math.sin(t * 4) * 0.3, "#2a64d0"); }
+      txt = ["AVAÍ", cx, 8.2, Z0 - 0.2]; }
+    else txt = canteiro3D([oe.x0 + 0.5, oe.y0 + 0.5, oe.x1 - 0.5, oe.y1 - 0.5], t, true, `PREFEITURA · ESTÁDIO DO AVAÍ ${p}%`);
+    return { txt: pronto ? "🏟️ Estádio do Avaí" : `🏟️ ${p}% · obra da Prefeitura`, x: cx, y: (pronto ? 21 : 30), z: cz, etiqueta: true, placa: txt };
+  }
+  // carrinho bonito (vitrine da Concessionária): carroceria, cabine com vidros, rodas e faróis
+  function carro3D(x, z, ang, cor) {
+    const B = (a, b, c, d, e, f, k) => R3.caixaR(x, 0, z, ang, a, b, c, d, e, f, k);
+    for (const [a, b] of [[-1.75, -2.3], [1.75, -2.3], [-1.75, 2.3], [1.75, 2.3]]) B(a - 0.35, 0, b - 0.7, a + 0.35, 1.4, b + 0.7, "#202026");
+    B(-1.9, 0.45, -3.6, 1.9, 1.6, 3.6, cor); B(-1.95, 0.4, 3.5, 1.95, 0.8, 3.75, "#d8d8dc"); B(-1.95, 0.4, -3.75, 1.95, 0.8, -3.5, "#d8d8dc");
+    B(-1.6, 1.6, -1.9, 1.6, 2.9, 1.3, cor); B(-1.5, 1.7, 1.3, 1.5, 2.8, 1.38, "#bfe4ff"); B(-1.5, 1.7, -1.98, 1.5, 2.8, -1.9, "#bfe4ff");
+    B(-1.64, 1.75, -1.7, 1.64, 2.75, 1.1, "#bfe4ff");
+    B(-1.6, 1.0, 3.6, -0.9, 1.4, 3.66, "#fff6c0"); B(0.9, 1.0, 3.6, 1.6, 1.4, 3.66, "#fff6c0"); B(-1.6, 1.0, -3.66, -0.9, 1.4, -3.6, "#e03030"); B(0.9, 1.0, -3.66, 1.6, 1.4, -3.6, "#e03030");
+  }
+  function concessionaria3D() {
+    const lc = lugares.find(l => l.nome === "Concessionária"); if (!lc) return;
+    if (Math.abs((lc.x0 + lc.x1) / 2 - pos.x) > 160 || Math.abs((lc.y0 + lc.y1) / 2 - pos.y) > 200) return;
+    [[7, "#dc3a3a"], [18, "#f0c828"], [29, "#3c78dc"], [7, "#f4f4f4"], [18, "#2a2a30"], [29, "#3cb45a"]].forEach(([dx, cor], k) => {
+      const yy = lc.y0 + 26 + Math.floor(k / 3) * 10; carro3D(lc.x0 + dx + 4, yy + 2.5, Math.PI / 2 + (k % 2 ? 0.15 : -0.15), cor); });
+  }
+  // nuvens passando (fazem sombra no chão)
+  function nuvens3D(t) {
+    for (let k = 0; k < 9; k++) { const x = ((k * 61 + t * 2.2) % 420) - 75, z = pos.y - 160 + ((k * 97) % 320), y = 58 + (k % 3) * 6;
+      if (Math.abs(x - pos.x) > 260) continue;
+      R3.bola(x, y, z, 7 + (k % 3) * 2, 0.45, "#ffffff", k + 1); R3.bola(x + 6, y - 1, z + 2, 5, 0.45, "#f6f8ff", k + 5); R3.bola(x - 6, y - 1.5, z - 1, 4.5, 0.45, "#f6f8ff", k + 9); }
+  }
+  function obra3D() {
+    const t = performance.now() / 1000, out = [];
+    concessionaria3D(); nuvens3D(t);
+    const sh = shopping3D(); if (sh) out.push(sh);
+    const es = estadio3D(t); if (es) out.push(es);
+    const ct = lugares.find(l => l.nome === "Canteiro de Obras");                 // o canteiro de obras do centro também ganha vida
+    if (ct && Math.abs((ct.x0 + ct.x1) / 2 - pos.x) < 200 && Math.abs((ct.y0 + ct.y1) / 2 - pos.y) < 240) canteiro3D([ct.x0 + 2, ct.y0 + 2, ct.x1 - 2, ct.y1 - 2], t, false, null);
+    return out;
   }
   // casas que viraram sobrado ou prédio
   function casas3D() {                                  // sobrados e prédios dos moradores, no estilo de bloquinhos
@@ -2053,7 +2157,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       R3.caixa(x - 0.4, b, y - 0.4, x + 0.5, b + 1.6, y + 0.4, "#f8f4e8");
       if (velasAcesas[sala.id + k] > agora) R3.caixa(x - 0.3, b + 1.6, y - 0.3, x + 0.3, b + 2.4 + Math.abs(Math.sin(agora / 120 + k)) * 0.3, y + 0.3, k % 2 ? "#ffb030" : "#ffe060"); });
     if (d.placa) { const [px, py] = d.placa; R3.caixa(px - 17, 0, py - 0.4, px + 17, 3.6, py + 0.4, "#6e4a2a"); R3.caixa(px - 16.5, 0.3, py + 0.4, px + 16.5, 3.3, py + 0.5, "#f0d898");
-      const top = (obraAt && obraAt.top || []).slice(0, 3).map(x => ((porInsta[(x.insta || "").toLowerCase()] || {}).nome || x.insta).toUpperCase());
+      const top = (shopTop || []).slice(0, 3).map(x => ((porInsta[(x.insta || "").toLowerCase()] || {}).nome || x.insta).toUpperCase());
       txts.push(["CONSTRUÍDO PELOS MORADORES", px, 2.2, py + 0.6, 1.1, "#4a2a10"], [top.length ? top.join(" · ") : "A ILHA INTEIRA", px, 0.8, py + 0.6, 1.1, "#4a2a10"]); }
     if (d.lousa) { const pr = professorNaSala();
       txts.push([pr ? MATERIAS[pr.m] || "AULA" : "BEM-VINDOS!", 30, P - 5.5, P + 0.5, 2.2, "#eef0e8"], [pr ? "Prof. " + pr.nome : "a aula começa já já", 30, P - 8.5, P + 0.5, 1.6, "#eef0e8"]); }
@@ -2313,6 +2417,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         tarefasFeitas++; localStorage.setItem("ilha_fazenda_tarefas", tarefasFeitas);
         efeito3D({ x: BARRACA.x, y: BARRACA.z - 1, txt: "🧺" });
         avisar(`${tf.fim} Você já fez ${tarefasFeitas} tarefa${tarefasFeitas > 1 ? "s" : ""} na fazenda 🚜`, 3500);
+        bonusFazenda();
         tarefaF = null; proxTarefaEm = agora + 1500;
       }
       return;
@@ -2334,6 +2439,14 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (tf.feitos >= tf.n) { tf.entregar = true; avisar("🧺 Agora leve até a barraca da fazenda!", 3000); }
   }
   let proxTarefaEm = 0;
+  async function bonusFazenda() {                       // +3 🪙 por tarefa entregue (o banco confere: turno aberto, 25 s entre bônus, 30 por dia)
+    try {
+      if (logado()) { const { data, error } = await sb.rpc("bonus_fazenda"); if (error) return avisar("🧺 " + String(error.message || "").replace(/^[A-Z_]+: /, ""), 3500);
+        moedas = Number(data.moedas); }
+      else { moedas = Math.round((moedas + 3) * 100) / 100; localStorage.setItem("ilha_moedas_demo", moedas); }
+      hud(); setTimeout(() => avisar("🪙 +3 moedas de bônus pela tarefa da fazenda!", 3000), 1800);
+    } catch (e) { }
+  }
   if (modoDemo()) { window.__faz = () => tarefaF; window.__ir = (x, y) => { alvo = { x, y }; }; window.__pos = () => pos; window.__bichos = () => BICHOS_FAZ.map(b => ({ tipo: b.tipo, ...posBichoFaz(b, performance.now() / 1000 - (b.pausa || 0)) })); }   // teste no PC
   function fazendaHUD() {
     if (!tarefaF || !trab) return;
@@ -2398,7 +2511,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       for (const a of ARV) { const n = frutasN[a.id] || 0; if (!n || Math.abs(a.x - pos.x) > 140 || Math.abs(a.y - pos.y) > 180) continue;
         [[-2, -2], [2, -1], [0, 2]].slice(0, n).forEach(([dx, dy]) => R3.caixa(a.x + dx * 1.3 - 0.5, 3.0, a.y + dy * 1.3 - 0.5, a.x + dx * 1.3 + 0.5, 4.0, a.y + dy * 1.3 + 0.5, FRUTA_COR[a.fruta] || "#e04040")); }   // frutas penduradas embaixo da copa
       casas3D(); mar3D(agora);
-      const ob = obra3D(); if (ob) rot.push(ob);
+      for (const ob of obra3D()) rot.push(ob);
       if (Math.abs(REDE.x0 - pos.x) < 150 && Math.abs(REDE.y - pos.y) < 200) {
         R3.caixa(REDE.x0, 0, REDE.y - 0.3, REDE.x0 + 0.6, 6, REDE.y + 0.3, "#6e4a2a"); R3.caixa(REDE.x1, 0, REDE.y - 0.3, REDE.x1 + 0.6, 6, REDE.y + 0.3, "#6e4a2a");
         R3.caixa(REDE.x0 + 0.6, 5.4, REDE.y - 0.06, REDE.x1, 5.9, REDE.y + 0.06, "#f4f4f4");
@@ -2429,6 +2542,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (r.etiqueta) { const p = R3.proj(r.x, r.y, r.z); if (p) etiqueta(p.x, p.y, r.txt); }
       else if (r.emoji) texto3D(r.txt, r.x, r.y, r.z, r.emoji, "", true);
       else texto3D(r.txt, r.x, r.y, r.z, 2.6, "#ffffff");
+      if (r.placa) { const [tx, px, py, pz] = r.placa; texto3D(tx, px, py, pz, 0.9, "#ffffff"); }
     }
     for (const { o, nm, cab } of lista) {
       if (o.p && o.bx !== null && o.bx !== undefined) pesca3D(cab, o.bx, o.by, agora - (o.pIni || agora), agora);

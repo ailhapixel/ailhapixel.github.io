@@ -1920,6 +1920,15 @@
    "y1": 2097
   },
   {
+   "nome": "Obra do Estádio",
+   "desc": "Canteiro de obras da Prefeitura: o Estádio do Avaí! Ajude a construir 🏟️🧱",
+   "prioridade": 0,
+   "x0": 528,
+   "y0": 1782,
+   "x1": 639,
+   "y1": 1929
+  },
+  {
    "nome": "Lixão",
    "desc": "Recicle o lixo da pesca e ganhe uns trocados",
    "prioridade": 0,
