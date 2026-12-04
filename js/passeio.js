@@ -1975,7 +1975,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     ang = virar(id, est.ang);
     y = R3.chao(x, z);
     let sem = false;
-    if (est.vm) { const lift = R3.veiculo(est.vm, x, y, z, ang); sem = !SEDE[est.vm]; y += lift; }
+    if (est.vm) { const lift = R3.veiculo(est.vm, x, y, z, ang, souEu); sem = !SEDE[est.vm]; y += lift; }
     R3.boneco(x, y, z, ang, corBoneco(est.v, est.tt, est.ac, est.ps, est.an, sem), souEu);
     return [x, y + 9.6 * U, z, ang, y];
   }

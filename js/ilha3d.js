@@ -363,8 +363,8 @@ window.Ilha3D = (function () {
     return b;
   }
   const VEIC = { 1.3: ["#2a8a4a", "bici"], 1.6: ["#d83c3c", "moto"], 1.8: ["#3a7ac8", "carro"], 2.2: ["#e83030", "esporte"] };
-  function veiculo(mult, x, y, z, ang) {
-    const v = VEIC[mult] || VEIC[1.3], B = (x0, y0, z0, x1, y1, z1, c) => caixaR(dyn, x, y, z, ang, x0, y0, z0, x1, y1, z1, c);
+  function veiculo(mult, x, y, z, ang, souEu) {          // souEu: vai junto com o boneco (não é cortado pelo furo)
+    const g = souEu ? eu : dyn, v = VEIC[mult] || VEIC[1.3], B = (x0, y0, z0, x1, y1, z1, c) => caixaR(g, x, y, z, ang, x0, y0, z0, x1, y1, z1, c);
     const roda = (zz, r) => B(-0.35, 0, zz - r, 0.35, r * 2, zz + r, "#18181c");
     if (v[1] === "bici" || v[1] === "moto") {
       roda(-2, v[1] === "moto" ? 0.8 : 0.7); roda(2, v[1] === "moto" ? 0.8 : 0.7);
