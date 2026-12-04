@@ -1721,6 +1721,16 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     ["Parque", "🦆"], ["Banco", "🏦"], ["Caixa", "🏧"], ["Prefeitura", "🏛️"], ["Quartel", "🚒"], ["Ponte", "🌉"], ["Lagoa", "💧"], ["Tattoo", "🖋️"], ["Futevôlei", "🏐"]];
   const iconeDe = n => (ICONES.find(([k]) => n.includes(k)) || [0, "📍"])[1];
   let destino = null;
+  // ---------- 🏠 onde fica a MINHA casa: placa flutuando em cima dela e primeira da lista do 🧭 ----------
+  const casaMinha = () => { if (minhaCasa) return minhaCasa;
+    const m = modoDemo() && porInsta[meuInsta()]; return m && m.x != null ? { x: m.x / ESC, y: m.y / ESC } : null; };   // demo: &eu=@insta
+  function placaCasa(x, y, agora) {
+    const t = "🏠 SUA CASA", yy = y - Math.abs(Math.sin(agora / 350)) * 5;
+    ctx.font = "bold 12px ui-monospace, monospace"; ctx.textAlign = "center"; const w = ctx.measureText(t).width + 14;
+    ctx.fillStyle = "#0e3a1ee8"; ctx.fillRect(x - w / 2, yy - 18, w, 20); ctx.strokeStyle = "#5ee88e"; ctx.lineWidth = 2; ctx.strokeRect(x - w / 2, yy - 18, w, 20);
+    ctx.fillStyle = "#5ee88e"; ctx.beginPath(); ctx.moveTo(x - 6, yy + 2); ctx.lineTo(x + 6, yy + 2); ctx.lineTo(x, yy + 9); ctx.fill();
+    ctx.fillStyle = "#eaffef"; ctx.fillText(t, x, yy - 4);
+  }
   function listaLugares() {
     const vistos = new Set(), out = [];
     for (const l of lugares) {
@@ -1732,12 +1742,12 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (ev) out.push({ nome: "Karaokê (no Espaço de Eventos)", x: (ev.x0 + ev.x1) / 2, y: (ev.y0 + ev.y1) / 2 + 2, e: "🎤" });
     const sh = lugares.find(l => l.nome === "Obra do Shopping");
     if (sh) out.push({ nome: "Cinema (no Shopping)", x: (sh.x0 + sh.x1) / 2, y: (sh.y0 + sh.y1) / 2 + 2, e: "🎬" });
-    if (minhaCasa) out.push({ nome: "Minha casa", x: minhaCasa.x + 3, y: minhaCasa.y + 3, e: "🏠" });
+    const mc = casaMinha(); if (mc) out.push({ nome: "Minha casa", x: mc.x, y: mc.y + 5, e: "🏠", minha: true });
     return out;
   }
   function abrirLugares() {
     refazerJanela = null;
-    j2("🧭 Lugares da ilha", "Toque num lugar (no mapa ou na lista) e siga a seta amarela na tela. Ela some quando você chega.");
+    j2("🧭 Lugares da ilha", "Toque num lugar (no mapa ou na lista) e siga a seta amarela na tela. Ela some quando você chega." + (casaMinha() ? " Sua casa é o alfinete verde 🏠 e tem uma placa \"SUA CASA\" em cima dela." : ""));
     $("j2-moedas").textContent = "";
     const ul = $("j2-lista"); ul.replaceChildren();
     const lista = listaLugares(), meu = sala ? sala.mundo : pos;
@@ -1753,6 +1763,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       g.strokeStyle = "#ffcd50"; g.lineWidth = 1.5; g.stroke();
       g.font = '13px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif'; g.fillStyle = "#fff"; g.fillText(l.e, l.x * k, l.y * k + 1);
     }
+    const mcL = lista.find(l => l.minha);
+    if (mcL) { const x = mcL.x * k, y = mcL.y * k;                // a casa da pessoa: alfinete verde grande
+      g.fillStyle = "#1e8a4a"; g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill(); g.stroke();
+      g.font = '15px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif'; g.fillStyle = "#fff"; g.fillText("🏠", x, y + 1);
+      g.font = "bold 11px monospace"; g.lineWidth = 3; g.strokeStyle = "#000"; g.strokeText("SUA CASA", x, y - 20); g.fillStyle = "#7dffaa"; g.fillText("SUA CASA", x, y - 20); }
     g.fillStyle = "#ff3a3a"; g.strokeStyle = "#fff"; g.lineWidth = 2;
     g.beginPath(); g.arc(meu.x * k, meu.y * k, 5, 0, 7); g.fill(); g.stroke();
     g.font = "bold 11px monospace"; g.fillStyle = "#fff"; g.fillText("VOCÊ", meu.x * k, meu.y * k - 11);
@@ -1761,7 +1776,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (m) irPara(m); };
     const li = document.createElement("li"); li.style.display = "block"; li.append(cv); ul.append(li);
     // lista do mais perto ao mais longe
-    lista.map(l => ({ ...l, d: Math.hypot(l.x - meu.x, l.y - meu.y) })).sort((a, b) => a.d - b.d)
+    lista.map(l => ({ ...l, d: Math.hypot(l.x - meu.x, l.y - meu.y) })).sort((a, b) => (b.minha ? 1 : 0) - (a.minha ? 1 : 0) || a.d - b.d)
       .forEach(l => ul.append(linha(`${l.e} ${l.nome} · ${Math.round(l.d)} m`, [["🧭 Ir", () => irPara(l)]])));
   }
   function irPara(l) {
@@ -2958,6 +2973,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (pesca) pesca3D(cabEu, pesca.bx, pesca.by, agora - pesca.t0, agora);
     const ic = meuEmo && agora - meuEmo.t < 3500 ? meuEmo.e : trab ? trab.info.emoji : atividade && agora < atividade.ate ? atividade.e : "";
     rotulos3D(cabEu, nome + (minhaTattoo() ? " " + minhaTattoo() : ""), cargo, ic, !!(atividade && atividade.e === "🎤" && agora < atividade.ate), agora);
+    const mc3 = !sala && casaMinha();
+    if (mc3) { const nv = niveis[meuInsta()] || 1, pp = R3.proj(mc3.x, nv >= 3 ? 30 : nv === 2 ? 17 : 12, mc3.y); if (pp) placaCasa(pp.x, pp.y, agora); }
     if (sala) desenharVozSala();
     else if (destino) { const meio = R3.proj(pos.x, cabEu[4] + 3, pos.y), d = Math.hypot(destino.x - pos.x, destino.y - pos.y) || 1,
         lado = R3.proj(pos.x + (destino.x - pos.x) / d * 6, cabEu[4] + 3, pos.y + (destino.y - pos.y) / d * 6);
@@ -3070,6 +3087,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     etiqueta(sx, topo - 4, nome + (minhaTattoo() ? " " + minhaTattoo() : ""));
     if (cargo) etiqueta(sx, topo - 22, cargo);
     $("emos").hidden = !souId();
+    const mc2 = !sala && casaMinha();
+    if (mc2) { const hx = (mc2.x - camX) * F, hy = (mc2.y - camY) * F - 6 * F; if (hx > -60 && hx < tela.width + 60 && hy > -30 && hy < tela.height + 30) placaCasa(hx, hy, agora); }
     desenharSeta(sx, sy, agora);
     if (fute) desenharFute(dt, agora);
 
