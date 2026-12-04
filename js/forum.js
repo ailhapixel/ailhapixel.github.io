@@ -152,6 +152,16 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       const bt = el("button", "btn-sec", "desbanir"); bt.onclick = () => acao(() => sb.from("banidos").delete().eq("user_id", x.user_id), "Tirar o banimento?");
       li.append(bt); return li; }) : [el("li", "fraco", "Ninguém banido.")]));
     $("p-palavras").textContent = (p.data || []).map(x => x.palavra).join(" · ");
+    // pedidos para recuperar boneco (recuperar.sql)
+    const rc = await sb.rpc("recuperacoes_lista");
+    $("p-recuperar").replaceChildren(...(rc.error ? [el("li", "fraco", "Ainda não ligado (rodar recuperar.sql).")]
+      : (rc.data || []).length ? rc.data.map(x => {
+        const li = el("li", null, `${x.insta} · pedido em ${new Date(x.criado_em).toLocaleString("pt-BR")} · conta antiga com ${Number(x.moedas_antigas || 0).toFixed(2)} 🪙 `);
+        const ok = el("button", "btn-sec", "✅ passar tudo para a conta nova");
+        ok.onclick = () => acao(() => sb.rpc("aprovar_recuperacao", { p_user: x.user_id }), `Passar o boneco ${x.insta} (moedas, banco, casa, mochila) para a conta que pediu? Confira antes se é mesmo a pessoa.`);
+        const no = el("button", "btn-sec", "❌ recusar");
+        no.onclick = () => acao(() => sb.rpc("recusar_recuperacao", { p_user: x.user_id }), `Recusar o pedido de ${x.insta}?`);
+        li.append(ok, " ", no); return li; }) : [el("li", "fraco", "Nenhum pedido.")]));
     // pedidos de boneco (tabela vinculos; se ainda não foi criada, mostra aviso)
     const v = await sb.from("vinculos").select("user_id,insta,codigo,status,criado_em").eq("status", "aprovado").order("criado_em", { ascending: false });
     if (v.error) { $("p-bonecos").replaceChildren(el("li", "fraco", "Tabela de bonecos ainda não criada (rodar bonecos.sql).")); return; }

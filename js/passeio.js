@@ -67,12 +67,13 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   $("pedir").onclick = async () => {
     let i = $("insta").value.trim().toLowerCase().replace(/\s/g, "");
     if (i && !i.startsWith("@")) i = "@" + i;
-    $("erro-pedido").textContent = "";
+    $("erro-pedido").textContent = ""; esconderRecuperar();
     if (!porInsta[i]) return $("erro-pedido").textContent = "Não achei esse @ entre os moradores. Primeiro comente NOME + PROFISSÃO + BAIRRO num episódio e espere aparecer no mapa.";
     if (vinc) await sb.from("vinculos").delete().eq("user_id", eu.id);
     const { error } = await sb.from("vinculos").insert({ insta: i });
     if (error) { const m = String(error.message);
-      return $("erro-pedido").textContent = m.includes("JA_TEM_DONO") ? "Esse boneco já está ligado a outra conta. Fale com a moderação."
+      if (m.includes("JA_TEM_DONO")) botaoRecuperar("erro-pedido", i);
+      return $("erro-pedido").textContent = m.includes("JA_TEM_DONO") ? "Esse boneco já está ligado a outro navegador (talvez o do Instagram). Se é você, peça para recuperar: tudo passa para cá."
         : m.includes("NAO_MORADOR") ? "Esse @ ainda não é morador. Comente NOME + PROFISSÃO + BAIRRO num episódio e espere aparecer no mapa."
         : "Não deu certo: " + m; }
     await atualizarConta(); if (typeof lerMoedas === "function") lerMoedas();
@@ -859,12 +860,26 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     finally { acaoEmAndamento = false; }
   };
 
+  // ---------- recuperar boneco: o @ já está ligado a outra conta (outro navegador) -> pede para a moderação passar tudo pra cá ----------
+  function botaoRecuperar(idErro, insta) {
+    const alvoP = $(idErro); let b = document.getElementById("recuperar-" + idErro);
+    if (!b) { b = document.createElement("button"); b.className = "bt"; b.id = "recuperar-" + idErro; alvoP.after(b); }
+    b.hidden = false; b.disabled = false; b.textContent = "🆘 É meu! Pedir para recuperar";
+    b.onclick = async () => { b.disabled = true;
+      const { error } = await sb.rpc("pedir_recuperacao", { p_insta: insta });
+      if (error) { const m = String(error.message); b.disabled = false;
+        return alvoP.textContent = m.includes("LIVRE") ? "Esse boneco ficou livre: toque em ativar de novo." : m.includes("JA_TEM") ? "Essa conta já tem um boneco." : "Não deu certo: " + m; }
+      b.hidden = true;
+      alvoP.textContent = `✅ Pedido enviado! Avise no grupo do WhatsApp que pediu para recuperar ${insta}. Quando a moderação aprovar, abra a ilha de novo neste navegador: suas moedas, casa e mochila voltam todas.`; };
+  }
+  const esconderRecuperar = () => document.querySelectorAll("[id^=recuperar-]").forEach(b => b.hidden = true);
+
   // ---------- entrar só com o @ (login anônimo do Supabase + boneco na hora) ----------
   $("entrar-rapido").onclick = async () => {
     let i = $("insta-rapido").value.trim().toLowerCase().replace(/\s/g, "");
     if (i && !i.startsWith("@")) i = "@" + i;
     const erro = t => { $("erro-rapido").textContent = t; $("entrar-rapido").disabled = false; };
-    $("erro-rapido").textContent = "";
+    $("erro-rapido").textContent = ""; esconderRecuperar();
     if (!porInsta[i]) return erro("Não achei esse @ entre os moradores. Comente NOME + PROFISSÃO + BAIRRO num episódio do @ilhapixel e espere aparecer no mapa.");
     if (!sb) return erro("Sem conexão com a ilha agora. Tente de novo em instantes.");
     $("entrar-rapido").disabled = true;
@@ -886,7 +901,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       avisar(`✅ Bem-vindo, ${nome}! Seu boneco já está ativo: trabalhe, pesque e ganhe moedas 🪙`, 5000);
     } catch (e) { const m = String(e && e.message || e);
       erro(/anonymous/i.test(m) ? "A entrada rápida ainda está sendo ligada. Por enquanto, entre pelo fórum com o Google."
-        : m.includes("JA_TEM_DONO") ? "Esse @ já está ligado a outra pessoa. Se é você, fale com a moderação no grupo do WhatsApp."
+        : m.includes("JA_TEM_DONO") ? (botaoRecuperar("erro-rapido", i), "Esse boneco já está ligado a outro navegador (talvez o do Instagram). Se é você, peça para recuperar: tudo passa para cá.")
         : m.includes("NAO_MORADOR") ? "Esse @ ainda não é morador da ilha."
         : m.includes("PALAVRAO") ? "Não deu para criar o seu nome. Fale com a moderação."
         : "Não deu certo: " + m); }
