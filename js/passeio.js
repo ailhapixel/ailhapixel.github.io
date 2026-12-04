@@ -359,8 +359,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const LIXO = { lagoa: "uma bota velha 👢", mar: "um chinelo perdido 🩴", altomar: "uma garrafa com bilhete 🍾" };
   const LIXO_ITEM = { lagoa: ["Bota velha", "👢"], mar: ["Chinelo perdido", "🩴"], altomar: ["Garrafa com bilhete", "🍾"] };
   // preço na Barraca do Peixe (igual ao banco): bem baixinho para não virar fábrica de moedas
-  const precoPeixe = nome => /^(Tucunaré dourado|Garoupa gigante|Marlim azul)$/.test(nome) ? 0.5
-    : [...PEIXES.lagoa, ...PEIXES.mar, ...PEIXES.altomar].includes(nome) ? 0.15 : 0;
+  const precoPeixe = nome => /^(Tucunaré dourado|Garoupa gigante|Marlim azul)$/.test(nome) ? 2.5
+    : [...PEIXES.lagoa, ...PEIXES.mar, ...PEIXES.altomar].includes(nome) ? 0.6 : 0;
   let pesca = null;
   function lugarPesca() {
     if (trab || sala || fute) return null;
@@ -377,7 +377,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     }
     return null;
   }
-  let pescaAuto = false, pescados = 0;          // pesca automática: joga a linha de novo sozinho até tocar em "Parar"
+  let pescaAuto = false, pescados = 0, pescaIni = 0, pescaBonus = 0;   // pesca seguida: +10% por minuto sem parar (até +100%), zera se parar
+  const bonusLocal = () => Math.min(10, Math.floor((performance.now() - pescaIni) / 60000)) * 10;
+  const textoBonus = (b, g) => b > 0 ? ` · 🔥 pesca seguida +${b}%${g > 0 ? ` (+${(+g).toFixed(2).replace(".", ",")} 🪙)` : ""}` : "";          // pesca automática: joga a linha de novo sozinho até tocar em "Parar"
   function jogarLinha(primeira) {
     const l = lugarPesca(); if (!l || pesca) { if (!l) pescaAuto = false; return; }
     if (l.bx !== pos.x) olhando = l.bx < pos.x ? -1 : 1; alvo = null;
@@ -388,7 +390,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   $("pescar").onclick = () => {
     if (pescaAuto) return pararPesca();
     if (!lugarPesca() || pesca) return;
-    pescaAuto = true; pescados = 0; jogarLinha(true);
+    pescaAuto = true; pescados = 0; pescaIni = performance.now(); pescaBonus = 0; jogarLinha(true);
   };
   const repescar = () => { if (pescaAuto) setTimeout(() => { if (pescaAuto && !pesca) jogarLinha(false); }, 1300); };
   async function terminarPesca() {
@@ -399,18 +401,25 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         if (m.includes("CEDO")) return repescar();
         pescaAuto = false; return avisar("⚠️ " + erroLoja(error) + (m.includes("MOCHILA") ? " · a pesca parou" : ""), 4500); }
       await lerMochila();
+      pescaBonus = data.bonus || 0; if (data.moedas !== undefined && data.moedas !== null) { moedas = Number(data.moedas); hud(); }
       const lixo = /Bota|Chinelo|Garrafa/.test(data.nome); pescados++; repescar();
       return avisar(lixo ? `${data.emoji} Puxou: ${data.nome}! Foi para a mochila (dá para descartar) 😅`
-        : `${data.emoji} Você pescou: ${data.nome}! Está na sua mochila 🎒`, 4500);
+        : data.vendido ? `${data.emoji} ${data.nome}! Mochila cheia: vendido na hora (+${(+data.ganho).toFixed(2).replace(".", ",")} 🪙)${textoBonus(pescaBonus, 0)}`
+        : `${data.emoji} Você pescou: ${data.nome}! Está na sua mochila 🎒${textoBonus(pescaBonus, data.ganho)}`, 4500);
     }
     const alto = p.tipo === "altomar";            // bônus do alto mar: menos lixo e mais peixe raro
     const r = Math.random(), lixo = r < (alto ? 0.05 : 0.08), raro = !lixo && r < (alto ? 0.20 : 0.15);
     const nomeP = lixo ? LIXO[p.tipo] : raro ? RARO[p.tipo] : PEIXES[p.tipo][Math.random() * 5 | 0];
     const limpo = lixo ? LIXO_ITEM[p.tipo][0] : nomeP.replace(" ✨", "");
-    if (modoDemo()) { try { demoDar(limpo, lixo ? LIXO_ITEM[p.tipo][1] : raro ? "🐠" : limpo === "Polvo" ? "🐙" : "🐟"); } catch (e) { pescaAuto = false; return avisar("⚠️ " + erroLoja(e) + " · a pesca parou"); } await lerMochila(); }
+    pescaBonus = bonusLocal(); let ganhoD = 0, vendidoD = false;
+    if (modoDemo()) { const pr = lixo ? 0 : precoPeixe(limpo); ganhoD = Math.round(pr * pescaBonus) / 100;
+      try { demoDar(limpo, lixo ? LIXO_ITEM[p.tipo][1] : raro ? "🐠" : limpo === "Polvo" ? "🐙" : "🐟"); }
+      catch (e) { if (!pr || !String(e.message || e).includes("MOCHILA")) { pescaAuto = false; return avisar("⚠️ " + erroLoja(e) + " · a pesca parou"); } ganhoD += pr; vendidoD = true; }
+      if (ganhoD) { moedas = Math.round((moedas + ganhoD) * 100) / 100; localStorage.setItem("ilha_moedas_demo", moedas); hud(); }
+      await lerMochila(); }
     else if (!lixo) { peixes++; localStorage.setItem("ilha_peixes", peixes); hud(); }
     pescados++; repescar();
-    avisar(lixo ? `Puxou ${nomeP}! Não foi dessa vez 😅` : `🐟 Você pescou: ${nomeP}!` + (modoDemo() ? " Está na mochila 🎒" : " (entre no fórum para guardar na mochila)"), 4500);
+    avisar(lixo ? `Puxou ${nomeP}! Não foi dessa vez 😅` : `🐟 Você pescou: ${nomeP}!` + (vendidoD ? " Mochila cheia: vendido na hora" : modoDemo() ? " Está na mochila 🎒" : " (entre com o seu @ para ganhar moedas)") + textoBonus(pescaBonus, ganhoD), 4500);
   }
   function desenharPesca(sx, sy, c, agora) {
     const el = agora - pesca.t0, bx = (pesca.bx - camX) * F, by = (pesca.by - camY) * F;
@@ -560,7 +569,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   async function abrirBarraca() {
     refazerJanela = abrirBarraca;
     await lerMochila();
-    j2("🐟 Barraca do Peixe", "A barraca paga 0,15 🪙 por peixe e 0,50 🪙 pelos raros ✨. Bota, chinelo e garrafa ela não compra 😅");
+    j2("🐟 Barraca do Peixe", "A barraca paga 0,60 🪙 por peixe e 2,50 🪙 pelos raros ✨. Pescando sem parar você ganha +10% por minuto (até +100%) na hora! Bota, chinelo e garrafa ela não compra 😅");
     const ul = $("j2-lista"); ul.replaceChildren();
     if (!logado() && !modoDemo()) { ul.append(linha("Entre no fórum com o Google para vender seus peixes.", [["💬 Entrar", () => location.href = "forum.html"]])); return; }
     const venda = itens.filter(it => precoPeixe(it.item) > 0);
@@ -2858,7 +2867,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     $("carinho").hidden = !pertoBicho || !!pesca || !!trab || !!sala || !!fute;
     if (pescaAuto && !pesca && (dir.x || dir.y)) pararPesca("🚶 Você saiu da pescaria.");
     $("pescar").hidden = !(pescaAuto || (!pesca && lugarPesca()));
-    $("pescar").textContent = pescaAuto ? `⏹ Parar de pescar${pescados ? ` (${pescados} 🐟)` : ""}` : "🎣 Pescar";
+    $("pescar").textContent = pescaAuto ? `⏹ Parar de pescar${pescados ? ` (${pescados} 🐟${pescaBonus ? ` · 🔥+${pescaBonus}%` : ""})` : ""}` : "🎣 Pescar";
     const lj = lojaAqui(); $("loja").hidden = !lj;
     if ($("atm")) $("atm").hidden = !atmAqui();
     if ($("urna")) $("urna").hidden = !naPrefeitura();
