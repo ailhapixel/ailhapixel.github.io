@@ -910,6 +910,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         let r = await sb.from("perfis").insert({ id: eu.id, apelido: nomeM });
         if (r.error && /duplicate|unique/i.test(r.error.message))
           r = await sb.from("perfis").insert({ id: eu.id, apelido: (porInsta[i].nome.slice(0, 11) + " " + i.slice(1, 9)).slice(0, 20) });
+        for (let k = 0; k < 6 && r.error && /duplicate|unique/i.test(r.error.message); k++)    // nome já usado (ex.: entrou antes em outro navegador): põe um número
+          r = await sb.from("perfis").insert({ id: eu.id, apelido: porInsta[i].nome.slice(0, 14) + " " + (100 + Math.floor(Math.random() * 900)) });
         if (r.error) throw r.error;
       }
       const v = await sb.from("vinculos").select("status").eq("user_id", eu.id).maybeSingle();
