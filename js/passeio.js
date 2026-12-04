@@ -2119,17 +2119,52 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     } catch (e) { return avisar("🎙️ Não deu para usar o microfone (permissão negada ou o aparelho não tem microfone).", 5000); }
     cantando = { musica: sala.id === "musica" ? "Aula ao vivo" : musicaAtual, s: sala.id }; atividade = { e: "🎙️", ate: Infinity }; forcar = true;
     if (ouvindo) pararOuvir();
-    anunciarMic(); avisar(`🎙️ Microfone LIGADO! Quem está n${sala.id === "musica" ? "a Escola de Música" : "o Espaço de Eventos"} está te ouvindo ao vivo 🎶`, 5000);
+    if (cantando.s === "eventos") iniciarMedidor();
+    anunciarMic(); avisar(`🎙️ Microfone LIGADO! Quem está n${sala.id === "musica" ? "a Escola de Música" : "o Espaço de Eventos"} está te ouvindo ao vivo 🎶` + (sala.id === "eventos" ? " · Cantando você ganha 5 🪙 por minuto (+3 com plateia), até 30 min por dia" : ""), 6000);
   }
   function anunciarMic() { if (cantando) mandarVoz("voz-ao-vivo", { id: souId(), musica: cantando.musica || "", s: cantando.s || "eventos", n: TESTE ? nome : undefined }); }
   function desligarMic() {
-    if (!cantando) return; cantando = null;
+    if (!cantando) return; cantando = null; pararMedidor();
     if (micStream) micStream.getTracks().forEach(t => t.stop()); micStream = null;
     for (const pc of vozConexoes.values()) pc.close(); vozConexoes.clear();
     mandarVoz("voz-fim", { id: souId() }); if (atividade && atividade.e === "🎙️") atividade = null; forcar = true;
     avisar("🎙️ Microfone desligado. Valeu pelo show! 👏", 3000);
   }
   setInterval(() => { if (cantando) { if (salaVoz() !== cantando.s) desligarMic(); else anunciarMic(); } }, 4000);
+  // ---------- moedas por cantar no karaokê: mede a voz e, a cada minuto com voz em 40% do tempo, o banco paga (karaoke_moedas.sql) ----------
+  let medidor = null;
+  function iniciarMedidor() {
+    pararMedidor(); if (!micStream) return;
+    try {
+      const ac = new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser(); an.fftSize = 1024;
+      ac.createMediaStreamSource(micStream).connect(an);
+      const buf = new Float32Array(an.fftSize);
+      medidor = { ac, an, buf, amostras: 0, voz: 0, t0: Date.now(), limite: false,
+        iv: setInterval(() => {
+          an.getFloatTimeDomainData(buf); let q = 0; for (let i = 0; i < buf.length; i++) q += buf[i] * buf[i];
+          medidor.amostras++; if (Math.sqrt(q / buf.length) > 0.015) medidor.voz++;
+          if (Date.now() - medidor.t0 >= 60000) fecharMinutoCanto();
+        }, 250) };
+    } catch (e) { medidor = null; }
+  }
+  function pararMedidor() { if (!medidor) return; clearInterval(medidor.iv); try { medidor.ac.close(); } catch (e) { } medidor = null; }
+  async function fecharMinutoCanto() {
+    const m = medidor; if (!m) return;
+    const cantou = m.amostras && m.voz / m.amostras >= 0.4;
+    m.amostras = 0; m.voz = 0; m.t0 = Date.now();
+    if (!cantou || m.limite) return;
+    const plateia = [...vozConexoes.values()].some(pc => pc.connectionState === "connected");
+    try {
+      if (logado()) { const { data, error } = await sb.rpc("pagar_canto", { p_plateia: plateia }); if (error) throw error;
+        if (data.moedas !== undefined) { moedas = Number(data.moedas); hud(); }
+        if (data.ganho > 0) avisar(`🎤 +${data.ganho} 🪙 por cantar${plateia ? " (com plateia 👏)" : ""} · ${data.minutos_hoje}/30 min hoje`, 4000); }
+      else if (modoDemo()) { const g = 5 + (plateia ? 3 : 0); moedas = Math.round((moedas + g) * 100) / 100; localStorage.setItem("ilha_moedas_demo", moedas); hud();
+        avisar(`🎤 +${g} 🪙 por cantar`, 4000); }
+    } catch (e) { const t = String(e && e.message || e);
+      if (t.includes("LIMITE")) { m.limite = true; avisar("🎤 Você já ganhou com 30 minutos de karaokê hoje. Pode continuar cantando por diversão!", 5000); }
+      else if (t.includes("SEM_BONECO")) { m.limite = true; avisar("🎤 Ative seu boneco (botão 🔗) para ganhar moedas cantando", 4500); } }
+  }
+  if (modoDemo()) window.__canto = () => medidor && { amostras: medidor.amostras, voz: medidor.voz, seg: Math.round((Date.now() - medidor.t0) / 1000) };
   // cantor: alguém da plateia quer ouvir
   async function aoVozQuero(m) {
     if (!cantando || !m || m.para !== souId() || !idValido(m.de) || banidos.has(m.de) || vozConexoes.size >= 15) return;
