@@ -1,5 +1,5 @@
 {
- "moradores_total": 97,
+ "moradores_total": 100,
  "teste": false,
  "largura": 810,
  "altura": 2880,
@@ -1823,6 +1823,39 @@
    "prof": "mae_de_santo",
    "x": 66,
    "y": 459
+  },
+  {
+   "nome": "Hiury",
+   "profissao": "Músico de rock",
+   "bairro": "CENTRO",
+   "insta": "@ghost_anonimo55",
+   "dia": 7,
+   "cargo": "",
+   "prof": "musico",
+   "x": 291,
+   "y": 135
+  },
+  {
+   "nome": "Hajime",
+   "profissao": "Bombeiro",
+   "bairro": "SUL",
+   "insta": "@pv_teus_14",
+   "dia": 7,
+   "cargo": "",
+   "prof": "bombeiro",
+   "x": 456,
+   "y": 1545
+  },
+  {
+   "nome": "Pablo",
+   "profissao": "Jogador de várzea",
+   "bairro": "CENTRO",
+   "insta": "@mano_pb021",
+   "dia": 7,
+   "cargo": "",
+   "prof": "jogador",
+   "x": 447,
+   "y": 171
   }
  ],
  "lugares": [
@@ -2124,8 +2157,8 @@
    "y1": 1257
   },
   {
-   "nome": "Terreno da Prefeitura",
-   "desc": "Abre com 100 moradores",
+   "nome": "Prefeitura",
+   "desc": "Inaugurada com 100 moradores",
    "prioridade": 0,
    "x0": 42,
    "y0": 774,
