@@ -596,7 +596,11 @@ window.Ilha3D = (function () {
     B(-1.55, 6.6, -1.55, 1.55, 8, -0.6, o.cab);                                     // cabelo atrás
     B(-0.9, 6.9, 1.5, -0.35, 7.5, 1.56, "#141418"); B(0.35, 6.9, 1.5, 0.9, 7.5, 1.56, "#141418");   // olhos
     const ac = o.ac;
-    if (ac === "capacete") { B(-1.7, 8.4, -1.7, 1.7, 9.5, 1.7, "#f4c818"); B(-1.9, 8.4, -1.9, 1.9, 8.7, 2.3, "#f4c818"); B(-1.75, 7.9, -1.75, 1.75, 8.4, -1.4, "#f08a20"); }
+    if (o.distintivo) B(0.5, 4.8, 0.9, 1.1, 5.4, 0.98, o.distintivo);               // farda: distintivo no peito
+    if (o.distintivo) B(-1.55, 2.85, -0.95, 1.55, 3.2, 0.95, "#101014");              // cinto
+    if (ac === "quepe") { B(-1.65, 8, -1.65, 1.65, 9.3, 1.65, "#16204a"); B(-1.3, 8, 1.65, 1.3, 8.3, 2.5, "#0e1430"); B(-0.35, 8.5, 1.66, 0.35, 9.0, 1.72, "#f0c030"); }
+    else if (ac === "bone_seg") { B(-1.6, 8, -1.6, 1.6, 9.2, 1.6, "#0e0e12"); B(-1.2, 8, 1.6, 1.2, 8.35, 2.6, "#0e0e12"); B(-0.5, 8.4, 1.61, 0.5, 8.9, 1.66, "#d8d8e0"); }
+    else if (ac === "capacete") { B(-1.7, 8.4, -1.7, 1.7, 9.5, 1.7, "#f4c818"); B(-1.9, 8.4, -1.9, 1.9, 8.7, 2.3, "#f4c818"); B(-1.75, 7.9, -1.75, 1.75, 8.4, -1.4, "#f08a20"); }
     else if (ac === "🧢") { B(-1.6, 8, -1.6, 1.6, 9.2, 1.6, "#d83030"); B(-1.2, 8, 1.6, 1.2, 8.35, 2.6, "#d83030"); }
     else if (ac === "🕶️") B(-1.4, 6.8, 1.5, 1.4, 7.6, 1.66, "#141418");
     else if (ac === "👒") { B(-2.6, 8.7, -2.6, 2.6, 9.1, 2.6, "#e8c878"); B(-1.5, 9.1, -1.5, 1.5, 10, 1.5, "#e8c878"); B(-1.55, 9.1, -1.55, 1.55, 9.45, 1.55, "#d84a8a"); }
@@ -611,7 +615,8 @@ window.Ilha3D = (function () {
     for (let k = 0; k < 6; k++) B(-0.06, 2 + k, 0.1, 0.06, 3 + k, 0.1 + (6 - k) * 0.55, "#eef0ff");   // vela
     return b;
   }
-  const VEIC = { 1.3: ["#2a8a4a", "bici"], 1.6: ["#d83c3c", "moto"], 1.8: ["#3a7ac8", "carro"], 2.2: ["#e83030", "esporte"] };
+  const VEIC = { 1.3: ["#2a8a4a", "bici"], 1.6: ["#d83c3c", "moto"], 1.8: ["#3a7ac8", "carro"], 2.2: ["#e83030", "esporte"],
+    1.95: ["#f4f4f8", "viatura_gcm"], 1.96: ["#1c1c22", "viatura_seg"] };
   function veiculo(mult, x, y, z, ang, souEu) {          // souEu: vai junto com o boneco (não é cortado pelo furo)
     const g = souEu ? eu : dyn, v = VEIC[mult] || VEIC[1.3], B = (x0, y0, z0, x1, y1, z1, c) => caixaR(g, x, y, z, ang, x0, y0, z0, x1, y1, z1, c);
     const roda = (zz, r) => B(-0.35, 0, zz - r, 0.35, r * 2, zz + r, "#18181c");
@@ -620,6 +625,18 @@ window.Ilha3D = (function () {
       B(-0.2, 0.9, -2, 0.2, 1.4, 2, v[0]); if (v[1] === "moto") B(-0.6, 1.1, -1.4, 0.6, 2.0, 0.8, v[0]);
       B(-0.15, 1.2, 1.8, 0.15, 3.2, 2.1, "#888898"); B(-1.0, 3.0, 1.8, 1.0, 3.25, 2.1, "#888898");   // guidão
       return v[1] === "moto" ? 1.2 : 1.1;
+    }
+    if (v[1] === "viatura_gcm" || v[1] === "viatura_seg") {           // viatura da patrulha: pintura, faixa, giroflex piscando
+      const gcm = v[1] === "viatura_gcm", alto = 1.9, t = performance.now() / 1000, pisca = Math.floor(t * 4) % 2;
+      for (const [a, b] of [[-1.9, -2.6], [1.9, -2.6], [-1.9, 2.6], [1.9, 2.6]]) B(a - 0.4, 0, b - 0.8, a + 0.4, 1.6, b + 0.8, "#18181c");
+      B(-2, 0.6, -3.8, 2, alto, 3.8, v[0]);                                                     // carroceria
+      B(-2.02, 1.0, -3.0, 2.02, 1.45, 3.0, gcm ? "#1e3a78" : "#f0c030");                        // faixa lateral
+      B(-2, alto, -2.2, 2, alto + 1.5, 1.9, gcm ? "#1e3a78" : "#1c1c22"); B(-1.9, alto + 0.3, -2.0, 1.9, alto + 1.2, 1.7, "#bfe6ff");   // cabine e vidros
+      B(-2, alto, 1.9, 2, alto + 0.4, 3.8, v[0]); B(-2, alto, -3.8, 2, alto + 0.4, -2.2, v[0]);  // capô e porta-malas
+      B(-1.2, alto + 1.5, -0.4, -0.05, alto + 1.95, 0.4, pisca ? (gcm ? "#ff2030" : "#ffb000") : "#5a1018");   // giroflex
+      B(0.05, alto + 1.5, -0.4, 1.2, alto + 1.95, 0.4, pisca ? "#40306a" : (gcm ? "#2060ff" : "#ffb000"));
+      B(-1.6, 0.9, 3.8, -0.9, 1.4, 3.9, "#fff6c0"); B(0.9, 0.9, 3.8, 1.6, 1.4, 3.9, "#fff6c0");   // faróis
+      return alto - 1.5;
     }
     const alto = v[1] === "carro" ? 1.9 : 1.4;
     for (const [a, b] of [[-1.9, -2.6], [1.9, -2.6], [-1.9, 2.6], [1.9, 2.6]]) B(a - 0.4, 0, b - 0.8, a + 0.4, 1.6, b + 0.8, "#18181c");

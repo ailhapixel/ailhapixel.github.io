@@ -188,9 +188,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
   // ---------- desenho do boneco (5 x 9 quadradinhos) ----------
   function boneco(sx, sy, c, o) {    // sx, sy = pés na tela; o = estado de outro jogador (opcional)
-    o = o || { v: vis, ol: olhando, b: barco, ps: passo, an: !!(dir.x || dir.y), tt: minhaTattoo(), ac: meuAcessorio() };
+    o = o || { v: vis, ol: olhando, b: barco, ps: passo, an: !!(dir.x || dir.y), tt: minhaTattoo(), ac: meuAcessorio(), fa: minhaFarda() };
     const p = (a, b, cor) => { ctx.fillStyle = cor; ctx.fillRect(sx + (a - 2.5) * c, sy + (b - 9) * c, c, c); };
-    const pele = PELES[o.v.pele], cab = CABELOS[o.v.cabelo], roupa = ROUPAS[o.v.roupa], calca = "#28325a";
+    const FA = o.fa && PATRULHA[o.fa];
+    const pele = PELES[o.v.pele], cab = CABELOS[o.v.cabelo], roupa = FA ? FA.roupa : ROUPAS[o.v.roupa], calca = FA ? FA.calca : "#28325a";
+    if (FA) o = { ...o, ac: "" };
     for (let a = 1; a < 4; a++) { p(a, 0, cab); p(a, 1, pele); p(a, 2, pele); }
     p(o.ol > 0 ? 1 : 3, 1, cab);
     for (let a = 0; a < 5; a++) { p(a, 3, roupa); p(a, 4, roupa); }
@@ -203,6 +205,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       else if (o.ac === "🎧") { p(0, 1, "#30303c"); p(4, 1, "#30303c"); for (let a = 1; a < 4; a++) p(a, -0.5, "#30303c"); }
       else if (o.ac === "👑") { for (let a = 1; a < 4; a++) p(a, -0.8, "#f0c030"); p(1, -1.6, "#f0c030"); p(3, -1.6, "#f0c030"); p(2, -1.8, "#e84040"); }
     }
+    if (FA) { const fr = o.ol > 0 ? 4 : 0, cq = FA.ac === "quepe" ? "#16204a" : "#0e0e12";       // farda: quepe/boné, distintivo e cinto
+      for (let a = 1; a < 4; a++) p(a, 0, cq); p(fr, 0.6, cq); p(2, 0.15, "#f0c030");
+      ctx.fillStyle = FA.ac === "quepe" ? "#f0c030" : "#d8d8e0"; ctx.fillRect(sx + (o.ol > 0 ? 0.6 : -1.1) * c, sy - 5.6 * c, c * 0.5, c * 0.5);
+      for (let a = 1; a < 4; a++) p(a, 5, "#101014"); }
     if (o.tt && corTattoo(o.tt)) { p(4, 4, pele); ctx.fillStyle = corTattoo(o.tt); ctx.fillRect(sx + 1.75 * c, sy - 4.75 * c, c / 2, c / 2); }   // tatuagem no braço
     if (o.b) return;
     p(1, 6, calca); p(2, 6, calca); p(3, 6, calca);
@@ -315,9 +321,46 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // ---------- trabalho: cada profissão trabalha num lugar da ilha ----------
   const sem = t => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const souModerador = () => (logado() || modoDemo()) && moedas >= 999999;   // moderação (moeda infinita): trabalha em qualquer profissão
+  // ---------- 🚨 PATRULHA (GCM e seguranças; a moderação também): começa DENTRO da Delegacia, farda + viatura só em serviço ----------
+  const PATRULHA = {
+    gcm: { nome: "GCM", roupa: "#1e3a78", calca: "#16204a", ac: "quepe", vm: 1.95, viatura: "Viatura da GCM", e: "🚓" },
+    seguranca: { nome: "Segurança", roupa: "#1c1c22", calca: "#1c1c22", ac: "bone_seg", vm: 1.96, viatura: "Viatura da Segurança", e: "🚙" } };
+  const naDelegacia = () => !!(sala && sala.lugar === "Delegacia");
+  const minhaFarda = () => trab && trab.patrulha && !sala ? trab.patrulha.k : trab && trab.patrulha && sala && sala.lugar === "Delegacia" ? trab.patrulha.k : "";
+  function rotaRonda() {                                   // 4 lugares da cidade sorteados, um de cada vez
+    const ls = listaLugares().filter(l => !/Minha casa|Rede de|Karaokê|Cinema|Delegacia|Lixão/.test(l.nome)), out = [];
+    while (ls.length && out.length < 4) out.push(ls.splice(Math.random() * ls.length | 0, 1)[0]);
+    return out;
+  }
+  function comecarPatrulha() {
+    const k = trab.info.patrulha, P0 = PATRULHA[k];
+    trab.patrulha = { k, rota: rotaRonda(), i: 0, andou: 0, ux: pos.x, uy: pos.y, rondas: 0 };
+    dirigindo = true; forcar = true;
+    avisar(`🚨 Em serviço! Farda vestida e ${P0.viatura} liberada ${P0.e} Saia da Delegacia e siga a seta pelos pontos de ronda. Patrulha parada não recebe.`, 6500);
+    proximoPontoRonda(true);
+  }
+  function proximoPontoRonda(primeiro) {
+    const pt = trab && trab.patrulha; if (!pt) return;
+    if (!primeiro) { pt.i++;
+      if (pt.i >= pt.rota.length) { pt.rondas++; pt.rota = rotaRonda(); pt.i = 0; avisar(`✅ Ronda ${pt.rondas} completa! Cidade segura 👮 Começando a próxima ronda...`, 4500); }
+      else avisar(`📍 Ponto de ronda ${pt.i} de ${pt.rota.length} conferido! Próximo: ${pt.rota[pt.i].e} ${pt.rota[pt.i].nome}`, 4000); }
+    const l = pt.rota[pt.i]; if (l) destino = { ...l, nome: "Ronda: " + l.nome, ronda: true };
+  }
+  function encerrarTrab() {
+    if (trab && trab.patrulha) { dirigindo = false; if (destino && destino.ronda) destino = null; }
+    trab = null; forcar = true;
+  }
+  function chaveProf() { const P = dados.profissoes || [];
+    const pr = P.find(x => x.chave === profChave) || P.find(x => x.padrao && new RegExp(x.padrao).test(sem(profissao || ""))); return pr ? pr.chave : ""; }
   function meuTrabalho() {
     if (!profissao) return null;
     const P = dados.profissoes || [];
+    const kp = PATRULHA[chaveProf()] ? chaveProf() : souModerador() ? "gcm" : "";
+    if (kp && (PATRULHA[chaveProf()] || naDelegacia())) {             // GCM/segurança: o trabalho é patrulhar, e só começa dentro da Delegacia
+      const pr = P.find(x => x.chave === kp) || {}, del = lugares.filter(l => l.nome === "Delegacia");
+      return { emoji: "🚨", acao: "patrulhando a cidade", salario: pr.salario || 12, profNome: (pr.nome || "GCM") + (souModerador() && !PATRULHA[chaveProf()] ? " (moderação)" : ""),
+        onde: del, nome: "Delegacia", patrulha: kp, soSala: true };
+    }
     if (sala && sala.casa && sala.casa.tipo === "escritorio" && sala.casa.insta === meuInsta()) {   // escritório em casa: a própria profissão
       const pr = P.find(x => x.chave === profChave) || P.find(x => x.padrao && new RegExp(x.padrao).test(sem(profissao))) || P.find(x => x.chave === "outros");
       if (pr) return { emoji: pr.emoji, acao: pr.acao + " (no escritório)", salario: pr.salario, profNome: pr.nome, onde: [{ escritorio: true }], nome: "seu escritório" };
@@ -342,17 +385,22 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     return m.includes("SEM_BONECO") ? "Só moradores com boneco aprovado trabalham." : m.includes("CEDO") ? "Ainda não deu 1 minuto."
       : m.includes("SEM_TURNO") ? "Toque em Trabalhar de novo." : m.includes("function") ? "O trabalho ainda não está ligado no servidor." : m; };
   $("trabalhar").onclick = async () => {
-    if (trab) { trab = null; return avisar("Você parou de trabalhar. Até a próxima! 👋"); }
-    const info = meuTrabalho(); if (!info || !dentro(info.onde)) return;
+    if (trab) { const eraP = !!trab.patrulha; encerrarTrab(); return avisar(eraP ? "🚨 Patrulha encerrada: farda guardada e viatura devolvida. Bom descanso! 👮" : "Você parou de trabalhar. Até a próxima! 👋"); }
+    const info = meuTrabalho(); if (!info || !dentro(info.onde) || (info.soSala && !naDelegacia())) return;
     if (online) { const { error } = await sb.rpc("comecar_trabalho"); if (error) return avisar("⚠️ " + erroTrab(error)); }
     trab = { t0: performance.now(), info }; alvo = null;
+    if (info.patrulha) return comecarPatrulha();
     if (info.nome === "Canteiro de Obras" && obraAberta() && !sala) { trab.obra = true;
       return avisar(`🧱 Trabalhando na obra do ${obraAt.nome}: 2 tijolos por minuto + salário de ${info.salario} 🪙`, 4500); }
     if (sala && /^escola/.test(sala.id) && souProfessor() && minhaMateria === null) minhaMateria = Math.random() * MATERIAS.length | 0;
     avisar(`${info.emoji} Trabalhando! Salário de ${info.profNome}: ${info.salario} 🪙 a cada 1 minuto`);
   };
   async function pagar() {
-    if (pagando || !trab) return; pagando = true;
+    if (pagando || !trab) return;
+    if (trab.patrulha && trab.patrulha.andou < 40) { trab.t0 = performance.now(); trab.patrulha.andou = 0;
+      return avisar("🚨 Patrulha parada não recebe! Ande pela cidade (siga a seta da ronda) para ganhar o salário", 4500); }
+    if (trab.patrulha) trab.patrulha.andou = 0;
+    pagando = true;
     try {
       const antes = moedas;
       if (online) { const { data, error } = await sb.rpc("trabalhar");
@@ -656,7 +704,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     Object.assign(o, { id: m.id, x: m.x, y: m.y, vx: num(m.vx, -1, 1) ? m.vx : 0, vy: num(m.vy, -1, 1) ? m.vy : 0,
       ax: num(m.ax, 0, W) ? m.ax : null, ay: num(m.ay, 0, H) ? m.ay : null, b: !!m.b, p: !!m.p,
       t: typeof m.t === "string" ? m.t.slice(0, 4) : "", ol: m.ol === -1 ? -1 : 1,
-      ve: typeof m.ve === "string" && ["🚲", "🛵", "🚗", "🏎️"].includes(m.ve) ? m.ve : "", vm: num(m.vm, 1, 2.5) ? m.vm : 1,
+      ve: typeof m.ve === "string" && ["🚲", "🛵", "🚗", "🏎️", "🚓", "🚙"].includes(m.ve) ? m.ve : "", vm: num(m.vm, 1, 2.5) ? m.vm : 1,
+      fa: typeof m.fa === "string" && PATRULHA[m.fa] ? m.fa : "",
       sa: typeof m.sa === "string" && (Object.prototype.hasOwnProperty.call(window.SALAS || {}, m.sa) || /^casa:@[\w.]{1,30}:[0-4]$/.test(m.sa)) ? m.sa : "", st: !!m.st,
       tt: typeof m.tt === "string" && corTattoo(m.tt) ? m.tt : "", ac: typeof m.ac === "string" && ACESS.some(a => a[1] === m.ac) ? m.ac : "", lo: Number.isInteger(m.lo) && m.lo >= 0 && m.lo < MATERIAS.length ? m.lo : null,
       v: Array.isArray(m.v) ? { pele: (m.v[0] | 0) % PELES.length, cabelo: (m.v[1] | 0) % CABELOS.length, roupa: (m.v[2] | 0) % ROUPAS.length } : { pele: 0, cabelo: 0, roupa: 1 },
@@ -701,6 +750,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (trab && sala && minhaMateria !== null) m.lo = minhaMateria;
     if (pesca) { m.bx = r1(pesca.bx); m.by = r1(pesca.by); }
     const vm = dirigindo ? meuVeiculo() : null; if (vm) { m.ve = vm.emoji; m.vm = VEIC[vm.item]; }
+    if (trab && trab.patrulha && !sala) m.fa = trab.patrulha.k;
     if (TESTE) { m.n = nome; m.c = cargo; }
     canal.send({ type: "broadcast", event: "pos", payload: m });
   }
@@ -725,7 +775,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       const nm = nomesOn[o.id]; if (!nm || !filtro(o)) continue;
       if (Math.abs(o.rx - pos.x) > tela.width / F || Math.abs(o.ry - pos.y) > tela.height / F) continue;
       const sx = Math.round((o.rx - camX) * F), sy = Math.round((o.ry - camY) * F);
-      const est = { v: o.v, ol: o.ol, b: o.b, ps: o.passo, an: o.passo > 0, tt: o.tt, ac: o.ac };
+      const est = { v: o.v, ol: o.ol, b: o.b, ps: o.passo, an: o.passo > 0, tt: o.tt, ac: o.ac, fa: o.fa };
       let topo = sy - 9 * c;
       if (o.b) { const b = desenharBarco(sx, sy, agora / 1000 + 1.3); boneco(sx - 1.5 * F, sy - F + b, c, est); topo = sy - 9 * F + b; }
       else { ctx.fillStyle = "#0006"; ctx.fillRect(sx - 2 * c, sy - c * 0.3, 4 * c, c * 0.6); boneco(sx, sy, c, est);
@@ -869,9 +919,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
 
   // ---------- veículos (comprados na Concessionária): andam mais rápido ----------
-  const VEIC = { "Bicicleta": 1.3, "Moto": 1.6, "Fusca": 1.8, "Carro esportivo": 2.2 };
+  const VEIC = { "Bicicleta": 1.3, "Moto": 1.6, "Fusca": 1.8, "Carro esportivo": 2.2, "Viatura da GCM": 1.95, "Viatura da Segurança": 1.96 };
   let dirigindo = false;
-  const meuVeiculo = () => { let m = null; for (const it of itens) if (VEIC[it.item] && (!m || VEIC[it.item] > VEIC[m.item])) m = it; return m; };
+  const meuVeiculo = () => { if (trab && trab.patrulha) { const P0 = PATRULHA[trab.patrulha.k]; return { item: P0.viatura, emoji: P0.e }; }
+    let m = null; for (const it of itens) if (VEIC[it.item] && (!m || VEIC[it.item] > VEIC[m.item])) m = it; return m; };
   $("dirigir").onclick = () => { const v = meuVeiculo(); if (!v) return; dirigindo = !dirigindo;
     avisar(dirigindo ? `${v.emoji} Bora de ${v.item}! ${VEIC[v.item].toFixed(1).replace(".", ",")}x mais rápido` : "🚶 Andando a pé", 3000); forcar = true; };
   const velAgora = () => { if (sala) return VEL * 0.6; const v = dirigindo && !barco ? meuVeiculo() : null; return v ? VEL * VEIC[v.item] : VEL; };
@@ -1800,6 +1851,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   function desenharSeta(sx, sy, agora, a3) {   // a3 = direção já calculada na tela (modo 3D)
     if (!destino || sala || fute) return;
     const dx = destino.x - pos.x, dy = destino.y - pos.y, d = Math.hypot(dx, dy);
+    if (d < 8 && destino.ronda) return proximoPontoRonda();
     if (d < 8) { if (destino.entrega) return; avisar(`📍 Você chegou: ${destino.e} ${destino.nome}!`, 3500); destino = null; return; }
     if (a3 === undefined) sy -= 5 * F;
     const a = a3 === undefined ? Math.atan2(dy, dx) : a3, rr = 44 + Math.sin(agora / 200) * 4, ax = sx + Math.cos(a) * rr, ay = sy + Math.sin(a) * rr;
@@ -2308,8 +2360,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const soltarDedo = e => { dedos.delete(e.pointerId); pinca = 0; };
   for (const ev of ["pointerup", "pointercancel", "pointerleave"]) tela.addEventListener(ev, soltarDedo);
 
-  const corBoneco = (v, tt, ac, ps, an, sem) => ({ pele: PELES[v[0]] || PELES[0], cab: CABELOS[v[1]] || CABELOS[0], roupa: ROUPAS[v[2]] || ROUPAS[0], calca: "#28325a",
-    tt: tt ? corTattoo(tt) : "", ac, ps, an, sem });
+  const corBoneco = (v, tt, ac, ps, an, sem, fa) => { const FA = fa && PATRULHA[fa];
+    return { pele: PELES[v[0]] || PELES[0], cab: CABELOS[v[1]] || CABELOS[0], roupa: FA ? FA.roupa : ROUPAS[v[2]] || ROUPAS[0], calca: FA ? FA.calca : "#28325a",
+      tt: tt ? corTattoo(tt) : "", ac: FA ? FA.ac : ac, ps, an, sem, distintivo: FA ? (FA.ac === "quepe" ? "#f0c030" : "#d8d8e0") : "" }; };
   const SEDE = { 1.3: "bici", 1.6: "moto" };            // bici e moto: anda de perna; carro: sentado
   // desenha um boneco (eu ou outro) no 3D e devolve onde fica o topo da cabeça
   function boneco3D(id, x, z, est, souEu) {
@@ -2334,7 +2387,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     y = R3.chao(x, z);
     let sem = false;
     if (est.vm) { const lift = R3.veiculo(est.vm, x, y, z, ang, souEu); sem = !SEDE[est.vm]; y += lift; }
-    R3.boneco(x, y, z, ang, corBoneco(est.v, est.tt, est.ac, est.ps, est.an, sem), souEu);
+    R3.boneco(x, y, z, ang, corBoneco(est.v, est.tt, est.ac, est.ps, est.an, sem, est.fa), souEu);
     return [x, y + 9.6 * U, z, ang, y];
   }
   // linha de pesca (vara, linha e boia) no 3D: desenhada por cima, ligando os pontos projetados
@@ -2905,7 +2958,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const pula = sala && atividade && (atividade.e === "🥋" || atividade.e === "🏋️") && agora < atividade.ate ? Math.abs(Math.sin(agora / 110)) : 0;
     const mv = dirigindo && !barco && !sala ? meuVeiculo() : null;
     const cabEu = boneco3D(eu0, pos.x, pos.y, { sa: !!sala, st: !!sentado, b: barco && !sala, v: [vis.pele, vis.cabelo, vis.roupa], tt: minhaTattoo(), ac: meuAcessorio(),
-      ps: passo, an: andando, ang: angEu, pula, vm: mv ? VEIC[mv.item] : 0 }, true);
+      ps: passo, an: andando, ang: angEu, pula, vm: mv ? VEIC[mv.item] : 0, fa: minhaFarda() }, true);
     if (alvo) { const ya = sala ? 0.02 : R3.chao(alvo.x, alvo.y) + 0.05; R3.caixa(alvo.x - 0.9, ya, alvo.y - 0.9, alvo.x + 0.9, ya + 0.12, alvo.y + 0.9, "#ffcd50"); }
     // outros jogadores
     const lista = [];
@@ -2918,7 +2971,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (Math.hypot(vx, vz) > 0.02) ang = Math.atan2(vx, vz);
       if (o.p && o.bx !== null && o.bx !== undefined) ang = Math.atan2(o.bx - o.rx, o.by - o.ry);
       const cab = boneco3D(o.id, o.rx, o.ry, { sa: !!o.sa, st: !!o.st, b: !!o.b && !o.sa, v: o.v, tt: o.tt, ac: o.ac, ps: o.passo, an: o.passo > 0, ang,
-        pula: o.t === "🥋" || o.t === "🏋️" ? Math.abs(Math.sin(agora / 110)) : 0, vm: o.ve && !o.b && !o.sa ? o.vm || 1.3 : 0 }, false);
+        pula: o.t === "🥋" || o.t === "🏋️" ? Math.abs(Math.sin(agora / 110)) : 0, vm: o.ve && !o.b && !o.sa ? o.vm || 1.3 : 0, fa: o.sa ? "" : o.fa }, false);
       lista.push({ o, nm, cab });
     }
     let rot = [], clima = null, pp3 = null, bal = null;
@@ -3008,7 +3061,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     }
     if (pesca || fute) { vx = vy = 0; alvo = null; }
     if (sentado && (vx || vy)) levantar();
-    if (trab && (vx || vy) && !(modo3d && sala && sala.def === SALAS.fazenda)) { trab = null; avisar("Você saiu do trabalho. 👋"); }   // na fazenda 3D dá para andar trabalhando (tarefas)
+    if (trab && trab.patrulha && (barco || pesca || (sala && sala.lugar !== "Delegacia") || (sala && trab.patrulha.saiu))) { encerrarTrab(); avisar("🚨 Patrulha encerrada (entrou num lugar): farda guardada e viatura devolvida.", 4500); }
+    if (trab && trab.patrulha && !sala) trab.patrulha.saiu = true;
+    if (trab && !trab.patrulha && (vx || vy) && !(modo3d && sala && sala.def === SALAS.fazenda)) { trab = null; avisar("Você saiu do trabalho. 👋"); }   // na fazenda 3D dá para andar trabalhando (tarefas)
+    if (trab && trab.patrulha) { const pt = trab.patrulha; if (!sala) pt.andou += Math.hypot(pos.x - pt.ux, pos.y - pt.uy); pt.ux = pos.x; pt.uy = pos.y; }
     if (trab && performance.now() - trab.t0 >= MINUTO) (trab.obra ? pagarObra() : pagar());
     const m = Math.hypot(vx, vy); if (m > 1) { vx /= m; vy /= m; }
     dir = { x: vx, y: vy };
@@ -3051,7 +3107,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     $("casa").hidden = !pc;
     if (pc) $("casa").textContent = `🏗️ Virar ${NOME_NIVEL[nivelMeu() + 1]} (${CUSTO_CASA[nivelMeu()]} 🪙)`;
     const mv = meuVeiculo(); if (!mv) dirigindo = false;
-    $("dirigir").hidden = !mv || barco || !!pesca || !!trab || !!sala || !!fute;
+    $("dirigir").hidden = !mv || barco || !!pesca || (!!trab && !trab.patrulha) || !!sala || !!fute;
     if (mv) $("dirigir").textContent = dirigindo ? "🚶 Andar a pé" : `${mv.emoji} Ir de ${mv.item}`;
     $("pombo").hidden = !pomboPerto();
     $("entregar").hidden = !(naPrefeitura() && qtdPombos() > 0);
@@ -3062,9 +3118,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (lj) $("loja").textContent = LOJAS[lj].botao;
     botoesImersao(agora);
     const infoT = !barco && !pesca && !fute ? meuTrabalho() : null;
-    $("trabalhar").hidden = !(trab || (infoT && dentro(infoT.onde)));
+    $("trabalhar").hidden = !(trab || (infoT && dentro(infoT.onde) && (!infoT.soSala || naDelegacia())));
     if (trab) { const seg = Math.max(0, Math.ceil((MINUTO - (performance.now() - trab.t0)) / 1000));
-      $("trabalhar").textContent = `⏹ Parar · +${trab.info.salario} 🪙 em ${seg}s`; }
+      $("trabalhar").textContent = trab.patrulha ? `⏹ Encerrar patrulha · +${trab.info.salario} 🪙 em ${seg}s` : `⏹ Parar · +${trab.info.salario} 🪙 em ${seg}s`; }
     else if (infoT) $("trabalhar").textContent = `${infoT.emoji} Trabalhar: ${infoT.acao} (${infoT.salario} 🪙/min)`;
     if (pertoBicho) $("carinho").textContent = `❤️ Fazer carinho ${pertoBicho.art || "no"} ${pertoBicho.nome}`;
     const inf = pertoBicho && agora > infoAte ? `${EMOJI[pertoBicho.tipo]} ${pertoBicho.nome} · morador do Parque da Lagoa` : infoPerto();
