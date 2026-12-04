@@ -83,25 +83,35 @@ window.Ilha3D = (function () {
   }
 
   // ---------- WebGL ----------
-  const VS = `attribute vec3 p; attribute vec4 c; uniform mat4 m; uniform float t; uniform vec3 olho; uniform vec2 nev; uniform vec4 fixa;
-    varying vec3 vc; varying float vn; varying float va; varying vec3 vt; varying float vy;
-    void main() { vec3 q = p; float ag = c.a < 0.01 ? 1.0 : 0.0;
-      if (ag > 0.5) q.y += sin(q.x * 0.35 + t * 1.7) * 0.12 + cos(q.z * 0.27 + t * 1.3) * 0.12;
-      gl_Position = m * vec4(q, 1.0); vt = gl_Position.xyw; vy = q.y;
-      vc = c.rgb * (1.0 + ag * 0.10 * sin(q.x * 0.6 + q.z * 0.45 + t * 2.2));
-      if (fixa.a > 0.0) vc = fixa.rgb;
-      va = ag > 0.5 ? 1.0 : c.a;
-      vn = clamp((distance(q, olho) - nev.x) / (nev.y - nev.x), 0.0, 1.0); }`;
-  // "furo": o que fica entre a câmera e o boneco (telhado, parede) some num círculo em volta dele, para ele nunca sumir atrás das casas
-  const FS = `precision mediump float; varying vec3 vc; varying float vn; varying float va; varying vec3 vt; varying float vy;
-    uniform vec3 ceu; uniform float alfa; uniform vec4 furo; uniform vec2 furo2;
+  const VS = `attribute vec3 p; attribute vec4 c; uniform mat4 m; uniform vec4 fixa;
+    varying vec3 vc; varying float va; varying vec3 vt; varying float vy; varying vec3 vw; varying float vag;
+    void main() { float ag = c.a < 0.01 ? 1.0 : 0.0;
+      gl_Position = m * vec4(p, 1.0); vt = gl_Position.xyw; vy = p.y; vw = p; vag = ag;
+      vc = fixa.a > 0.0 ? fixa.rgb : c.rgb;
+      va = ag > 0.5 ? 1.0 : c.a; }`;
+  const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
+    varying vec3 vc; varying float va; varying vec3 vt; varying float vy; varying vec3 vw; varying float vag;
+    uniform vec3 ceu; uniform float alfa; uniform vec4 furo; uniform vec2 furo2; uniform float t; uniform vec3 olho; uniform vec2 nev;
     void main() {
       if (furo.w > 0.0 && vy > furo2.y && vt.z < furo.z) {
         vec2 d = vt.xy / vt.z - furo.xy; d.x *= furo2.x; float r = length(d) / furo.w;
         if (r < 0.8) discard;
         if (r < 1.0 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 1.0) discard;   // borda pontilhada
       }
-      gl_FragColor = vec4(mix(vc, ceu, vn), va * alfa); }`;
+      vec3 col = vc;
+      if (vag > 0.5) {                                   // água: ondinhas em blocos que se mexem + brilho do sol
+        vec2 q = floor(vw.xz);
+        float w1 = sin(q.x * 0.31 + t * 1.6) * cos(q.y * 0.23 - t * 1.1), w2 = sin((q.x + q.y) * 0.17 - t * 0.9);
+        col *= 0.9 + 0.07 * w1 + 0.05 * w2;
+        float br = step(0.988, fract(sin(dot(q + floor(t * 1.3), vec2(12.9898, 78.233))) * 43758.5453));
+        col = mix(col, vec3(0.93, 0.97, 1.0), br * 0.75);
+      }
+      float vn = clamp((distance(vw, olho) - nev.x) / (nev.y - nev.x), 0.0, 1.0);   // neblina do horizonte (por ponto)
+      gl_FragColor = vec4(mix(col, ceu, vn), va * alfa); }`;
   let gl = null, cv = null, prog = null, U_ = {}, A_ = {};
   function compilar(tipo, src) { const s = gl.createShader(tipo); gl.shaderSource(s, src); gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
@@ -140,11 +150,13 @@ window.Ilha3D = (function () {
     const N = W * H; topoA = new Float32Array(N); tipoA = new Uint8Array(N); deckA = new Float32Array(N);
     const corTopo = new Array(N);
     const GRAMA = TROCA["40,86,50"];
+    const MAR = [46, 128, 206], LAGOA = [64, 150, 214];
     for (let i = 0; i < N; i++) {
       const hh = alt[i * 4] / 4, t = alt[i * 4 + 1]; tipoA[i] = t;
       topoA[i] = t === 3 || t === 4 ? AGUA : t === 2 ? 0 : hh;
       deckA[i] = t === 5 ? hh : 0;
-      corTopo[i] = t === 2 ? escurece(GRAMA, 0.8) : diaCor(cor[i * 4], cor[i * 4 + 1], cor[i * 4 + 2]);
+      corTopo[i] = t === 2 ? escurece(GRAMA, 0.8) : t === 3 || t === 4 ? (cor[i * 4] === 150 && cor[i * 4 + 1] === 190 ? [236, 246, 255] : t === 3 ? MAR : LAGOA)   // água lisa (sem as listras do 2D), só a espuma da praia
+        : diaCor(cor[i * 4], cor[i * 4 + 1], cor[i * 4 + 2]);
     }
     const alturaCopa = new Float32Array(N);
     for (let i = 0; i < N; i++) if (tipoA[i] === 2) alturaCopa[i] = alt[i * 4] / 4;
@@ -206,7 +218,7 @@ window.Ilha3D = (function () {
       pedacos.push({ g, z0, z1: z0 + PEDACO });
     }
     mar = new Geo(64);
-    quad(mar, [-700, AGUA - 0.05, -700], [W + 700, AGUA - 0.05, -700], [W + 700, AGUA - 0.05, H + 700], [-700, AGUA - 0.05, H + 700], TROCA["16,40,86"], 1, 0);
+    quad(mar, [-700, AGUA - 0.05, -700], [W + 700, AGUA - 0.05, -700], [W + 700, AGUA - 0.05, H + 700], [-700, AGUA - 0.05, H + 700], [46, 128, 206], 1, 0);
     subir(mar, false);
   }
 
