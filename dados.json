@@ -1,5 +1,5 @@
 {
- "moradores_total": 94,
+ "moradores_total": 97,
  "teste": false,
  "largura": 810,
  "altura": 2880,
@@ -400,9 +400,27 @@
    "nome": "Banqueiro(a)",
    "padrao": "banqueir",
    "salario": 17,
-   "lugar": "Mercado Público",
+   "lugar": "Banco da Ilha",
    "emoji": "🏦",
-   "acao": "cuidando do dinheiro da ilha"
+   "acao": "cuidando do dinheiro da ilha no Banco"
+  },
+  {
+   "chave": "motorista",
+   "nome": "Motorista",
+   "padrao": "motorist",
+   "salario": 10,
+   "lugar": "Escritório de Entregas",
+   "emoji": "🚐",
+   "acao": "fazendo corridas pela ilha"
+  },
+  {
+   "chave": "mae_de_santo",
+   "nome": "Mãe/Pai de santo",
+   "padrao": "terreiro|de santo",
+   "salario": 9,
+   "lugar": "casa",
+   "emoji": "🕯️",
+   "acao": "atendendo no terreiro"
   },
   {
    "chave": "livreiro",
@@ -1771,6 +1789,39 @@
    "cargo": "",
    "prof": "professor",
    "x": 99,
+   "y": 459
+  },
+  {
+   "nome": "Kassiano",
+   "profissao": "Motorista",
+   "bairro": "LAGOA",
+   "insta": "@kassianofaria",
+   "dia": 7,
+   "cargo": "",
+   "prof": "motorista",
+   "x": 294,
+   "y": 1002
+  },
+  {
+   "nome": "Atlas",
+   "profissao": "Agente secreto e músico",
+   "bairro": "PRAIA",
+   "insta": "@emodorap",
+   "dia": 7,
+   "cargo": "",
+   "prof": "musico",
+   "x": 618,
+   "y": 1131
+  },
+  {
+   "nome": "Lunna",
+   "profissao": "Dona de terreiro",
+   "bairro": "CENTRO",
+   "insta": "@lunnaa_vlog",
+   "dia": 7,
+   "cargo": "",
+   "prof": "mae_de_santo",
+   "x": 66,
    "y": 459
   }
  ],
