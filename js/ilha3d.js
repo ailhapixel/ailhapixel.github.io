@@ -89,19 +89,20 @@ window.Ilha3D = (function () {
 
   // ---------- WebGL ----------
   const VS = `attribute vec3 p; attribute vec4 c; uniform mat4 m; uniform mat4 mdl; uniform mat4 lm; uniform vec4 fixa;
-    varying vec3 vc; varying float va; varying vec3 vt; varying float vy; varying vec3 vw; varying float vag; varying vec4 vs;
-    void main() { float ag = c.a < 0.01 ? 1.0 : 0.0;
+    varying vec3 vc; varying float va; varying vec3 vt; varying float vy; varying vec3 vw; varying float vag; varying vec4 vs; varying float vem;
+    void main() { float ag = c.a < 0.01 ? 1.0 : 0.0; vem = c.a > 0.99 && c.a < 0.999 ? 1.0 : 0.0;
       vec4 w = mdl * vec4(p, 1.0);
       gl_Position = m * w; vt = gl_Position.xyw; vy = w.y; vw = w.xyz; vag = ag; vs = lm * w;
       vc = fixa.a > 0.0 ? fixa.rgb : c.rgb;
-      va = ag > 0.5 ? 1.0 : c.a; }`;
+      va = ag > 0.5 || vem > 0.5 ? 1.0 : c.a; }`;
   const FS = `#extension GL_OES_standard_derivatives : enable
     #ifdef GL_FRAGMENT_PRECISION_HIGH
     precision highp float;
     #else
     precision mediump float;
     #endif
-    varying vec3 vc; varying float va; varying vec3 vt; varying float vy; varying vec3 vw; varying float vag; varying vec4 vs;
+    varying vec3 vc; varying float va; varying vec3 vt; varying float vy; varying vec3 vw; varying float vag; varying vec4 vs; varying float vem;
+    uniform vec2 dn;
     uniform vec3 ceu; uniform float alfa; uniform vec4 furo; uniform vec2 furo2; uniform float t; uniform vec3 olho; uniform vec2 nev; uniform vec3 tinta; uniform float tex;
     uniform sampler2D smap; uniform float semLuz; uniform vec3 sol; uniform float stam;
     float unpack(vec4 c) { return dot(c, vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0)); }
@@ -133,8 +134,13 @@ window.Ilha3D = (function () {
         float dif = max(dot(n, sol), 0.0);
         float sh = dif > 0.0 ? sombraEm(sp, 0.0018 + 0.004 * (1.0 - dif)) : 0.0;
         vec3 amb = mix(vec3(0.58, 0.55, 0.52), vec3(0.78, 0.84, 0.92), n.y * 0.5 + 0.5);
-        col = col * (amb + vec3(1.0, 0.96, 0.88) * 0.5 * dif * sh);
-        if (vag > 0.5) { float sp2 = pow(max(dot(reflect(-sol, n), ver), 0.0), 80.0); col += vec3(1.0, 0.97, 0.9) * sp2 * 0.9 * sh; }
+        amb = mix(amb, amb * vec3(1.0, 0.82, 0.72), dn.y);                                     // pôr do sol
+        amb = mix(amb, mix(vec3(0.12, 0.13, 0.22), vec3(0.22, 0.27, 0.44), n.y * 0.5 + 0.5), dn.x);   // noite
+        vec3 cs = mix(mix(vec3(1.0, 0.96, 0.88), vec3(1.0, 0.6, 0.36), dn.y), vec3(0.32, 0.4, 0.62), dn.x) * mix(0.5, 0.22, dn.x);
+        vec3 base = col;
+        col = col * (amb + cs * dif * sh);
+        if (vag > 0.5) { float sp2 = pow(max(dot(reflect(-sol, n), ver), 0.0), 80.0); col += mix(vec3(1.0, 0.97, 0.9), vec3(0.5, 0.6, 0.9), dn.x) * sp2 * 0.9 * sh * (1.0 - dn.x * 0.6); }
+        if (vem > 0.5) col = mix(col, mix(base, vec3(1.0, 0.84, 0.48), 0.75) * 1.15, max(dn.x, dn.y * 0.5));   // janelas e lâmpadas acesas
       }
       col *= tinta;
       float vn = clamp((distance(vw, olho) - nev.x) / (nev.y - nev.x), 0.0, 1.0);   // neblina do horizonte (por ponto)
@@ -160,7 +166,7 @@ window.Ilha3D = (function () {
     prog = ligar(VS, FS); progS = ligar(VS_S, FS_S);
     for (const u of ["lm", "mdl"]) US[u] = gl.getUniformLocation(progS, u);
     gl.useProgram(prog);
-    for (const u of ["m", "t", "olho", "nev", "fixa", "ceu", "alfa", "furo", "furo2", "tinta", "tex", "mdl", "lm", "smap", "semLuz", "sol", "stam"]) U_[u] = gl.getUniformLocation(prog, u);
+    for (const u of ["m", "t", "olho", "nev", "fixa", "ceu", "alfa", "furo", "furo2", "tinta", "tex", "mdl", "lm", "smap", "semLuz", "sol", "stam", "dn"]) U_[u] = gl.getUniformLocation(prog, u);
     A_.p = 0; A_.c = 1;
     gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1);
     TAM_S = Math.min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE), (window.innerWidth || 800) < 700 ? 1536 : 2048);
@@ -190,6 +196,7 @@ window.Ilha3D = (function () {
   }
 
   // ---------- a ilha (blocos fixos, montados uma vez) ----------
+  let postesL = [];
   let W = 0, H = 0, topoA = null, tipoA = null, pedacos = [], mar = null, deckA = null;
   const PEDACO = 48;                                    // linhas por pedaço (só desenha os pedaços perto da câmera)
   // ---------- peças lisas (estilo cartoon low poly) ----------
@@ -222,11 +229,11 @@ window.Ilha3D = (function () {
     for (const [a, b] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) caixa(g, a - 0.22, 0.5, b - 0.22, a + 0.22, Ht, b + 0.22, BRANCO);
     for (let f = 1; f < andares; f++) caixa(g, x0 - 0.12, 0.5 + f * 3.4 - 0.15, z0 - 0.12, x1 + 0.12, 0.5 + f * 3.4 + 0.15, z1 + 0.12, BRANCO);
     const janZ = (a, y, z, s) => { caixa(g, a - 1.0, y - 0.2, z - (s < 0 ? 0.12 : 0), a + 1.0, y + 1.8, z + (s > 0 ? 0.12 : 0), BRANCO);
-      caixa(g, a - 0.75, y + 0.05, z - (s < 0 ? 0.16 : 0), a + 0.75, y + 1.55, z + (s > 0 ? 0.16 : 0), VIDRO);
+      caixa(g, a - 0.75, y + 0.05, z - (s < 0 ? 0.16 : 0), a + 0.75, y + 1.55, z + (s > 0 ? 0.16 : 0), VIDRO, 254);
       caixa(g, a - 0.03, y + 0.05, z - (s < 0 ? 0.18 : 0), a + 0.03, y + 1.55, z + (s > 0 ? 0.18 : 0), BRANCO);
       caixa(g, a - 1.15, y - 0.35, z - (s < 0 ? 0.35 : 0), a + 1.15, y - 0.15, z + (s > 0 ? 0.35 : 0), BRANCO); };
     const janX = (b, y, x, s) => { caixa(g, x - (s < 0 ? 0.12 : 0), y - 0.2, b - 1.0, x + (s > 0 ? 0.12 : 0), y + 1.8, b + 1.0, BRANCO);
-      caixa(g, x - (s < 0 ? 0.16 : 0), y + 0.05, b - 0.75, x + (s > 0 ? 0.16 : 0), y + 1.55, b + 0.75, VIDRO); };
+      caixa(g, x - (s < 0 ? 0.16 : 0), y + 0.05, b - 0.75, x + (s > 0 ? 0.16 : 0), y + 1.55, b + 0.75, VIDRO, 254); };
     for (let f = 0; f < andares; f++) { const y = 0.5 + f * 3.4 + 1.1;
       if (f === 0) { janZ(x0 + 1.9, y, z1, 1); janZ(x1 - 1.9, y, z1, 1); } else { janZ(x0 + 1.9, y, z1, 1); janZ(cx, y, z1, 1); janZ(x1 - 1.9, y, z1, 1); }
       janZ(x0 + 2.2, y, z0, -1); janZ(x1 - 2.2, y, z0, -1); janX(mz, y, x0, -1); janX(mz, y, x1, 1); }
@@ -255,10 +262,10 @@ window.Ilha3D = (function () {
     for (const [a, b] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) caixa(g, a - 0.25, 0.6, b - 0.25, a + 0.25, h, b + 0.25, BRANCO);
     for (let y = 3.6; y < h - 1; y += 3.4) {
       caixa(g, x0 - 0.1, y - 0.12, z0 - 0.1, x1 + 0.1, y + 0.12, z1 + 0.1, BRANCO);
-      for (const a of [x0 + 2.2, x1 - 2.2]) { caixa(g, a - 1.6, y + 0.5, z1, a + 1.6, y + 2.6, z1 + 0.1, VIDRO);
+      for (const a of [x0 + 2.2, x1 - 2.2]) { caixa(g, a - 1.6, y + 0.5, z1, a + 1.6, y + 2.6, z1 + 0.1, VIDRO, 254);
         caixa(g, a - 1.8, y + 0.1, z1, a + 1.8, y + 0.3, z1 + 1.2, BRANCO); caixa(g, a - 1.8, y + 0.3, z1 + 1.1, a + 1.8, y + 1.2, z1 + 1.2, [200, 230, 245]);
-        caixa(g, a - 1.4, y + 0.5, z0 - 0.1, a + 1.4, y + 2.4, z0, VIDRO); }
-      for (const b of [z0 + 2, z1 - 2]) { caixa(g, x1, y + 0.5, b - 1, x1 + 0.1, y + 2.4, b + 1, VIDRO); caixa(g, x0 - 0.1, y + 0.5, b - 1, x0, y + 2.4, b + 1, VIDRO); } }
+        caixa(g, a - 1.4, y + 0.5, z0 - 0.1, a + 1.4, y + 2.4, z0, VIDRO, 254); }
+      for (const b of [z0 + 2, z1 - 2]) { caixa(g, x1, y + 0.5, b - 1, x1 + 0.1, y + 2.4, b + 1, VIDRO, 254); caixa(g, x0 - 0.1, y + 0.5, b - 1, x0, y + 2.4, b + 1, VIDRO, 254); } }
     caixa(g, cx - 1.4, 0.6, z1, cx + 1.4, 3.4, z1 + 0.15, [80, 110, 130]);
     caixa(g, x0 - 0.3, h, z0 - 0.3, x1 + 0.3, h + 0.6, z1 + 0.3, BRANCO);
     caixa(g, x0 + 1, h + 0.6, z0 + 1, x0 + 3.6, h + 2.6, z0 + 3, [70, 120, 200]); cil(g, x1 - 2.2, z0 + 2.2, h + 0.6, h + 2.2, 1.1, 8, [230, 230, 230]);
@@ -362,7 +369,7 @@ window.Ilha3D = (function () {
               const ox = nx * 0.04, oz = nz * 0.04;
               for (let yy = 1.6; yy + 1.2 < tp - 0.5; yy += 3) {
                 const cj = t === 6 || ((x * 7 + z * 13 + yy * 3) | 0) % 3 ? LUZ_J : VIDRO;
-                quad(g, [a[0] + ox, yy, a[1] + oz], [b[0] + ox, yy, b[1] + oz], [b[0] + ox, yy + 1.2, b[1] + oz], [a[0] + ox, yy + 1.2, a[1] + oz], cj, 0.95);
+                quad(g, [a[0] + ox, yy, a[1] + oz], [b[0] + ox, yy, b[1] + oz], [b[0] + ox, yy + 1.2, b[1] + oz], [a[0] + ox, yy + 1.2, a[1] + oz], cj, 0.95, 254);
               }
             }
           }
@@ -388,7 +395,7 @@ window.Ilha3D = (function () {
         if (tp === "arbusto") { bola(g, ex, y0 + 0.7, ez, 1.1, 0.75, [86, 164, 70], ex + ez);
           for (let k = 0; k < 4; k++) { const a = k * 1.7 + hs * 6; caixa(g, ex + Math.cos(a) * 0.8 - 0.18, y0 + 0.9 + (k % 2) * 0.3, ez + Math.sin(a) * 0.8 - 0.18, ex + Math.cos(a) * 0.8 + 0.18, y0 + 1.25 + (k % 2) * 0.3, ez + Math.sin(a) * 0.8 + 0.18, [[240, 90, 120], [250, 210, 70], [250, 250, 250], [190, 110, 230]][(k + Math.floor(hs * 4)) % 4]); } }
         else { cil(g, ex, ez, y0, y0 + 7, 0.18, 6, [70, 76, 90], 0.14); caixa(g, ex - 0.12, y0 + 6.8, ez - 0.12, ex + 1.3, y0 + 7.05, ez + 0.12, [70, 76, 90]);
-          caixa(g, ex + 0.8, y0 + 6.4, ez - 0.35, ex + 1.6, y0 + 6.85, ez + 0.35, [250, 240, 200]); } }
+          caixa(g, ex + 0.8, y0 + 6.4, ez - 0.35, ex + 1.6, y0 + 6.85, ez + 0.35, [250, 240, 200], 254); postesL.push([ex + 1.2, ez]); } }
       // faixa branca tracejada no meio das ruas (mesmas ruas do mundo.py: RUAS_V e RUAS_H, 6 de largura)
       const asf = (x, z) => x >= 0 && z >= 0 && x < W && z < H && corTopo[z * W + x][0] === 96 && corTopo[z * W + x][1] === 100;
       for (const rx of [8, 62, 116, 170]) for (let z = z0; z < Math.min(H, z0 + PEDACO); z += 6) if (asf(rx + 3, z) && asf(rx + 3, z + 3) && asf(rx + 3, z + 1))
@@ -638,12 +645,20 @@ window.Ilha3D = (function () {
     }
     // ---- a cena de verdade ----
     gl.viewport(0, 0, cv.width, cv.height);
-    const ceu = s ? (o.clima && o.clima.ceu) || [0.043, 0.051, 0.11] : [0.70, 0.86, 0.98], tn = s && o.clima && o.clima.tinta || [1, 1, 1];
+    // dia e noite (hora de Brasília): noite 0..1 e crepúsculo 0..1
+    const hr = o.hora === undefined ? 12 : o.hora, rampa = (a, b) => Math.max(0, Math.min(1, (hr - a) / (b - a)));
+    const noite = s ? 0 : Math.max(rampa(18.3, 19.6) * (hr < 24 ? 1 : 0), hr < 6.5 ? 1 - rampa(5.0, 6.4) : 0);
+    const crep = s ? 0 : Math.max(0, 1 - Math.abs(hr - 18.6) / 1.1) * (1 - noite * 0.6) + (hr > 5 && hr < 6.8 ? 0.5 * (1 - Math.abs(hr - 5.9) / 0.9) : 0);
+    const mixC = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+    const ceuDia = mixC(mixC([0.70, 0.86, 0.98], [0.98, 0.64, 0.46], Math.min(1, crep)), [0.05, 0.07, 0.17], noite);
+    const ceu = s ? (o.clima && o.clima.ceu) || [0.043, 0.051, 0.11] : ceuDia, tn = s && o.clima && o.clima.tinta || [1, 1, 1];
+    if (noite > 0.25 && !s) for (const [px, pz] of postesL) if (Math.abs(px - cam.alvo[0]) < 120 && Math.abs(pz - cam.alvo[2]) < 160) poca(px, pz, 6, [255, 214, 140], 70 * noite, 0.3);
+    if (brilho.n) subir(brilho, true);
     gl.clearColor(ceu[0], ceu[1], ceu[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(prog);
     gl.uniformMatrix4fv(U_.m, false, new Float32Array(VP)); gl.uniformMatrix4fv(U_.mdl, false, IDENT); gl.uniformMatrix4fv(U_.lm, false, LMf);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texS); gl.uniform1i(U_.smap, 0);
-    gl.uniform3fv(U_.sol, L); gl.uniform1f(U_.stam, TAM_S); gl.uniform1f(U_.semLuz, 0);
+    gl.uniform3fv(U_.sol, L); gl.uniform1f(U_.stam, TAM_S); gl.uniform1f(U_.semLuz, 0); gl.uniform2f(U_.dn, noite, Math.min(1, crep));
     gl.uniform1f(U_.t, tempo); gl.uniform3fv(U_.olho, olho);
     gl.uniform2f(U_.nev, s ? 1e5 : 120 + dist, s ? 1e5 + 1 : 300 + dist * 1.6); gl.uniform3fv(U_.ceu, ceu); gl.uniform3fv(U_.tinta, tn);
     gl.uniform4f(U_.fixa, 0, 0, 0, 0); gl.uniform1f(U_.alfa, 1); gl.uniform1f(U_.tex, 0);

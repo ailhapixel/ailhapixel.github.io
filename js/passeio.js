@@ -951,6 +951,46 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     }
   }
   $("b-ranking").onclick = abrirRanking;
+  // ---------- 📋 MISSÕES DO DIA (o banco confere o progresso; missoes.sql) ----------
+  let missoesAt = null;
+  const DEMO_MISSOES = [["pesca", "Pescar 5 peixes", "🎣", 5], ["trabalho", "Trabalhar 5 minutos", "💼", 5], ["entregas", "Fazer 2 entregas", "📦", 2]];
+  async function lerMissoes() {
+    if (logado()) { const { data, error } = await sb.rpc("missoes_hoje"); missoesAt = error ? { erro: String(error.message || "") } : data; }
+    else if (modoDemo()) { const dd = JSON.parse(localStorage.getItem("ilha_missoes_demo") || "null") || { resg: {}, seq: 2 };
+      missoesAt = { seq: dd.seq, premio: 15, missoes: DEMO_MISSOES.map(([id, txt, emoji, meta], k) => ({ id, txt, emoji, meta, feito: [5, 3, 2][k], resgatada: !!dd.resg[id] })) }; }
+    else missoesAt = null;
+    const b = $("b-missoes"), pode = missoesAt && missoesAt.missoes && missoesAt.missoes.some(m => m.feito >= m.meta && !m.resgatada);
+    b.textContent = pode ? "📋❗" : "📋";
+  }
+  async function abrirMissoes() {
+    refazerJanela = abrirMissoes; await lerMissoes();
+    j2("📋 Missões do dia", "Cada missão vale 15 🪙. Fez as 3 no mesmo dia: +1 na sequência 🔥 e bônus de 10 🪙 por dia seguido (até 70). As missões mudam à meia-noite (Brasília).");
+    const ul = $("j2-lista"); ul.replaceChildren();
+    if (!logado() && !modoDemo()) { ul.append(linha("Entre com o seu @ para fazer as missões", [["🔗 Entrar", () => { $("janela2").hidden = true; $("meu").onclick(); }]])); return; }
+    if (!missoesAt || missoesAt.erro) { ul.append(linha(missoesAt && /SEM_CARTEIRA/.test(missoesAt.erro) ? "Trabalhe ou pesque uma vez para abrir sua carteira 💼" : "As missões abrem em breve! 📋", [])); return; }
+    const seq = missoesAt.seq || 0;
+    ul.append(linha(`🔥 Sequência: ${seq} dia${seq === 1 ? "" : "s"} seguido${seq === 1 ? "" : "s"}${missoesAt.completo ? " · hoje já está garantido ✅" : ""}`, []));
+    for (const m of missoesAt.missoes || []) {
+      const ok = m.feito >= m.meta, li = linha(`${m.emoji} ${m.txt} · ${m.feito}/${m.meta}`, m.resgatada ? [] : ok ? [[`🎁 Pegar ${missoesAt.premio || 15} 🪙`, () => resgatarMissao(m.id)]] : []);
+      const barra = document.createElement("div"), cheio = document.createElement("div");
+      barra.style.cssText = "flex:1;height:10px;border:2px solid #ffcd50;background:#0b0d1c;min-width:60px;max-width:90px";
+      cheio.style.cssText = `height:100%;width:${Math.min(100, Math.round(100 * m.feito / m.meta))}%;background:${m.resgatada ? "#7ae05a" : "linear-gradient(90deg,#f0a030,#ffcd50)"}`;
+      barra.append(cheio); li.prepend(barra); if (m.resgatada) li.querySelector("span").textContent += " ✅"; ul.append(li);
+    }
+  }
+  async function resgatarMissao(id) {
+    let r;
+    if (logado()) { const { data, error } = await sb.rpc("resgatar_missao", { p_id: id });
+      if (error) throw new Error(String(error.message || "").replace(/^[A-Z_]+: /, "")); r = data; moedas = Number(data.moedas); }
+    else { const dd = JSON.parse(localStorage.getItem("ilha_missoes_demo") || "null") || { resg: {}, seq: 2 }; dd.resg[id] = 1;
+      const todas = DEMO_MISSOES.every(([k]) => dd.resg[k]); r = { ganho: 15, bonus: todas ? 10 * Math.min(7, dd.seq + 1) : 0, seq: todas ? dd.seq + 1 : dd.seq, todas };
+      if (todas) dd.seq++; localStorage.setItem("ilha_missoes_demo", JSON.stringify(dd)); moedas += r.ganho + r.bonus; localStorage.setItem("ilha_moedas_demo", moedas); }
+    hud();
+    avisar(r.todas && r.bonus ? `🔥 Missões do dia completas! Sequência de ${r.seq} dia${r.seq > 1 ? "s" : ""} · +${r.ganho + r.bonus} 🪙` : `🎁 Missão concluída! +${r.ganho} 🪙`, 4500);
+    await abrirMissoes();
+  }
+  $("b-missoes").onclick = abrirMissoes;
+  setTimeout(lerMissoes, 4000); setInterval(lerMissoes, 90000);
 
   // =====================================================================
   // ---------- IMERSÃO: entrar nos lugares (salas por dentro) ----------
@@ -2459,6 +2499,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     ctx.textBaseline = "alphabetic";
   }
 
+  // hora de Brasília (UTC-3) para o dia e a noite do 3D; teste: ?demo=...&hora=20.5
+  const horaBR = () => { if (modoDemo() && qsDemo.get("hora")) return +qsDemo.get("hora"); const d = new Date(); return ((d.getUTCHours() + 21) % 24) + d.getUTCMinutes() / 60; };
   function quadro3D(dt, agora) {
     ctx.clearRect(0, 0, tela.width, tela.height);
     if (fute) { desenharFute(dt, agora); return; }
@@ -2521,7 +2563,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     }
     if (sala) fx3D(agora);
     R3.render({ alvo: sala ? [pos.x, cabEu[4] + 4, pos.y] : [pos.x, cabEu[4] + 3, pos.y], sala: sala ? sala.def : null, t: agora / 1000, eu: barco ? null : [pos.x, cabEu[4], pos.y],
-      atras: cabEu[3], seguir: andando && !alvo, clima });
+      atras: cabEu[3], seguir: andando && !alvo, clima, hora: horaBR() });
 
     // ----- por cima do 3D: decoração das salas, nomes, emojis, linha de pesca, seta -----
     if (sala) {
