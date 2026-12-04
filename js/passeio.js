@@ -2781,7 +2781,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       const d = sala.def, P = d.parede;
       moveisTextos3D(d);
       if (d === SALAS.fazenda) fazendaHUD();
-      if (bal && pp3) balao3D(bal, pp3.txt);
+      if (bal && pp3 && !window.__semBalao) balao3D(bal, pp3.txt);
       if (fx3d.length) fx3D2(agora);
       texto3D("SAÍDA", d.w / 2, 0.3, d.h + 1.6, 1.5, "#ffcd50");
       for (const r of rot) texto3D(r[0], r[1], r[2], r[3], r[4], r[5]);

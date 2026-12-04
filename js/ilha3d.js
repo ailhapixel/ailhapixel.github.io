@@ -711,7 +711,7 @@ window.Ilha3D = (function () {
     gl.uniform2f(U_.nev, s ? 1e5 : 120 + dist, s ? 1e5 + 1 : 300 + dist * 1.6); gl.uniform3fv(U_.ceu, ceu); gl.uniform3fv(U_.tinta, tn);
     gl.uniform4f(U_.fixa, 0, 0, 0, 0); gl.uniform1f(U_.alfa, 1); gl.uniform1f(U_.tex, 0);
     gl.uniform4f(U_.furo, 0, 0, 0, 0);
-    if (o.eu) {                                        // furo em volta do boneco (na ilha e nas salas)
+    if (o.eu && o.furo) {                              // furo em volta do boneco: DESLIGADO (o usuário não gostou do círculo transparente)
       const m = VP, [x, y, z] = o.eu, cl = (yy) => [m[0] * x + m[4] * yy + m[8] * z + m[12], m[1] * x + m[5] * yy + m[9] * z + m[13], m[3] * x + m[7] * yy + m[11] * z + m[15]];
       const pe = cl(y), ca = cl(y + 6), cy = (pe[1] / pe[2] + ca[1] / ca[2]) / 2, alto = Math.abs(ca[1] / ca[2] - pe[1] / pe[2]);
       gl.uniform4f(U_.furo, (pe[0] / pe[2] + ca[0] / ca[2]) / 2, cy, pe[2] - 1.5, Math.max(0.12, alto * 1.35));
