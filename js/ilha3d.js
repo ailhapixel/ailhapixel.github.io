@@ -169,7 +169,7 @@ window.Ilha3D = (function () {
     for (const u of ["m", "t", "olho", "nev", "fixa", "ceu", "alfa", "furo", "furo2", "tinta", "tex", "mdl", "lm", "smap", "semLuz", "sol", "stam", "dn"]) U_[u] = gl.getUniformLocation(prog, u);
     A_.p = 0; A_.c = 1;
     gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1);
-    TAM_S = Math.min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE), (window.innerWidth || 800) < 700 ? 1536 : 2048);
+    TAM_S = Math.min(window.__hd ? 4096 : 2048, gl.getParameter(gl.MAX_TEXTURE_SIZE), window.__hd ? 4096 : (window.innerWidth || 800) < 700 ? 1536 : 2048);
     texS = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, texS);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, TAM_S, TAM_S, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
@@ -515,7 +515,7 @@ window.Ilha3D = (function () {
   // ---------- câmera ----------
   const cam = { yaw: 0, yawAlvo: 0, pitch: 0.72, zoom: 1, alvo: [0, 0, 0], ok: false, emSala: null };
   let VP = null, INV = null, olho = [0, 0, 0], larg = 1, alt_ = 1, dpr = 1, tempo = 0;
-  function tamanho(w, h) { larg = w; alt_ = h; dpr = Math.min(window.devicePixelRatio || 1, 1.25); if (!cv) return; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  function tamanho(w, h) { larg = w; alt_ = h; dpr = Math.min(window.devicePixelRatio || 1, window.__hd ? 3 : 1.25); if (!cv) return; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
   function proj(x, y, z) {
     if (!VP) return null; const m = VP;
     const cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15];
