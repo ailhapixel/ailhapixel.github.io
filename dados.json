@@ -81,6 +81,15 @@
    "acao": "fazendo massagens"
   },
   {
+   "chave": "produtor_eventos",
+   "nome": "Produtor(a) de Eventos",
+   "padrao": "produtor.? de (evento|show)|produtora de (evento|show)",
+   "salario": 12,
+   "lugar": "Espaço de Eventos",
+   "emoji": "🎛️",
+   "acao": "produzindo o show no Espaço de Eventos"
+  },
+  {
    "chave": "professor",
    "nome": "Professor(a)",
    "padrao": "professor",
@@ -1782,12 +1791,12 @@
   },
   {
    "nome": "Fernando",
-   "profissao": "Professor de música",
+   "profissao": "Produtor de Eventos",
    "bairro": "CENTRO",
    "insta": "@iam__fernando_lopes_99",
    "dia": 7,
    "cargo": "",
-   "prof": "professor",
+   "prof": "produtor_eventos",
    "x": 99,
    "y": 459
   },

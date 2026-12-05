@@ -417,7 +417,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         moedas = Number(data); }
       else { const v = vitAgora(), meia = v && (v.fome === 0 || v.sede === 0);
         moedas = Math.round((moedas + trab.info.salario / (meia ? 2 : 1)) * 100) / 100; localStorage.setItem("ilha_moedas_demo", moedas); }
-      if (trab) { trab.t0 = performance.now(); hud(); const v2 = vitAgora(), meia2 = v2 && (v2.fome === 0 || v2.sede === 0);
+      if (trab) { trab.t0 = performance.now(); hud(); bonusDoProdutor(); const v2 = vitAgora(), meia2 = v2 && (v2.fome === 0 || v2.sede === 0);
         avisar(`${trab.info.emoji} +${fmt(moedas - antes)} 🪙 por 1 minuto ${trab.info.acao}!` + (meia2 ? " (metade: coma e beba algo!)" : "") + ` Você tem ${fmt(moedas)} 🪙`, 4500);
         if (/bichinhos/.test(trab.info.acao)) bichos.forEach(b => { if (Math.hypot(b.x - pos.x, b.y - pos.y) < 25) b.carinho = 1.6; }); }
     } finally { pagando = false; }
@@ -1387,6 +1387,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       case "alarme": atividade = { e: "🔔", ate: performance.now() + 3000 }; return avisar("🔔 TRIM TRIM! Todo mundo pro caminhão! 🚒", 3000);
       case "pegar_entrega": return pegarEntrega();
       case "elevador": return abrirElevador();
+      case "equip": return abrirEquip();
       case "aula_musica": return comecarAulaMusica(p);
       case "tabela_musica": j2("🎵 Escola de Música do Fernando", "Cada aula dura 1 minuto, com som de verdade, e dá um certificado na mochila 🎒. 90% de cada aula vai para o professor Fernando e 10% para a moderação. O Fernando pode dar aula AO VIVO no microfone 🎙️");
         $("j2-lista").replaceChildren(...AULAS_MUSICA.map(a => linha(`${a[2]} Aula de ${a[1].replace("Certificado de ", "")} · ${a[3]} 🪙`, [])));
@@ -1485,6 +1486,87 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     };
     somAula = { ac, iv: setInterval(tick, colc * 1000) }; tick();
   }
+  // ---------- 🎛️ PRODUTOR DE EVENTOS: equipamentos do palco (eventos.sql) ----------
+  const EQUIP = [["cob", "Refletor COB", "💡", "luz", 80, 0.3], ["parled", "Par LED", "🔦", "luz", 60, 0.2], ["moving", "Moving Head", "🎇", "luz", 250, 1.0],
+    ["beam", "Beam", "🔆", "luz", 300, 1.2], ["caixa", "Caixa de som", "🔊", "som", 100, 0.4], ["sub", "Subwoofer", "📢", "som", 150, 0.6],
+    ["q15", "Estrutura Q15", "🏗️", "estrutura", 120, 0.4], ["q30", "Estrutura Q30", "🏗️", "estrutura", 220, 0.8], ["q50", "Estrutura Q50", "🏗️", "estrutura", 400, 1.5],
+    ["led_p3", "Painel de LED P3", "📺", "led", 200, 0.8], ["led_p2", "Painel de LED P2", "📺", "led", 350, 1.3], ["led_indoor", "Painel de LED indoor", "🖥️", "led", 300, 1.0],
+    ["led_outdoor", "Painel de LED outdoor", "🌆", "led", 500, 2.0]];   // igual ao equip_catalogo
+  let palco = {}, meusEquip = {}, palcoLido = -1e9;
+  const souProdutor = () => chaveProf() === "produtor_eventos" || souModerador();
+  async function lerPalco(forcarLer) {
+    if (!forcarLer && performance.now() - palcoLido < 60000) return; palcoLido = performance.now();
+    if (modoDemo() && !logado()) { palco = JSON.parse(localStorage.getItem("ilha_equip_demo") || "{}"); meusEquip = palco; return; }
+    if (!sb) return;
+    const r = await sb.rpc("equip_palco"); if (!r.error && r.data) palco = r.data;
+    if (logado() && souProdutor()) { const m = await sb.rpc("meus_equip"); if (!m.error && m.data) meusEquip = m.data; }
+  }
+  const bonusEquip = () => Math.min(12, EQUIP.reduce((a, e) => a + (meusEquip[e[0]] || 0) * e[5], 0));
+  async function abrirEquip() {
+    refazerJanela = abrirEquip; await lerPalco(true);
+    const pode = souProdutor();
+    j2("🎛️ Equipamentos do palco", pode ? `Tudo que você compra aparece montado no palco para a ilha inteira ver, e cada equipamento aumenta seu salário trabalhando aqui. Seu bônus agora: +${fmt(bonusEquip())} 🪙 por minuto (máximo +12). Máximo de 4 de cada.`
+      : "Equipamentos do Produtor de Eventos montados no palco. Quem compra é o produtor 🎛️");
+    const ul = $("j2-lista"); ul.replaceChildren();
+    const nomes = { luz: "💡 ILUMINAÇÃO", som: "🔊 SOM", estrutura: "🏗️ ESTRUTURAS", led: "📺 PAINÉIS DE LED" }; let ult = "";
+    for (const e of EQUIP) {
+      if (e[3] !== ult) { ult = e[3]; const li = document.createElement("li"); li.style.cssText = "color:#ffcd50;font-weight:bold;padding-top:10px"; li.textContent = nomes[e[3]]; ul.append(li); }
+      const tenho = (pode ? meusEquip[e[0]] : palco[e[0]]) || 0;
+      ul.append(linha(`${e[2]} ${e[1]} · ${tenho}/4` + (pode ? ` · ${e[4]} 🪙 · +${String(e[5]).replace(".", ",")}/min` : ""),
+        pode && tenho < 4 ? [["Comprar", () => comprarEquip(e)]] : []));
+    }
+  }
+  async function comprarEquip(e) {
+    if (!confirm(`Comprar ${e[1]} por ${e[4]} 🪙? Ele vai aparecer no palco do Espaço de Eventos.`)) return;
+    if (logado()) { const { data, error } = await sb.rpc("comprar_equip", { p_id: e[0] }); if (error) throw error;
+      moedas = Number(data.moedas); meusEquip = data.meus || {}; palco = data.palco || {}; }
+    else { if (moedas < e[4]) throw new Error("SEM_MOEDAS"); moedas -= e[4]; localStorage.setItem("ilha_moedas_demo", moedas);
+      meusEquip[e[0]] = (meusEquip[e[0]] || 0) + 1; palco = meusEquip; localStorage.setItem("ilha_equip_demo", JSON.stringify(meusEquip)); }
+    hud(); avisar(`${e[2]} ${e[1]} montado no palco! 🎶`, 3500); await abrirEquip();
+  }
+  async function bonusDoProdutor() {
+    if (!souProdutor() || souModerador() || !(trab && trab.info && /Espaço de Eventos/.test(trab.info.nome || ""))) return;
+    try {
+      if (logado()) { const { data, error } = await sb.rpc("bonus_produtor"); if (error) return;
+        if (data.ganho > 0) { moedas = Number(data.moedas); hud(); setTimeout(() => avisar(`🎛️ +${fmt(data.ganho)} 🪙 de bônus pelos equipamentos do palco!`, 3500), 1800); } }
+      else { const g = bonusEquip(); if (g > 0) { moedas = Math.round((moedas + g) * 100) / 100; localStorage.setItem("ilha_moedas_demo", moedas); hud();
+        setTimeout(() => avisar(`🎛️ +${fmt(g)} 🪙 de bônus pelos equipamentos do palco!`, 3500), 1800); } }
+    } catch (e) { }
+  }
+  // desenho do palco no 2D (por cima da sala)
+  function palco2D(R, agora) {
+    const q = k => palco[k] || 0, t = agora / 1000;
+    const est = q("q50") ? 3 : q("q30") ? 2 : q("q15") ? 1 : 0;
+    if (est) { const larg = 0.4 + est * 0.25, alt = 7 + est; R(8.5, 10 - alt + 9, larg, alt, "#9a9aa8"); R(51.2, 10 - alt + 9, larg, alt, "#9a9aa8"); R(8.5, 10 - alt + 9, 43.2, larg, "#b0b0bc"); }
+    const led = q("led_outdoor") ? 4 : q("led_p2") ? 3 : q("led_indoor") ? 2 : q("led_p3") ? 1 : 0;
+    if (led) { const x0 = 18 - led, w = 24 + led * 2, n = 6 + led * 3;
+      for (let k = 0; k < n; k++) R(x0 + k * w / n, 2, w / n, 6, `hsl(${(k * 360 / n + t * 90) % 360},90%,${45 + 15 * Math.sin(t * 3 + k)}%)`); }
+    for (let k = 0; k < q("caixa"); k++) { R(9.2, 16 - k * 1.6, 1.6, 1.4, "#1a1a1e"); R(49.2, 16 - k * 1.6, 1.6, 1.4, "#1a1a1e"); }
+    for (let k = 0; k < q("sub"); k++) { R(4 + (k % 2) * 2.6, 17 + (k > 1 ? -2.6 : 0), 2.4, 2.4, "#101014"); R(53.4 - (k % 2) * 2.6, 17 + (k > 1 ? -2.6 : 0), 2.4, 2.4, "#101014"); }
+    const cores = ["#ff3ad0", "#3ae8ff", "#ffe03a", "#7a5aff"];
+    for (let k = 0; k < q("parled"); k++) R(14 + k * 9, 19.2, 1.2, 0.8, cores[(k + Math.floor(t * 2)) % 4]);
+    for (let k = 0; k < q("cob"); k++) R(13 + k * 11, 9.4, 1.4, 0.8, Math.floor(t * 3 + k) % 2 ? "#fff6d0" : "#806a40");
+    for (let k = 0; k < q("moving") + q("beam"); k++) R(16 + k * 4, 9.2, 1, 1, "#e8e8f0");
+  }
+  // desenho do palco no 3D
+  function palco3D(d, t, P) {
+    const q = k => palco[k] || 0, C = R3.caixa;
+    const est = q("q50") ? 3 : q("q30") ? 2 : q("q15") ? 1 : 0, topo = P + 11 + est * 2, gr = 0.25 + est * 0.12;
+    if (est) { for (const x of [8.8, 51.2]) { C(x - gr, 0, 11 - gr, x + gr, topo, 11 + gr, "#a0a0ac"); for (let y = 1; y < topo; y += 1.5) C(x - gr - 0.05, y, 11 - gr - 0.05, x + gr + 0.05, y + 0.12, 11 + gr + 0.05, "#c0c0cc"); }
+      C(8.8 - gr, topo - gr * 2, 11 - gr, 51.2 + gr, topo, 11 + gr, "#b0b0bc"); }
+    const led = q("led_outdoor") ? 4 : q("led_p2") ? 3 : q("led_indoor") ? 2 : q("led_p3") ? 1 : 0;
+    if (led) { const x0 = 18 - led, w = 24 + led * 2, n = 6 + led * 3, y0 = 1.5, h = 6 + led;
+      C(x0 - 0.3, y0 - 0.3, 10.1, x0 + w + 0.3, y0 + h + 0.3, 10.4, "#18181c");
+      for (let k = 0; k < n; k++) for (let r = 0; r < 3; r++) { const hue = (k * 360 / n + r * 40 + t * 90) % 360;
+        C(x0 + k * w / n, y0 + r * h / 3, 10.45, x0 + (k + 0.92) * w / n, y0 + (r + 0.92) * h / 3, 10.55, `hsl(${hue},90%,${45 + 15 * Math.sin(t * 3 + k + r)}%)`); } }
+    for (let k = 0; k < q("caixa"); k++) for (const x of [9.4, 49.4]) C(x, k * 1.7, 15, x + 1.6, k * 1.7 + 1.6, 16.6, "#1a1a1e");
+    for (let k = 0; k < q("sub"); k++) for (const x of [4 + (k % 2) * 2.8, 53.4 - (k % 2) * 2.8]) C(x, k > 1 ? 2.6 : 0, 17, x + 2.5, (k > 1 ? 2.6 : 0) + 2.5, 19.5, "#101014");
+    const cores = ["#ff3ad0", "#3ae8ff", "#ffe03a", "#7a5aff"], yT = est ? topo - 0.6 : P + 9;
+    for (let k = 0; k < q("parled"); k++) { const x = 14 + k * 9, c = cores[(k + Math.floor(t * 2)) % 4]; C(x, yT - 1, 12.4, x + 1.1, yT, 13.4, "#202028"); R3.feixe(x + 0.55, yT - 1, 12.9, x + 0.55 + Math.sin(t + k) * 3, 15, 3, c, 30); }   // banho de cor no palco
+    for (let k = 0; k < q("cob"); k++) { const x = 13 + k * 11, on = Math.floor(t * 3 + k) % 2; C(x, yT - 1, 11.2, x + 1.4, yT, 12.4, "#30303a"); if (on) R3.feixe(x + 0.7, yT - 1, 11.8, x + 0.7, 24, 5, "#fff2c0", 36); }
+    for (let k = 0; k < q("moving"); k++) { const x = 16 + k * 8; C(x, yT - 1.4, 11, x + 1.2, yT, 12.2, "#e0e0ea"); R3.feixe(x + 0.6, yT - 1.4, 11.6, 30 + Math.sin(t * 1.3 + k * 1.7) * 22, 26 + Math.cos(t + k) * 10, 3.5, cores[k % 4], 44); }
+    for (let k = 0; k < q("beam"); k++) { const x = 20 + k * 6; C(x, yT - 1.2, 11, x + 1, yT, 12, "#d0d0dc"); R3.feixe(x + 0.5, yT - 1.2, 11.5, x + 0.5 + Math.sin(t * 2 + k) * 14, 40, 1.2, cores[(k + 2) % 4], 60); }
+  }
   function professorNaSala() {
     if (!sala || !/^escola/.test(sala.id)) return null;
     if (trab && minhaMateria !== null) return { nome, m: minhaMateria };
@@ -1527,6 +1609,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (d.lousa) { const pr = professorNaSala(); ctx.fillStyle = "#eef0e8";
       ctx.font = `bold ${Math.round(2.2 * G)}px monospace`; ctx.fillText(pr ? MATERIAS[pr.m] || "AULA" : "BEM-VINDOS!", ox + 30 * G, oy + 5.5 * G);
       ctx.font = `${Math.round(1.6 * G)}px monospace`; ctx.fillText(pr ? "Prof. " + pr.nome : "a aula começa já já", ox + 30 * G, oy + 8.5 * G); }
+    if (sala.id === "eventos") { lerPalco(); palco2D(R, agora); }
     ctx.font = `bold ${Math.round(1.5 * G)}px monospace`; ctx.fillStyle = "#ffcd50"; ctx.fillText("SAÍDA", ox + d.w / 2 * G, oy + (d.h + 1.9) * G);
     // personagens (de cima para baixo)
     const c = Math.max(2, Math.round(G * 0.6)), lista = [];
@@ -2804,6 +2887,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       return { ceu: [0.05, 0.045, 0.08], tinta: [0.96, 0.92, 0.88] };
     }
     if (tipo === "show") {
+      if (d.nome === "Espaço de Eventos") { lerPalco(); palco3D(d, t, P); }
       ["#ff3ad0", "#3ae8ff", "#ffe03a", "#7a5aff"].forEach((c, k) => {
         const bx = d.w / 2 + Math.sin(t * 0.9 + k * 1.7) * d.w * 0.33, bz = mz + Math.cos(t * 0.7 + k * 2.3) * (d.h - P) * 0.3;
         R3.feixe(d.w * (k + 0.5) / 4, P + 9, P + 2, bx, bz, 4, c, 46); });

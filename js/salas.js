@@ -340,6 +340,7 @@
       pontos: [
         { x: 30, y: 23, r: 7, acao: "palco", txt: "🎤 Karaokê: subir no palco e cantar" },
         { x: 30, y: 36, r: 12, acao: "show", txt: "🙌 Curtir o show" },
+        { x: 54, y: 30, r: 5, acao: "equip", txt: "🎛️ Equipamentos do palco" },
       ],
     },
   };
