@@ -627,14 +627,22 @@ window.Ilha3D = (function () {
       return v[1] === "moto" ? 1.2 : 1.1;
     }
     if (v[1] === "viatura_gcm" || v[1] === "viatura_seg") {           // viatura da patrulha: pintura, faixa, giroflex piscando
-      const gcm = v[1] === "viatura_gcm", alto = 1.9, t = performance.now() / 1000, pisca = Math.floor(t * 4) % 2;
+      const gcm = v[1] === "viatura_gcm", alto = 1.9, t = performance.now() / 1000;
       for (const [a, b] of [[-1.9, -2.6], [1.9, -2.6], [-1.9, 2.6], [1.9, 2.6]]) B(a - 0.4, 0, b - 0.8, a + 0.4, 1.6, b + 0.8, "#18181c");
       B(-2, 0.6, -3.8, 2, alto, 3.8, v[0]);                                                     // carroceria
       B(-2.02, 1.0, -3.0, 2.02, 1.45, 3.0, gcm ? "#1e3a78" : "#f0c030");                        // faixa lateral
       B(-2, alto, -2.2, 2, alto + 1.5, 1.9, gcm ? "#1e3a78" : "#1c1c22"); B(-1.9, alto + 0.3, -2.0, 1.9, alto + 1.2, 1.7, "#bfe6ff");   // cabine e vidros
       B(-2, alto, 1.9, 2, alto + 0.4, 3.8, v[0]); B(-2, alto, -3.8, 2, alto + 0.4, -2.2, v[0]);  // capô e porta-malas
-      B(-1.2, alto + 1.5, -0.4, -0.05, alto + 1.95, 0.4, pisca ? (gcm ? "#ff2030" : "#ffb000") : "#5a1018");   // giroflex
-      B(0.05, alto + 1.5, -0.4, 1.2, alto + 1.95, 0.4, pisca ? "#40306a" : (gcm ? "#2060ff" : "#ffb000"));
+      // sirene luminosa GIRATÓRIA: a base, a cúpula que gira e dois fachos de luz varrendo a rua em volta do carro
+      const c1 = gcm ? "#ff2030" : "#ffb000", c2 = gcm ? "#2060ff" : "#ffb000", gira = t * 7, topo = alto + 1.5;
+      B(-1.3, topo, -0.45, 1.3, topo + 0.25, 0.45, "#2a2a30");
+      for (let k = 0; k < 4; k++) { const a = gira + k * Math.PI / 2, aceso = k % 2 === 0;
+        caixaR(g, x, y + topo + 0.25, z, ang + a, -0.4, 0, 0.12, 0.4, 0.7, 0.85, aceso ? (k === 0 ? c1 : c2) : "#3a3a44"); }
+      const wy = y + topo + 0.55;
+      for (const [k, cor] of [[0, c1], [2, c2]]) { const a = ang + gira + k * Math.PI / 2;
+        feixe(x, wy, z, x + Math.sin(a) * 10, z + Math.cos(a) * 10, 3.4, cor, 120, y);
+        poca(x + Math.sin(a) * 7, z + Math.cos(a) * 7, 3.2, cor, 150, y);
+        luzCaixa(x - 0.9, wy - 0.4, z - 0.9, x + 0.9, wy + 0.5, z + 0.9, cor, 160); }
       B(-1.6, 0.9, 3.8, -0.9, 1.4, 3.9, "#fff6c0"); B(0.9, 0.9, 3.8, 1.6, 1.4, 3.9, "#fff6c0");   // faróis
       return alto - 1.5;
     }

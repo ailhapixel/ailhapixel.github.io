@@ -343,6 +343,37 @@
         { x: 54, y: 30, r: 5, acao: "equip", txt: "🎛️ Equipamentos do palco" },
       ],
     },
+    // ---------------- Estádio do Avaí (obra coletiva pronta em 04/12/2026): o passeio.js desenha torcida, telão, bola e jogadores ----------------
+    estadio: (() => {
+      const B = "#f4f4f4", L = (x, y, w, h) => R(x, y, w, h, B, 0, 0.06), m = [];
+      for (let k = 0; k < 7; k++) if (k % 2) m.push(R(10 + k * 10, 20, 10, 42, "#3a9a3a", 0, 0.03));          // faixas do gramado
+      m.push(L(10, 20, 70, 0.4), L(10, 61.6, 70, 0.4), L(10, 20, 0.4, 42), L(79.6, 20, 0.4, 42), L(44.8, 20, 0.4, 42));   // linhas
+      for (let k = 0; k < 20; k++) { const a = k / 20 * 6.2832; m.push(L(45 + Math.cos(a) * 6.5 - 0.3, 41 + Math.sin(a) * 6.5 - 0.3, 0.6, 0.6)); }  // círculo central
+      for (const [x0, s] of [[10, 1], [80, -1]]) {                                                         // grandes áreas, pequenas áreas e marcas do pênalti
+        const ax = s > 0 ? x0 : x0 - 10, px = s > 0 ? x0 : x0 - 4;
+        m.push(L(ax, 30, 10, 0.4), L(ax, 51.6, 10, 0.4), L(s > 0 ? x0 + 9.6 : x0 - 10, 30, 0.4, 22));
+        m.push(L(px, 35, 4, 0.4), L(px, 46.6, 4, 0.4), L(s > 0 ? x0 + 3.6 : x0 - 4, 35, 0.4, 12));
+        m.push(L(s > 0 ? x0 + 7.6 : x0 - 8.4, 40.6, 0.8, 0.8));
+        m.push(R(s > 0 ? x0 - 0.6 : x0, 36.4, 0.6, 0.6, B, 1, 2.8), R(s > 0 ? x0 - 0.6 : x0, 45, 0.6, 0.6, B, 1, 2.8));   // traves
+      }
+      m.push(L(44.6, 40.6, 0.8, 0.8));
+      m.push(R(4, 18, 2, 46, "#2a64d0", 1, 1.2), R(2, 18, 2, 46, B, 1, 2.4), R(0, 18, 2, 46, "#2a64d0", 1, 3.6));    // arquibancada da esquerda
+      m.push(R(84, 18, 2, 46, "#2a64d0", 1, 1.2), R(86, 18, 2, 46, B, 1, 2.4), R(88, 18, 2, 46, "#2a64d0", 1, 3.6)); // da direita
+      for (const [x, w] of [[0, 38], [52, 38]]) m.push(R(x, 65, w, 2.6, "#2a64d0", 1, 1.0), R(x, 67.6, w, 2.6, B, 1, 2.0), R(x, 70.2, w, 2.6, "#2a64d0", 1, 3.0), R(x, 72.8, w, 1.2, B, 1, 4.0));   // de baixo (com a entrada no meio)
+      m.push(R(33, 1, 24, 9.4, "#101018"), R(34, 2, 22, 7.4, "#0a1430"));                                    // telão
+      return {
+        nome: "Estádio do Avaí", w: 90, h: 74, parede: 16, cor: "#1c2a5a", faixa: "#ffcd50", chao: ["#45a645", "#42a142"], estadio: true,
+        moveis: m,
+        deco: [{ txt: "ESTÁDIO DO AVAÍ", x: 45, y: 14.6, c: "#ffffff", tam: 1.6 }, { e: "🦁", x: 6, y: 12, tam: 4 }, { e: "🦁", x: 84, y: 12, tam: 4 }],
+        pontos: [
+          { x: 45, y: 60, r: 7, acao: "pelada", txt: "⚽ Entrar em campo (jogar a pelada)" },
+          { x: 68.5, y: 41, r: 4, acao: "penaltis", txt: "🥅 Desafio de pênaltis" },
+          { x: 45, y: 19.5, r: 5, acao: "placa_estadio", txt: "🏆 Artilheiros da semana e construtores" },
+          { x: 20, y: 64, r: 8, acao: "torcer", txt: "📣 Sentar na arquibancada", banco: [6, 34, 68.8] },
+          { x: 70, y: 64, r: 8, acao: "torcer", txt: "📣 Sentar na arquibancada", banco: [56, 84, 68.8] },
+        ],
+      };
+    })(),
   };
   window.SALAS.escola2 = window.SALAS.escola;          // a Escola Central tem a sala dela (mesmo desenho)
   // ---------------- andares dos sobrados e prédios dos moradores ----------------
