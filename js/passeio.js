@@ -29,6 +29,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     vis.cabelo = (vis.cabelo + 1 + (Math.random() * 4 | 0)) % CABELOS.length; salvarVis(); };
 
   // ---------- nome: apelido do fórum ou, com boneco aprovado, o nome do morador ----------
+  let profChave2 = "", profissao2 = "";
   let nome = "Visitante", cargo = "", profissao = "", profChave = "", minhaCasa = null, sb = null, eu = null, apelido = null, vinc = null;
   // moradores que se cadastraram sozinhos (cadastro.sql): ganham o próximo terreno vago do bairro, até entrarem no moradores.json
   try {
@@ -38,7 +39,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (Array.isArray(lst)) for (const n of lst) { if (!n || typeof n.insta !== "string" || ja.has(n.insta.toLowerCase())) continue;
       const v = ((dados.vagas || {})[n.bairro] || [])[n.vaga];
       dados.moradores.push({ nome: String(n.nome || "").slice(0, 20), profissao: String(n.profissao || "").slice(0, 40), bairro: n.bairro, insta: n.insta.toLowerCase(),
-        cargo: "", prof: n.prof, novo: true, x: v ? v[0] : null, y: v ? v[1] : null }); }
+        cargo: "", prof: n.prof, novo: true, profissao2: n.profissao2 ? String(n.profissao2).slice(0, 40) : "", prof2: n.prof2 || "", x: v ? v[0] : null, y: v ? v[1] : null }); }
     dados.moradores_total = dados.moradores.length;
   } catch (e) { }
   const porInsta = {}; dados.moradores.forEach(m => { if (m.insta) porInsta[m.insta.toLowerCase()] = m; });
@@ -51,7 +52,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
   const mostrar = id => ["b-entrar", "b-pedir", "b-pendente", "b-ok"].forEach(k => $(k).hidden = k !== id);
   async function atualizarConta() {
-    nome = "Visitante"; cargo = ""; profissao = ""; profChave = ""; minhaCasa = null; apelido = null; vinc = null;
+    nome = "Visitante"; cargo = ""; profissao = ""; profChave = ""; profChave2 = ""; profissao2 = ""; minhaCasa = null; apelido = null; vinc = null;
     if (eu) {
       const [p, v] = await Promise.all([sb.from("perfis").select("apelido").eq("id", eu.id).maybeSingle(),
         sb.from("vinculos").select("insta,codigo,status").eq("user_id", eu.id).maybeSingle()]);
@@ -59,7 +60,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (apelido) nome = apelido;
     }
     const mor = vinc && vinc.status === "aprovado" && porInsta[vinc.insta];
-    if (mor) { nome = mor.nome; cargo = mor.cargo || mor.profissao || ""; profissao = mor.profissao || ""; profChave = mor.prof || "";
+    if (mor) { nome = mor.nome; cargo = mor.cargo || mor.profissao || ""; profissao = mor.profissao || ""; profChave = mor.prof || ""; profChave2 = mor.prof2 || ""; profissao2 = mor.profissao2 || "";
       if (mor.x != null) minhaCasa = { x: mor.x / ESC, y: mor.y / ESC }; }
     $("eu").textContent = mor ? "✅ " + nome : apelido ? "🚶 " + apelido : "🚶 Visitante";
     if (!eu || !apelido) mostrar("b-entrar");
@@ -107,9 +108,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // demonstração para gravar tutoriais (só funciona no PC, em localhost)
   const demo = new URLSearchParams(location.search).get("demo");
   if (demo && ["localhost", "127.0.0.1"].includes(location.hostname)) {
-    [nome, cargo = "", profissao = ""] = demo.split("|"); $("eu").textContent = "✅ " + nome; }
-  $("meu").onclick = async () => { $("janela").hidden = false; await atualizarConta(); const t = meuTrabalho();
-    $("ok-trab").textContent = t ? `${t.emoji} Seu trabalho: ${t.acao} (${t.nome}). Vá até lá e toque em Trabalhar: ${t.salario} 🪙 a cada 1 minuto.` : ""; lerMoedas(); };
+    [nome, cargo = "", profissao = ""] = demo.split("|"); $("eu").textContent = "✅ " + nome;
+    profChave2 = new URLSearchParams(location.search).get("prof2") || ""; window.__mt = (x, y) => { if (x != null) pos = { x, y }; const t = meuTrabalho(); return [t && t.profNome, t && t.nome, !!(t && t.p2), t && dentro(t.onde)]; }; }
+  $("meu").onclick = async () => { $("janela").hidden = false; await atualizarConta(); const t = meuTrabalho(), ts = profChave2 ? meusTrabalhos() : [];
+    $("ok-trab").textContent = ts.length > 1 ? "Seus trabalhos: " + ts.map(x => `${x.emoji} ${x.profNome} em ${x.nome} (${x.salario} 🪙/min)`).join(" e ") + ". Vá até um deles e toque em Trabalhar."
+      : t ? `${t.emoji} Seu trabalho: ${t.acao} (${t.nome}). Vá até lá e toque em Trabalhar: ${t.salario} 🪙 a cada 1 minuto.` : ""; lerMoedas(); };
   $("fechar").onclick = () => $("janela").hidden = true;
   $("pedir").onclick = async () => {
     let i = $("insta").value.trim().toLowerCase().replace(/\s/g, "");
@@ -136,13 +139,19 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   function abrirCadastro(insta) {
     ["b-entrar", "b-pedir", "b-pendente", "b-ok"].forEach(k => $(k).hidden = true); $("b-cadastro").hidden = false; $("cad-erro").textContent = "";
     if (insta) $("cad-insta").value = insta;
-    $("cad-profs").replaceChildren(...(dados.profissoes || []).filter(p => p.chave !== "outros").map(p => { const o = document.createElement("option"); o.value = p.nome; return o; }));
+    const lista = (dados.profissoes || []).filter(p => !NAO_ESCOLHE.includes(p.chave)).sort((x, y) => x.nome.localeCompare(y.nome, "pt"));
+    const opcoes = vazio => [["", vazio], ...lista.map(p => [p.chave, `${p.emoji} ${p.nome} · ${p.salario} 🪙/min`])].map(([v, n]) => { const o = document.createElement("option"); o.value = v; o.textContent = n; return o; });
+    $("cad-prof").replaceChildren(...opcoes("escolha a sua profissão"));
+    $("cad-prof2").replaceChildren(...opcoes("2ª profissão (opcional)"));
     const usados = {}; dados.moradores.forEach(m => { if (m.novo) usados[m.bairro] = (usados[m.bairro] || 0) + 1; });
     const NOMES = { CENTRO: "Centro", CONTINENTE: "Continente", LAGOA: "Lagoa", PRAIA: "Praia", SUL: "Sul da Ilha" };
     $("cad-bairro").replaceChildren(...[["", "escolha o seu bairro"], ...Object.keys(NOMES).map(b => [b, NOMES[b]])].map(([b, n]) => {
       const o = document.createElement("option"); o.value = b; const livres = b ? ((dados.vagas || {})[b] || []).length - (usados[b] || 0) : 1;
       o.textContent = b ? `${n} · ${livres > 0 ? livres + " terreno" + (livres > 1 ? "s" : "") + " livre" + (livres > 1 ? "s" : "") : "lotado"}` : n; o.disabled = b && livres <= 0; return o; }));
   }
+  const NAO_ESCOLHE = ["outros", "moderador", "rico", "novo", "gerente_pub"];       // cargos especiais não aparecem na lista
+  $("cad-prof").onchange = () => { if ($("cad-prof2").value === $("cad-prof").value) $("cad-prof2").value = ""; };
+  $("cad-prof2").onchange = () => { if ($("cad-prof2").value === $("cad-prof").value) { $("cad-prof2").value = ""; $("cad-erro").textContent = "Escolha uma 2ª profissão diferente da 1ª."; } else $("cad-erro").textContent = ""; };
   $("abrir-cadastro").onclick = () => abrirCadastro($("insta-rapido").value.trim());
   $("cad-voltar").onclick = e => { e.preventDefault(); $("b-cadastro").hidden = true; atualizarConta(); };
   const chaveDaProfissao = t => { const P = dados.profissoes || [], s2 = sem(t);
@@ -150,10 +159,12 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   $("cad-enviar").onclick = async () => {
     const erro = t => { $("cad-erro").textContent = t; $("cad-enviar").disabled = false; };
     let i = $("cad-insta").value.trim().toLowerCase().replace(/\s/g, ""); if (i && !i.startsWith("@")) i = "@" + i;
-    const nm = $("cad-nome").value.trim(), pr = $("cad-prof").value.trim(), b = $("cad-bairro").value, senha = $("cad-senha").value;
+    const P = dados.profissoes || [], k1 = $("cad-prof").value, k2 = $("cad-prof2").value !== k1 ? $("cad-prof2").value : "";
+    const p1 = P.find(x => x.chave === k1), p2 = k2 && P.find(x => x.chave === k2);
+    const nm = $("cad-nome").value.trim(), pr = p1 ? p1.nome : "", b = $("cad-bairro").value, senha = $("cad-senha").value;
     if (!/^@[a-z0-9._]{1,30}$/.test(i)) return erro("Digite o seu @ do Instagram certinho (ex.: @maria.silva).");
     if (porInsta[i]) return erro("Esse @ já mora na ilha! Volte e entre com ele.");
-    if (nm.length < 2) return erro("Digite o seu nome."); if (pr.length < 3) return erro("Digite a sua profissão.");
+    if (nm.length < 2) return erro("Digite o seu nome."); if (!p1) return erro("Escolha a sua profissão na lista.");
     if (!b) return erro("Escolha o seu bairro."); if (senha.length < 4) return erro("Crie uma senha com pelo menos 4 letras ou números.");
     if (!sb) return erro("Sem conexão com a ilha agora. Tente de novo em instantes.");
     $("cad-enviar").disabled = true;
@@ -163,7 +174,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (!p.data) { let r = await sb.from("perfis").insert({ id: eu.id, apelido: nm.slice(0, 20) });
         for (let k = 0; k < 6 && r.error && /duplicate|unique/i.test(r.error.message); k++) r = await sb.from("perfis").insert({ id: eu.id, apelido: nm.slice(0, 14) + " " + (100 + Math.floor(Math.random() * 900)) });
         if (r.error) throw r.error; }
-      const { data, error } = await sb.rpc("cadastrar_morador", { p_insta: i, p_nome: nm, p_profissao: pr, p_prof: chaveDaProfissao(pr), p_bairro: b, p_senha: senha });
+      const { data, error } = await sb.rpc("cadastrar_morador", { p_insta: i, p_nome: nm, p_profissao: pr, p_prof: k1, p_bairro: b, p_senha: senha,
+        p_profissao2: p2 ? p2.nome : null, p_prof2: p2 ? k2 : null });
       if (error) throw error;
       const v = ((dados.vagas || {})[data.bairro] || [])[data.vaga];
       if (v) localStorage.setItem("ilha_pos", JSON.stringify({ x: v[0] / ESC, y: v[1] / ESC + 6 }));
@@ -481,11 +493,22 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     }
     const pr = P.find(x => x.chave === profChave) || P.find(x => x.padrao && new RegExp(x.padrao).test(sem(profissao)))
       || P.find(x => x.chave === "outros");
-    if (!pr) return null;
+    const a = pr && trabalhoDe(pr), p2 = profChave2 && profChave2 !== (pr && pr.chave) && P.find(x => x.chave === profChave2), b = p2 && trabalhoDe(p2);
+    if (b) b.p2 = true;
+    if (b && dentro(b.onde) && !(a && dentro(a.onde))) return b;          // 2ª profissão: vale quando está no lugar dela
+    return a || b || null;
+  }
+  function trabalhoDe(pr) {
     const base = { emoji: pr.emoji, acao: pr.acao, salario: pr.salario, profNome: pr.nome };
     if (pr.lugar !== "casa") { const ls = lugares.filter(l => l.nome.includes(pr.lugar)); if (ls.length) return { ...base, onde: ls, nome: ls[0].nome }; }
     if (minhaCasa) return { ...base, onde: [{ x0: minhaCasa.x - 7, y0: minhaCasa.y - 7, x1: minhaCasa.x + 7, y1: minhaCasa.y + 7, casa: true }], nome: "sua casa" };
     return null;
+  }
+  function meusTrabalhos() {                    // texto do painel: as 1 ou 2 profissões
+    const P = dados.profissoes || [], l = [];
+    const pr = P.find(x => x.chave === profChave) || P.find(x => x.padrao && new RegExp(x.padrao).test(sem(profissao)));
+    for (const x of [pr, profChave2 && profChave2 !== (pr && pr.chave) && P.find(y => y.chave === profChave2)]) { const t = x && trabalhoDe(x); if (t) l.push(t); }
+    return l;
   }
   const dentro = ls => sala ? ls.some(l => l.escritorio || (l.nome && l.nome === sala.lugar) || (l.casa && sala.dono && sala.dono === meuInsta())) : ls.some(l => pos.x >= l.x0 && pos.x <= l.x1 && pos.y >= l.y0 && pos.y <= l.y1);   // só em cima do lugar (antes: 3 passos fora já mostrava o botão)
   let trab = null, pagando = false;
@@ -512,7 +535,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     pagando = true;
     try {
       const antes = moedas;
-      if (online) { const { data, error } = await sb.rpc("trabalhar");
+      if (online) { const { data, error } = await sb.rpc(trab.info.p2 ? "trabalhar_prof2" : "trabalhar");
         if (error) { trab = null; return avisar("⚠️ " + erroTrab(error)); }
         moedas = Number(data); }
       else { const v = vitAgora(), meia = v && (v.fome === 0 || v.sede === 0);

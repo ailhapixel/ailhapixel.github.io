@@ -244,7 +244,7 @@
   },
   {
    "chave": "pizzaiolo",
-   "nome": "Dono de pizzaria",
+   "nome": "Pizzaiolo(a)",
    "padrao": "pizza",
    "salario": 13,
    "lugar": "Bella Pizza",
@@ -433,7 +433,7 @@
   },
   {
    "chave": "livreiro",
-   "nome": "Dona da livraria-café",
+   "nome": "Livreiro(a)",
    "padrao": "livrar|papelar",
    "salario": 12,
    "lugar": "Livraria Café da Bruna",
@@ -469,7 +469,7 @@
   },
   {
    "chave": "confeiteira",
-   "nome": "Dona da confeitaria",
+   "nome": "Confeiteiro(a)",
    "padrao": "confeit",
    "salario": 12,
    "lugar": "Confeitaria da Caroline",

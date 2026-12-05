@@ -128,8 +128,9 @@
       <p>🏠 <b>Venha morar na Ilha Pixel!</b> Você ganha uma casa no bairro que escolher, um boneco com o seu nome e já pode trabalhar e ganhar moedas.</p>
       <input id="cad-insta" placeholder="@ do seu Instagram" autocomplete="username" autocapitalize="off">
       <input id="cad-nome" placeholder="seu nome (aparece em cima do boneco)" maxlength="20">
-      <input id="cad-prof" placeholder="sua profissão (ex.: Professora, Pedreiro)" maxlength="40" list="cad-profs">
-      <datalist id="cad-profs"></datalist>
+      <select id="cad-prof"></select>
+      <select id="cad-prof2"></select>
+      <p class="mini">Pode escolher até 2 profissões: você trabalha e ganha salário no lugar de cada uma.</p>
       <select id="cad-bairro"></select>
       <input id="cad-senha" type="password" placeholder="🔑 crie uma senha (mínimo 4)" autocomplete="new-password">
       <button class="bt" id="cad-enviar">🏠 QUERO MORAR NA ILHA</button>
@@ -232,6 +233,6 @@
 <script src="js/supabase-2.119.2.js"></script>
 <script src="js/salas.js?v=15"></script>
 <script src="js/ilha3d.js?v=12"></script>
-<script src="js/passeio.js?v=82"></script>
+<script src="js/passeio.js?v=83"></script>
 </body>
 </html>
