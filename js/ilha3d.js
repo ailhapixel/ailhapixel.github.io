@@ -695,6 +695,10 @@ window.Ilha3D = (function () {
       ch = Math.max(2.5, ch);
     } else { dist = 46 * cam.zoom; pitch = cam.pitch; ch = Math.cos(pitch) * dist; }
     olho = [cam.alvo[0] + Math.sin(cam.yaw) * ch, cam.alvo[1] + Math.sin(pitch) * dist, cam.alvo[2] + Math.cos(cam.yaw) * ch];
+    if (!s && topoA) {   // câmera bem de perto não entra em prédio (antes aparecia o "lado de dentro", tudo de uma cor só)
+      let hm = 0; const ox = olho[0] | 0, oz = olho[2] | 0;
+      for (let z = oz - 3; z <= oz + 3; z++) for (let x = ox - 3; x <= ox + 3; x++) if (x >= 0 && z >= 0 && x < W && z < H) hm = Math.max(hm, topoA[z * W + x]);
+      if (olho[1] < hm + 2.5) olho[1] = hm + 2.5; }
     VP = mult(persp(fov, asp, 0.5, 900), olhar(olho, cam.alvo)); INV = inverter(VP);
     // ---- sombra: a cena vista do sol (mapa de profundidade) ----
     subir(dyn, true); subir(eu, true); subir(casasD, true); subir(brilho, true);
