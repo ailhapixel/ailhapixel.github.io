@@ -3015,7 +3015,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       }
     }
     if (sala) fx3D(agora);
-    R3.render({ alvo: sala ? [pos.x, cabEu[4] + 4, pos.y] : [pos.x, cabEu[4] + 3, pos.y], sala: sala ? sala.def : null, t: agora / 1000, eu: barco ? null : [pos.x, cabEu[4], pos.y],
+    const yw3 = window.Ilha3D.yaw, emPe = innerHeight > innerWidth * 1.15, desl = emPe ? (sala ? 6 : 9) : 0;   // em pé: o boneco fica mais pra cima (os botões ficam embaixo)
+    R3.render({ alvo: sala ? [pos.x + Math.sin(yw3) * desl, cabEu[4] + 4, pos.y + Math.cos(yw3) * desl] : [pos.x + Math.sin(yw3) * desl, cabEu[4] + 3, pos.y + Math.cos(yw3) * desl], sala: sala ? sala.def : null, t: agora / 1000, eu: barco ? null : [pos.x, cabEu[4], pos.y],
       atras: cabEu[3], seguir: andando && !alvo, clima, hora: horaBR() });
 
     // ----- por cima do 3D: decoração das salas, nomes, emojis, linha de pesca, seta -----
@@ -3130,7 +3131,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     $("trabalhar").hidden = !(trab || (infoT && dentro(infoT.onde) && (!infoT.soSala || naDelegacia())));
     if (trab) { const seg = Math.max(0, Math.ceil((MINUTO - (performance.now() - trab.t0)) / 1000));
       $("trabalhar").textContent = trab.patrulha ? `⏹ Encerrar patrulha · +${trab.info.salario} 🪙 em ${seg}s` : `⏹ Parar · +${trab.info.salario} 🪙 em ${seg}s`; }
-    else if (infoT) $("trabalhar").textContent = `${infoT.emoji} Trabalhar: ${infoT.acao} (${infoT.salario} 🪙/min)`;
+    else if (infoT) $("trabalhar").textContent = `${infoT.emoji} Trabalhar · ${infoT.salario} 🪙/min`;
     if (pertoBicho) $("carinho").textContent = `❤️ Fazer carinho ${pertoBicho.art || "no"} ${pertoBicho.nome}`;
     const inf = pertoBicho && agora > infoAte ? `${EMOJI[pertoBicho.tipo]} ${pertoBicho.nome} · morador do Parque da Lagoa` : infoPerto();
     if (agora > infoAte && inf !== ultimaInfo) { $("info").textContent = inf; ultimaInfo = inf; }

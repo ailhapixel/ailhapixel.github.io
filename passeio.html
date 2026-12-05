@@ -22,6 +22,10 @@
   #info:empty { display: none; }
   .acoes { position: fixed; left: 50%; transform: translateX(-50%); bottom: 200px; z-index: 2; display: flex; flex-direction: column; gap: 8px; align-items: center; width: max-content; max-width: 92vw; }
   .acoes .bt { font-size: 15px; padding: 10px 16px; }
+  @media (orientation: portrait) {     /* em pé: botões de ação lado a lado, pequenos e numa linha só (não cobrem o boneco) */
+    .acoes { flex-direction: row; flex-wrap: wrap-reverse; justify-content: center; align-items: flex-end; gap: 6px; width: 96vw; max-width: 96vw; }
+    .acoes .bt { font-size: 13px; padding: 7px 10px; white-space: nowrap; max-width: 94vw; overflow: hidden; text-overflow: ellipsis; }
+  }
   #pescar { border-color: #6ec8ff; color: #9ad8ff; } #trabalhar { border-color: #78dc78; color: #a0f0a0; }
   #hud { position: fixed; left: 14px; bottom: 176px; z-index: 2; background: var(--painel); border: 2px solid var(--borda); padding: 4px 8px; font-size: 13px; }
   .dpad { position: fixed; left: 14px; bottom: 18px; width: 150px; height: 150px; z-index: 2; }
@@ -196,6 +200,6 @@
 <script src="js/supabase-2.119.2.js"></script>
 <script src="js/salas.js?v=13"></script>
 <script src="js/ilha3d.js?v=11"></script>
-<script src="js/passeio.js?v=73"></script>
+<script src="js/passeio.js?v=74"></script>
 </body>
 </html>
