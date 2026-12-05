@@ -165,6 +165,13 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         const no = el("button", "btn-sec", "❌ recusar");
         no.onclick = () => acao(() => sb.rpc("recusar_recuperacao", { p_user: x.user_id }), `Recusar o pedido de ${x.insta}?`);
         li.append(ok, " ", no); return li; }) : [el("li", "fraco", "Nenhum pedido.")]));
+    const cn = await sb.rpc("moradores_novos_lista");
+    $("p-cadastros").replaceChildren(...(cn.error ? [el("li", "fraco", "Ainda não ligado (rodar cadastro.sql).")]
+      : (cn.data || []).length ? cn.data.map(x => {
+        const li = el("li", null, `${x.nome} · ${x.insta} · ${x.profissao} · ${x.bairro} `);
+        const bt = el("button", "btn-sec", "🗑️ apagar");
+        bt.onclick = () => acao(() => sb.rpc("apagar_cadastro", { p_insta: x.insta }), `Apagar o cadastro de ${x.nome} (${x.insta})? A casa some e o boneco desliga.`);
+        li.append(bt); return li; }) : [el("li", "fraco", "Nenhum ainda.")]));
     const ra = await sb.rpc("recuperacoes_auto_lista");
     $("p-recauto").replaceChildren(...(ra.error ? [el("li", "fraco", "Ainda não ligado (rodar recuperar_auto.sql).")]
       : (ra.data || []).length ? ra.data.map(x => {

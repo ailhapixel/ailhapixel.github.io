@@ -20,6 +20,8 @@
   #info { position: fixed; left: 50%; transform: translateX(-50%); top: 52px; background: var(--painel); border: 2px solid var(--ouro);
     padding: 7px 12px; font-size: 13px; text-align: center; z-index: 2; max-width: 86vw; }
   #info:empty { display: none; }
+  .janela select { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; font-size: 16px; background: #0b0d1c; color: var(--texto); border: 2px solid var(--borda); margin: 4px 0 10px; }
+  .bt.verde { border-color: #5abe6e; color: #8ff0a0; }
   .senha-box { border: 2px dashed var(--ouro); padding: 8px 10px; margin: 8px 0; }
   .senha-box.ok { border-color: #5abe6e; }
   .caixa input[type=password] { margin-top: 6px; }
@@ -119,7 +121,20 @@
       <p class="mini">Já criou senha? Com o @ e a senha você entra em <b>qualquer celular ou navegador</b> e o seu boneco vem junto. Primeira vez? Deixe a senha em branco.</p>
       <button class="bt" id="entrar-rapido">🚶 ENTRAR COM MEU @</button>
       <p class="erro" id="erro-rapido"></p>
-      <p class="mini">Ainda não mora na ilha? Comente NOME + PROFISSÃO + BAIRRO num episódio do @ilhapixel. Prefere entrar com o Google? <a href="forum.html" style="color:var(--ouro)">Entrar pelo fórum</a></p>
+      <button class="bt verde" id="abrir-cadastro">🏠 AINDA NÃO MORO NA ILHA: QUERO ME CADASTRAR</button>
+      <p class="mini">Prefere entrar com o Google? <a href="forum.html" style="color:var(--ouro)">Entrar pelo fórum</a></p>
+    </div>
+    <div id="b-cadastro" hidden>
+      <p>🏠 <b>Venha morar na Ilha Pixel!</b> Você ganha uma casa no bairro que escolher, um boneco com o seu nome e já pode trabalhar e ganhar moedas.</p>
+      <input id="cad-insta" placeholder="@ do seu Instagram" autocomplete="username" autocapitalize="off">
+      <input id="cad-nome" placeholder="seu nome (aparece em cima do boneco)" maxlength="20">
+      <input id="cad-prof" placeholder="sua profissão (ex.: Professora, Pedreiro)" maxlength="40" list="cad-profs">
+      <datalist id="cad-profs"></datalist>
+      <select id="cad-bairro"></select>
+      <input id="cad-senha" type="password" placeholder="🔑 crie uma senha (mínimo 4)" autocomplete="new-password">
+      <button class="bt" id="cad-enviar">🏠 QUERO MORAR NA ILHA</button>
+      <p class="erro" id="cad-erro"></p>
+      <p class="mini">Com o @ e a senha você entra de qualquer celular. Comente no último episódio do @ilhapixel para aparecer no próximo vídeo! <a href="#" id="cad-voltar" style="color:var(--ouro)">voltar</a></p>
     </div>
     <div id="b-pedir" hidden>
       <p id="recusado" class="aviso" hidden>Seu último pedido foi recusado. Confira o @ e tente de novo.</p>
@@ -217,6 +232,6 @@
 <script src="js/supabase-2.119.2.js"></script>
 <script src="js/salas.js?v=15"></script>
 <script src="js/ilha3d.js?v=12"></script>
-<script src="js/passeio.js?v=81"></script>
+<script src="js/passeio.js?v=82"></script>
 </body>
 </html>

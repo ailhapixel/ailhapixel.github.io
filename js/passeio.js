@@ -30,6 +30,17 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
   // ---------- nome: apelido do fórum ou, com boneco aprovado, o nome do morador ----------
   let nome = "Visitante", cargo = "", profissao = "", profChave = "", minhaCasa = null, sb = null, eu = null, apelido = null, vinc = null;
+  // moradores que se cadastraram sozinhos (cadastro.sql): ganham o próximo terreno vago do bairro, até entrarem no moradores.json
+  try {
+    const r = await fetch("https://jzejikkxjgrjzijqvycg.supabase.co/rest/v1/rpc/moradores_novos_lista", { method: "POST",
+      headers: { apikey: "sb_publishable_6tbWZtiXOW5ENWrURkn2WQ_40z2LzJ1", "Content-Type": "application/json" }, body: "{}", cache: "no-store" });
+    const lst = r.ok ? await r.json() : [], ja = new Set(dados.moradores.map(m => (m.insta || "").toLowerCase()));
+    if (Array.isArray(lst)) for (const n of lst) { if (!n || typeof n.insta !== "string" || ja.has(n.insta.toLowerCase())) continue;
+      const v = ((dados.vagas || {})[n.bairro] || [])[n.vaga];
+      dados.moradores.push({ nome: String(n.nome || "").slice(0, 20), profissao: String(n.profissao || "").slice(0, 40), bairro: n.bairro, insta: n.insta.toLowerCase(),
+        cargo: "", prof: n.prof, novo: true, x: v ? v[0] : null, y: v ? v[1] : null }); }
+    dados.moradores_total = dados.moradores.length;
+  } catch (e) { }
   const porInsta = {}; dados.moradores.forEach(m => { if (m.insta) porInsta[m.insta.toLowerCase()] = m; });
   try {
     sb = window.supabase.createClient("https://jzejikkxjgrjzijqvycg.supabase.co", "sb_publishable_6tbWZtiXOW5ENWrURkn2WQ_40z2LzJ1",
@@ -104,7 +115,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     let i = $("insta").value.trim().toLowerCase().replace(/\s/g, "");
     if (i && !i.startsWith("@")) i = "@" + i;
     $("erro-pedido").textContent = ""; esconderRecuperar();
-    if (!porInsta[i]) return $("erro-pedido").textContent = "Não achei esse @ entre os moradores. Primeiro comente NOME + PROFISSÃO + BAIRRO num episódio e espere aparecer no mapa.";
+    if (!porInsta[i]) { abrirCadastro(i); return $("cad-erro").textContent = "Esse @ ainda não mora na ilha: cadastre-se aqui e ganhe sua casa na hora!"; }
     const senhaP = $("senha-pedir").value;
     if (senhaP) { try { const ok = await entrarComSenha(i, senhaP);
         if (ok === true) { $("senha-pedir").value = ""; await atualizarConta(); lerMoedas(); lerMochila(); lerCasas(); forcar = true; $("janela").hidden = true;
@@ -121,6 +132,51 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     await atualizarConta(); if (typeof lerMoedas === "function") lerMoedas();
     if (vinc && vinc.status === "aprovado") { if (temSenha) $("janela").hidden = true; avisar(`✅ Boneco ativado! Agora você é ${nome}.${temSenha ? "" : " Crie a sua senha aqui embaixo para entrar de qualquer celular 🔑"}`, 5000); }
   };
+  // ---------- 🏠 CADASTRO SOZINHO: quem ainda não mora na ilha vira morador na hora (cadastro.sql) ----------
+  function abrirCadastro(insta) {
+    ["b-entrar", "b-pedir", "b-pendente", "b-ok"].forEach(k => $(k).hidden = true); $("b-cadastro").hidden = false; $("cad-erro").textContent = "";
+    if (insta) $("cad-insta").value = insta;
+    $("cad-profs").replaceChildren(...(dados.profissoes || []).filter(p => p.chave !== "outros").map(p => { const o = document.createElement("option"); o.value = p.nome; return o; }));
+    const usados = {}; dados.moradores.forEach(m => { if (m.novo) usados[m.bairro] = (usados[m.bairro] || 0) + 1; });
+    const NOMES = { CENTRO: "Centro", CONTINENTE: "Continente", LAGOA: "Lagoa", PRAIA: "Praia", SUL: "Sul da Ilha" };
+    $("cad-bairro").replaceChildren(...[["", "escolha o seu bairro"], ...Object.keys(NOMES).map(b => [b, NOMES[b]])].map(([b, n]) => {
+      const o = document.createElement("option"); o.value = b; const livres = b ? ((dados.vagas || {})[b] || []).length - (usados[b] || 0) : 1;
+      o.textContent = b ? `${n} · ${livres > 0 ? livres + " terreno" + (livres > 1 ? "s" : "") + " livre" + (livres > 1 ? "s" : "") : "lotado"}` : n; o.disabled = b && livres <= 0; return o; }));
+  }
+  $("abrir-cadastro").onclick = () => abrirCadastro($("insta-rapido").value.trim());
+  $("cad-voltar").onclick = e => { e.preventDefault(); $("b-cadastro").hidden = true; atualizarConta(); };
+  const chaveDaProfissao = t => { const P = dados.profissoes || [], s2 = sem(t);
+    const pr = P.find(x => sem(x.nome) === s2) || P.find(x => x.padrao && new RegExp(x.padrao).test(s2)); return pr ? pr.chave : "outros"; };
+  $("cad-enviar").onclick = async () => {
+    const erro = t => { $("cad-erro").textContent = t; $("cad-enviar").disabled = false; };
+    let i = $("cad-insta").value.trim().toLowerCase().replace(/\s/g, ""); if (i && !i.startsWith("@")) i = "@" + i;
+    const nm = $("cad-nome").value.trim(), pr = $("cad-prof").value.trim(), b = $("cad-bairro").value, senha = $("cad-senha").value;
+    if (!/^@[a-z0-9._]{1,30}$/.test(i)) return erro("Digite o seu @ do Instagram certinho (ex.: @maria.silva).");
+    if (porInsta[i]) return erro("Esse @ já mora na ilha! Volte e entre com ele.");
+    if (nm.length < 2) return erro("Digite o seu nome."); if (pr.length < 3) return erro("Digite a sua profissão.");
+    if (!b) return erro("Escolha o seu bairro."); if (senha.length < 4) return erro("Crie uma senha com pelo menos 4 letras ou números.");
+    if (!sb) return erro("Sem conexão com a ilha agora. Tente de novo em instantes.");
+    $("cad-enviar").disabled = true;
+    try {
+      if (!eu) { const { data, error } = await sb.auth.signInAnonymously(); if (error) throw error; eu = data.user; }
+      const p = await sb.from("perfis").select("apelido").eq("id", eu.id).maybeSingle();
+      if (!p.data) { let r = await sb.from("perfis").insert({ id: eu.id, apelido: nm.slice(0, 20) });
+        for (let k = 0; k < 6 && r.error && /duplicate|unique/i.test(r.error.message); k++) r = await sb.from("perfis").insert({ id: eu.id, apelido: nm.slice(0, 14) + " " + (100 + Math.floor(Math.random() * 900)) });
+        if (r.error) throw r.error; }
+      const { data, error } = await sb.rpc("cadastrar_morador", { p_insta: i, p_nome: nm, p_profissao: pr, p_prof: chaveDaProfissao(pr), p_bairro: b, p_senha: senha });
+      if (error) throw error;
+      const v = ((dados.vagas || {})[data.bairro] || [])[data.vaga];
+      if (v) localStorage.setItem("ilha_pos", JSON.stringify({ x: v[0] / ESC, y: v[1] / ESC + 6 }));
+      sessionStorage.setItem("ilha_bemvindo", nm);
+      $("cad-erro").textContent = "✅ Pronto! Abrindo a sua casa..."; setTimeout(() => location.reload(), 1200);
+    } catch (e) { const m = String(e && e.message || e);
+      erro(m.includes("JA_MORADOR") ? "Esse @ já mora na ilha! Volte e entre com ele (e a senha, se já criou)." : m.includes("JA_TEM") ? "Este navegador já está com um boneco."
+        : m.includes("JA_CADASTROU") ? "Este navegador já cadastrou um morador hoje." : m.includes("LOTADO") ? "Esse bairro lotou. Escolha outro." : m.includes("PALAVRAO") ? "Tem palavra proibida no nome ou na profissão."
+        : m.includes("BANIDO") ? "Você não pode se cadastrar." : /anonymous/i.test(m) ? "O cadastro está sendo ligado. Tente daqui a pouco!"
+        : /function|schema cache/.test(m) ? "O cadastro está sendo ligado. Tente daqui a pouco!" : m.split(": ").slice(1).join(": ") || "Não deu certo: " + m); }
+  };
+  if (sessionStorage.getItem("ilha_bemvindo")) { const nb = sessionStorage.getItem("ilha_bemvindo"); sessionStorage.removeItem("ilha_bemvindo");
+    setTimeout(() => avisar(`🏠 Bem-vindo à ilha, ${nb}! Essa é a sua casa. Seu boneco já está ativo: trabalhe, pesque e ganhe moedas 🪙`, 8000), 1500); }
   $("cancelar").onclick = async () => { if (!confirm("Cancelar o pedido do boneco?")) return;
     await sb.from("vinculos").delete().eq("user_id", eu.id); atualizarConta(); };
   $("copiar").onclick = () => navigator.clipboard && navigator.clipboard.writeText($("codigo").textContent).then(() => $("copiar").textContent = "✔ copiado");
@@ -1045,7 +1101,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (i && !i.startsWith("@")) i = "@" + i;
     const erro = t => { $("erro-rapido").textContent = t; $("entrar-rapido").disabled = false; };
     $("erro-rapido").textContent = ""; esconderRecuperar();
-    if (!porInsta[i]) return erro("Não achei esse @ entre os moradores. Comente NOME + PROFISSÃO + BAIRRO num episódio do @ilhapixel e espere aparecer no mapa.");
+    if (!porInsta[i]) return erro("Esse @ ainda não mora na ilha. Toque em 🏠 QUERO ME CADASTRAR aqui embaixo e ganhe sua casa na hora!");
     if (!sb) return erro("Sem conexão com a ilha agora. Tente de novo em instantes.");
     $("entrar-rapido").disabled = true;
     try {
@@ -1113,10 +1169,13 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   };
   function desenharCasas() {
     for (const m of casas) {
-      const nv = niveis[(m.insta || "").toLowerCase()] || 1; if (nv < 2) continue;
+      const nv = niveis[(m.insta || "").toLowerCase()] || 1; if (nv < 2 && !m.novo) continue;
       const x = m.bx - 4, y = m.by - 3, sx = (x - camX) * F, sy = (y - camY) * F;
       if (sx < -60 || sy < -90 || sx > tela.width + 20 || sy > tela.height + 20) continue;
       const r = (a, b, w, h, cor) => { ctx.fillStyle = cor; ctx.fillRect(sx + a * F, sy + b * F, w * F, h * F); };
+      if (nv < 2) {          // casa de quem se cadastrou sozinho (o mapa ainda mostra terreno vago ali)
+        const tel = ["#b05434", "#8c3e2a", "#78463c", "#966e50", "#5a6e96"][(m.insta || "").length % 5];
+        r(0, 0, 8, 7, tel); r(0, 3, 8, 0.6, "#00000033"); r(0, 7, 8, 1, "#1e1e24"); r(3, 7.4, 1, 0.8, "#ffd66e"); continue; }
       if (nv === 2) {        // sobrado: dois andares, telhado vermelho
         r(-1, -6, 10, 14, "#f0e0c0"); r(-1, -8, 10, 3, "#c0503c"); r(-1, -6, 10, 1, "#963a2c");
         for (const [a, b] of [[1, -4], [5, -4], [1, 1], [5, 1]]) r(a, b, 2, 2, "#ffe080");
@@ -3277,9 +3336,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // casas que viraram sobrado ou prédio
   function casas3D() {                                  // sobrados e prédios dos moradores, no estilo de bloquinhos
     for (const m of casas) {
-      const nv = niveis[(m.insta || "").toLowerCase()] || 1; if (nv < 2) continue;
+      const nv = niveis[(m.insta || "").toLowerCase()] || 1; if (nv < 2 && !m.novo) continue;
       if (Math.abs(m.bx - pos.x) > 170 || Math.abs(m.by - pos.y) > 220) continue;
       const x0 = Math.round(m.bx) - 4, z0 = Math.round(m.by) - 3;
+      if (nv < 2) { R3.casa(x0, z0, x0 + 8, z0 + 7, 1, ["#b05434", "#8c3e2a", "#78463c", "#966e50", "#5a6e96"][(m.insta || "").length % 5]); continue; }
       if (nv === 2) R3.casa(x0 - 0.4, z0 - 0.4, x0 + 8.4, z0 + 7.2, 2, "#c0503c");
       else R3.predio(x0 - 0.8, z0 - 0.8, x0 + 8.8, z0 + 7.8, 20);
     }
