@@ -1739,9 +1739,14 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         C(x0 + k * w / n, y0 + r * h / 3, 10.45, x0 + (k + 0.92) * w / n, y0 + (r + 0.92) * h / 3, 10.55, `hsl(${hue},90%,${45 + 15 * Math.sin(t * 3 + k + r)}%)`); } }
     for (let k = 0; k < q("caixa"); k++) for (const x of [9.4, 49.4]) C(x, k * 1.7, 15, x + 1.6, k * 1.7 + 1.6, 16.6, "#1a1a1e");
     for (let k = 0; k < q("sub"); k++) for (const x of [4 + (k % 2) * 2.8, 53.4 - (k % 2) * 2.8]) C(x, k > 1 ? 2.6 : 0, 17, x + 2.5, (k > 1 ? 2.6 : 0) + 2.5, 19.5, "#101014");
-    const cores = ["#ff3ad0", "#3ae8ff", "#ffe03a", "#7a5aff"], yT = est ? topo - 0.6 : P + 9;
+    const cores = ["#ff3ad0", "#3ae8ff", "#ffe03a", "#7a5aff"], yT = est ? topo - 0.6 : P - 1.5;
+    if (!est && q("cob") + q("parled") + q("moving") + q("beam")) {          // sem estrutura: vara de luz pendurada por 2 cabos
+      C(9, yT, 12.2, 51, yT + 0.4, 12.6, "#3a3a44"); for (const x of [12, 48]) C(x, yT + 0.4, 12.3, x + 0.15, P + 14, 12.45, "#222228"); }
     for (let k = 0; k < q("parled"); k++) { const x = 14 + k * 9, c = cores[(k + Math.floor(t * 2)) % 4]; C(x, yT - 1, 12.4, x + 1.1, yT, 13.4, "#202028"); R3.feixe(x + 0.55, yT - 1, 12.9, x + 0.55 + Math.sin(t + k) * 3, 15, 3, c, 30); }   // banho de cor no palco
-    for (let k = 0; k < q("cob"); k++) { const x = 13 + k * 11, on = Math.floor(t * 3 + k) % 2; C(x, yT - 1, 11.2, x + 1.4, yT, 12.4, "#30303a"); if (on) R3.feixe(x + 0.7, yT - 1, 11.8, x + 0.7, 24, 5, "#fff2c0", 36); }
+    for (let k = 0; k < q("cob"); k++) { const x = 13 + k * 11, on = Math.floor(t * 1.5 + k) % 3 !== 2;   // refletor COB: lata grande com lente que acende
+      C(x - 0.3, yT - 2.2, 11.6, x + 2.1, yT, 13.6, "#2a2a32"); C(x + 0.8, yT - 0.1, 12.4, x + 1, yT + 0.4, 12.6, "#2a2a32");
+      C(x - 0.1, yT - 2, 13.6, x + 1.9, yT - 0.2, 13.75, on ? "#fff8dc" : "#6a5a40");
+      if (on) { R3.feixe(x + 0.9, yT - 1.1, 13.7, x + 0.9, 17, 4.5, "#fff2c0", 55, 1.2); R3.poca(x + 0.9, 17, 3.5, "#fff6d0", 70, 1.2); } }
     for (let k = 0; k < q("moving"); k++) { const x = 16 + k * 8; C(x, yT - 1.4, 11, x + 1.2, yT, 12.2, "#e0e0ea"); R3.feixe(x + 0.6, yT - 1.4, 11.6, 30 + Math.sin(t * 1.3 + k * 1.7) * 22, 26 + Math.cos(t + k) * 10, 3.5, cores[k % 4], 44); }
     for (let k = 0; k < q("beam"); k++) { const x = 20 + k * 6; C(x, yT - 1.2, 11, x + 1, yT, 12, "#d0d0dc"); R3.feixe(x + 0.5, yT - 1.2, 11.5, x + 0.5 + Math.sin(t * 2 + k) * 14, 40, 1.2, cores[(k + 2) % 4], 60); }
   }
