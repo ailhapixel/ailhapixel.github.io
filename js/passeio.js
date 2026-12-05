@@ -1995,6 +1995,33 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     { nome: "Don't Stop Believin' · Journey", yt: "gzsSSqAN-jI" }, { nome: "Hey Jude · The Beatles", yt: "9bZTdq3kW4E" },
     { nome: "Imagine · John Lennon", yt: "Adb4fbt4Y0g" }, { nome: "Sweet Caroline · Neil Diamond", yt: "4Vgstvv3u1M" },
     { nome: "I Want It That Way · Backstreet Boys", yt: "Jour9Cxc8xM" },
+    // pedidas pelos moradores (04/12): canais de karaokê com o embed liberado (o usuário aprovou)
+    { nome: "Meu Cenário · Flávio José", yt: "67kNuWaOtnU" },
+    { nome: "A Natureza das Coisas · Flávio José", yt: "Gt-Ia4PQULg" },
+    { nome: "Espumas ao Vento · Flávio José", yt: "_ADJ4KXKM5g" },
+    { nome: "Naquela Mesa · Nelson Gonçalves", yt: "6D1VoN4KhuA" },
+    { nome: "Final Feliz · Jorge Vercillo", yt: "OUUBNGps-34" },
+    { nome: "Sensível Demais · Jorge Vercillo", yt: "7gA-vwObwgg" },
+    { nome: "Pé na Areia · Diogo Nogueira", yt: "_8GYiAF6lNg" },
+    { nome: "Espelho · Diogo Nogueira", yt: "ZXgW8E6gRlo" },
+    { nome: "Drão · Gilberto Gil", yt: "rYsSzh-vQ7A" },
+    { nome: "Sozinho · Caetano Veloso", yt: "gktA6xDOnx0" },
+    { nome: "Qualquer Coisa · Caetano Veloso", yt: "7F3Igk208U8" },
+    { nome: "Desde que o Samba é Samba · Caetano Veloso", yt: "M5ZJNyfjPOs" },
+    { nome: "Força Estranha · Caetano Veloso", yt: "kuNE5aypZ0w" },
+    { nome: "Cajuína · Caetano Veloso", yt: "6R0aob2XmFQ" },
+    { nome: "Sampa · Caetano Veloso", yt: "potx8eQqd4Y" },
+    { nome: "Menino do Rio · Caetano Veloso", yt: "2RRP_p1jM8s" },
+    { nome: "Quem Sabe Isso Quer Dizer Amor · Milton Nascimento", yt: "eDTMo9WMhhM" },
+    { nome: "Meu Lugar · Arlindo Cruz", yt: "1D5HgvXw6qk" },
+    { nome: "Disritmia · Martinho da Vila", yt: "J0UEf0HuajQ" },
+    { nome: "Não Deixe o Samba Morrer · Alcione", yt: "UWfHhlslf1A" },
+    { nome: "Casinha de Sapê · Tim Maia", yt: "_wTrK30WKIA" },
+    { nome: "Você · Tim Maia", yt: "8TMtpQWLEt4" },
+    { nome: "Me Dê Motivo · Tim Maia", yt: "Ho89waUWJjA" },
+    { nome: "Um Girassol da Cor do Seu Cabelo · Lô Borges", yt: "aH1WTz-6vDg" },
+    { nome: "Homem com H · Ney Matogrosso", yt: "mtauJe8HV6Q" },
+    { nome: "Ex-Amor · Ney Matogrosso", yt: "dXWxoIOHBMY" }
   ];
   function abrirTelao(titulo, yt, rodape, emo, blender) {
     $("telao-titulo").textContent = titulo; $("telao-rodape").textContent = rodape || "";
