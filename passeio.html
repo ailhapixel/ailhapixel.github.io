@@ -61,6 +61,10 @@
   .emos .emo { font-size: 16px; padding: 3px 6px; border-color: var(--borda); }
   body.jogando .dpad, body.jogando .cores, body.jogando #hud, body.jogando .emos, body.jogando #info { display: none !important; }
   body.jogando .acoes { bottom: 16px; }
+  @media (orientation: landscape) {     /* no estádio (tela deitada/PC): botões numa linha fina no rodapé, longe do campo */
+    body.no-estadio .acoes { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 6px; bottom: 10px !important; max-width: 70vw; }
+    body.no-estadio .acoes .bt { font-size: 12px; padding: 6px 10px; opacity: 0.92; }
+  }
   .janela .telao { max-width: 760px; background: #000; }
   .video { position: relative; padding-top: 56.25%; background: #000; border: 2px solid var(--borda); }
   .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
@@ -201,6 +205,6 @@
 <script src="js/supabase-2.119.2.js"></script>
 <script src="js/salas.js?v=15"></script>
 <script src="js/ilha3d.js?v=12"></script>
-<script src="js/passeio.js?v=77"></script>
+<script src="js/passeio.js?v=78"></script>
 </body>
 </html>

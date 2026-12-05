@@ -125,7 +125,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
   function posAcoes() {                         // os botões de ação ficam SEMPRE acima da barra de status (ela pode quebrar em 2 linhas)
     const h = document.getElementById("hud"), a = document.querySelector(".acoes"); if (!h || !a) return;
-    if (matchMedia("(orientation: landscape) and (max-height: 520px)").matches) { a.style.bottom = ""; return; }
+    if (matchMedia("(orientation: landscape) and (max-height: 520px)").matches || (document.body.classList.contains("no-estadio") && innerWidth > innerHeight)) { a.style.bottom = ""; return; }
     const topo = h.getBoundingClientRect().top; if (topo > 0) a.style.bottom = Math.max(200, Math.round(innerHeight - topo + 10)) + "px";
   }
   const conferirTamanho = () => { if (innerWidth + "x" + innerHeight !== tamAtual) redimensionar(); };
@@ -2320,6 +2320,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   function botoesImersao(agora) {
     botoesVoz(agora);
     document.body.classList.toggle("jogando", !!fute || !!cctv || !!penal);
+    document.body.classList.toggle("no-estadio", naEstadio());
     $("arcade-sair").hidden = !arcade && !penal;
     if (treinoT && agora - treinoT.t0 >= 60000) terminarTreino();
     const sp = salaPerto();
