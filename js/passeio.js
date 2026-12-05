@@ -561,6 +561,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // ---------- mochila e lojas (no servidor; em localhost com ?demo= guarda só no aparelho, para testes) ----------
   const logado = () => !!(sb && eu && apelido);
   const modoDemo = () => !!demo && ["localhost", "127.0.0.1"].includes(location.hostname);
+  if (modoDemo()) window.__avisar = avisar;   // só no PC (gravar tutoriais)
   let itens = [], produtos = null;
   const demoMochila = () => JSON.parse(localStorage.getItem("ilha_mochila_demo") || "[]");
   const salvarDemo = l => localStorage.setItem("ilha_mochila_demo", JSON.stringify(l));
@@ -3787,7 +3788,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     $("carinho").hidden = !pertoBicho || !!pesca || !!trab || !!sala || !!fute;
     if (pescaAuto && !pesca && (dir.x || dir.y)) pararPesca("🚶 Você saiu da pescaria.");
     $("pescar").hidden = !(pescaAuto || (!pesca && lugarPesca()));
-    $("pescar").textContent = pescaAuto ? `⏹ Parar de pescar${pescados ? ` (${pescados} 🐟${pescaBonus ? ` · 🔥+${pescaBonus}%` : ""})` : ""}` : "🎣 Pescar";
+    if (pescaAuto) { const el = performance.now() - pescaIni, bl = Math.min(100, Math.floor(el / 60000) * 10), b = Math.max(pescaBonus, bl), falta = Math.ceil((60000 - el % 60000) / 1000);
+      $("pescar").textContent = `⏹ Parar · ${pescados} 🐟 · 🔥+${b}%` + (b < 100 ? ` · +10% em ${Math.floor(falta / 60)}:${String(falta % 60).padStart(2, "0")}` : " (máximo!)"); }
+    else $("pescar").textContent = "🎣 Pescar";
     const lj = lojaAqui(); $("loja").hidden = !lj;
     if ($("atm")) $("atm").hidden = !atmAqui();
     if ($("urna")) $("urna").hidden = !naPrefeitura();
