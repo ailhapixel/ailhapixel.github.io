@@ -52,12 +52,45 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (mor.x != null) minhaCasa = { x: mor.x / ESC, y: mor.y / ESC }; }
     $("eu").textContent = mor ? "✅ " + nome : apelido ? "🚶 " + apelido : "🚶 Visitante";
     if (!eu || !apelido) mostrar("b-entrar");
-    else if (mor) { mostrar("b-ok"); $("ok-insta").textContent = vinc.insta; }
+    else if (mor) { mostrar("b-ok"); $("ok-insta").textContent = vinc.insta; await mostrarSenha(); }
     // pedido antigo "pendente" (sistema de código) vira pedido novo: ativa na hora
     else if (vinc && vinc.status === "pendente") { mostrar("b-pedir"); $("insta").value = vinc.insta; $("recusado").hidden = true; }
     else { mostrar("b-pedir"); $("recusado").hidden = !(vinc && vinc.status === "recusado"); }
   }
+  // ---------- 🔑 senha do boneco: com @ + senha, entra em qualquer celular/navegador e o boneco vem junto ----------
+  let temSenha = null;
+  async function mostrarSenha() {
+    if (!sb || !eu) return;
+    try { const r = await sb.rpc("tenho_senha"); temSenha = r.error ? null : !!r.data; } catch (e) { temSenha = null; }
+    const box = $("senha-box"); box.hidden = temSenha === null; box.classList.toggle("ok", !!temSenha);
+    $("senha-txt").innerHTML = temSenha ? "✅ Seu boneco tem senha. Em outro celular ou navegador, entre com o seu @ e a senha. Quer trocar? Digite uma nova:"
+      : "⚠️ <b>Crie uma senha</b> para não perder o seu boneco! Com o @ e a senha você entra de <b>qualquer celular ou navegador</b> (Instagram, Chrome, Safari...) e tudo vem junto: moedas, casa e mochila.";
+    $("salvar-senha").textContent = temSenha ? "🔑 TROCAR SENHA" : "🔑 CRIAR MINHA SENHA";
+  }
+  const msgSenha = (m, r) => m.includes("SENHA_ERRADA") ? `Senha errada.${r !== undefined ? ` Mais ${r} tentativa${r === 1 ? "" : "s"} antes de bloquear por 15 minutos.` : ""}`
+    : m.includes("BLOQUEADO") ? "Muitas senhas erradas: " + m.split("BLOQUEADO:")[1].trim()
+    : m.includes("SEM_SENHA") ? "Esse boneco ainda não tem senha. Entre sem senha (deixe em branco) ou peça para recuperar."
+    : m.includes("JA_TEM") ? "Este navegador já está com outro boneco." : m.includes("CURTA") ? "A senha precisa ter pelo menos 4 letras ou números."
+    : /function|schema cache/.test(m) ? "O login com senha está sendo ligado. Tente daqui a pouco!" : "Não deu certo: " + m;
+  async function entrarComSenha(i, senha) {               // devolve true (entrou), "LIVRE" (ativar normal) ou lança erro com a mensagem
+    const { data, error } = await sb.rpc("entrar_com_senha", { p_insta: i, p_senha: senha });
+    const amigo = t => Object.assign(new Error(t), { amigavel: true });
+    if (error) { if (String(error.message).includes("LIVRE")) return "LIVRE"; throw amigo(msgSenha(String(error.message))); }
+    if (data && data.erro) throw amigo(msgSenha(data.erro, data.restam));
+    return true;
+  }
+  $("salvar-senha").onclick = async () => {
+    const v = $("nova-senha").value; $("erro-senha").textContent = "";
+    if (v.length < 4) return $("erro-senha").textContent = "A senha precisa ter pelo menos 4 letras ou números.";
+    $("salvar-senha").disabled = true;
+    try { const { error } = await sb.rpc("definir_senha", { p_senha: v }); if (error) throw new Error(msgSenha(String(error.message)));
+      $("nova-senha").value = ""; await mostrarSenha(); avisar("🔑 Senha salva! Agora você entra de qualquer celular com o seu @ e essa senha.", 5000);
+    } catch (e) { $("erro-senha").textContent = e.message; }
+    finally { $("salvar-senha").disabled = false; }
+  };
   await atualizarConta();
+  if (eu && vinc && vinc.status === "aprovado" && temSenha === false && !sessionStorage.getItem("ilha_lembrou_senha")) {
+    sessionStorage.setItem("ilha_lembrou_senha", "1"); setTimeout(() => { $("janela").hidden = false; }, 1500); }
   if (eu && apelido && !(vinc && vinc.status === "aprovado") && !sessionStorage.getItem("ilha_ofereceu_boneco")) {
     sessionStorage.setItem("ilha_ofereceu_boneco", "1"); $("janela").hidden = false; }
   // demonstração para gravar tutoriais (só funciona no PC, em localhost)
@@ -72,15 +105,20 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (i && !i.startsWith("@")) i = "@" + i;
     $("erro-pedido").textContent = ""; esconderRecuperar();
     if (!porInsta[i]) return $("erro-pedido").textContent = "Não achei esse @ entre os moradores. Primeiro comente NOME + PROFISSÃO + BAIRRO num episódio e espere aparecer no mapa.";
+    const senhaP = $("senha-pedir").value;
+    if (senhaP) { try { const ok = await entrarComSenha(i, senhaP);
+        if (ok === true) { $("senha-pedir").value = ""; await atualizarConta(); lerMoedas(); lerMochila(); lerCasas(); forcar = true; $("janela").hidden = true;
+          return avisar(`✅ Bem-vindo de volta, ${nome}! Seu boneco veio com tudo para este navegador 🔑`, 5000); }
+      } catch (e) { return $("erro-pedido").textContent = e.message; } }
     if (vinc) await sb.from("vinculos").delete().eq("user_id", eu.id);
     const { error } = await sb.from("vinculos").insert({ insta: i });
     if (error) { const m = String(error.message);
       if (m.includes("JA_TEM_DONO")) botaoRecuperar("erro-pedido", i);
-      return $("erro-pedido").textContent = m.includes("JA_TEM_DONO") ? "Esse boneco já está ligado a outro navegador (talvez o do Instagram). Se é você, peça para recuperar: tudo passa para cá."
+      return $("erro-pedido").textContent = m.includes("JA_TEM_DONO") ? "Esse boneco já está ligado a outro navegador. Se é seu, digite a sua SENHA acima e toque de novo. Ainda não criou senha? Peça para recuperar (só desta vez)."
         : m.includes("NAO_MORADOR") ? "Esse @ ainda não é morador. Comente NOME + PROFISSÃO + BAIRRO num episódio e espere aparecer no mapa."
         : "Não deu certo: " + m; }
     await atualizarConta(); if (typeof lerMoedas === "function") lerMoedas();
-    if (vinc && vinc.status === "aprovado") { $("janela").hidden = true; avisar(`✅ Boneco ativado! Agora você é ${nome}. Vá trabalhar, pescar e ganhar moedas! 🪙`, 5000); }
+    if (vinc && vinc.status === "aprovado") { if (temSenha) $("janela").hidden = true; avisar(`✅ Boneco ativado! Agora você é ${nome}.${temSenha ? "" : " Crie a sua senha aqui embaixo para entrar de qualquer celular 🔑"}`, 5000); }
   };
   $("cancelar").onclick = async () => { if (!confirm("Cancelar o pedido do boneco?")) return;
     await sb.from("vinculos").delete().eq("user_id", eu.id); atualizarConta(); };
@@ -1007,15 +1045,20 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
           r = await sb.from("perfis").insert({ id: eu.id, apelido: porInsta[i].nome.slice(0, 14) + " " + (100 + Math.floor(Math.random() * 900)) });
         if (r.error) throw r.error;
       }
+      const senhaR = $("senha-rapido").value;
+      if (senhaR) { const ok = await entrarComSenha(i, senhaR);
+        if (ok === true) { $("senha-rapido").value = ""; await atualizarConta(); lerMoedas(); lerMochila(); lerCasas(); forcar = true;
+          $("janela").hidden = true; $("entrar-rapido").disabled = false;
+          return avisar(`✅ Bem-vindo de volta, ${nome}! Seu boneco veio com tudo para este navegador 🔑`, 5000); } }
       const v = await sb.from("vinculos").select("status").eq("user_id", eu.id).maybeSingle();
       if (v.data && v.data.status !== "aprovado") await sb.from("vinculos").delete().eq("user_id", eu.id);
       if (!(v.data && v.data.status === "aprovado")) { const { error } = await sb.from("vinculos").insert({ insta: i }); if (error) throw error; }
       await atualizarConta(); lerMoedas(); lerMochila(); lerCasas(); forcar = true;
-      $("janela").hidden = true; $("entrar-rapido").disabled = false;
-      avisar(`✅ Bem-vindo, ${nome}! Seu boneco já está ativo: trabalhe, pesque e ganhe moedas 🪙`, 5000);
+      if (temSenha) $("janela").hidden = true; $("entrar-rapido").disabled = false;
+      avisar(`✅ Bem-vindo, ${nome}! Seu boneco já está ativo.${temSenha ? " Trabalhe, pesque e ganhe moedas 🪙" : " Agora crie a sua senha aqui embaixo 🔑"}`, 5000);
     } catch (e) { const m = String(e && e.message || e);
-      erro(/anonymous/i.test(m) ? "A entrada rápida ainda está sendo ligada. Por enquanto, entre pelo fórum com o Google."
-        : m.includes("JA_TEM_DONO") ? (botaoRecuperar("erro-rapido", i), "Esse boneco já está ligado a outro navegador (talvez o do Instagram). Se é você, peça para recuperar: tudo passa para cá.")
+      erro(e && e.amigavel ? m : /anonymous/i.test(m) ? "A entrada rápida ainda está sendo ligada. Por enquanto, entre pelo fórum com o Google."
+        : m.includes("JA_TEM_DONO") ? (botaoRecuperar("erro-rapido", i), "Esse boneco já está ligado a outro navegador. Se é seu, digite a sua SENHA acima e toque em entrar de novo. Ainda não criou senha? Peça para recuperar (só desta vez) e depois crie a senha.")
         : m.includes("NAO_MORADOR") ? "Esse @ ainda não é morador da ilha."
         : m.includes("PALAVRAO") ? "Não deu para criar o seu nome. Fale com a moderação."
         : "Não deu certo: " + m); }

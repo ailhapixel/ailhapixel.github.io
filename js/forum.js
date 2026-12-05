@@ -152,6 +152,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       const bt = el("button", "btn-sec", "desbanir"); bt.onclick = () => acao(() => sb.from("banidos").delete().eq("user_id", x.user_id), "Tirar o banimento?");
       li.append(bt); return li; }) : [el("li", "fraco", "Ninguém banido.")]));
     $("p-palavras").textContent = (p.data || []).map(x => x.palavra).join(" · ");
+    $("apagar-senha").onclick = async () => { let i = (prompt("Apagar a senha de qual @? (ex.: @leandro_4q)", "") || "").trim().toLowerCase(); if (!i) return;
+      if (!i.startsWith("@")) i = "@" + i; const { error } = await sb.rpc("apagar_senha", { p_insta: i });
+      alert(error ? "Não deu certo: " + error.message : `Senha de ${i} apagada. A pessoa já pode criar outra (estando com o boneco).`); };
     // pedidos para recuperar boneco (recuperar.sql)
     const rc = await sb.rpc("recuperacoes_lista");
     $("p-recuperar").replaceChildren(...(rc.error ? [el("li", "fraco", "Ainda não ligado (rodar recuperar.sql).")]

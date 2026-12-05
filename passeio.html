@@ -20,6 +20,9 @@
   #info { position: fixed; left: 50%; transform: translateX(-50%); top: 52px; background: var(--painel); border: 2px solid var(--ouro);
     padding: 7px 12px; font-size: 13px; text-align: center; z-index: 2; max-width: 86vw; }
   #info:empty { display: none; }
+  .senha-box { border: 2px dashed var(--ouro); padding: 8px 10px; margin: 8px 0; }
+  .senha-box.ok { border-color: #5abe6e; }
+  .caixa input[type=password] { margin-top: 6px; }
   .acoes { position: fixed; left: 50%; transform: translateX(-50%); bottom: 200px; z-index: 2; display: flex; flex-direction: column; gap: 8px; align-items: center; width: max-content; max-width: 92vw; }
   .acoes .bt { font-size: 15px; padding: 10px 16px; }
   @media (orientation: portrait) {     /* em pé: botões de ação lado a lado, pequenos e numa linha só (não cobrem o boneco) */
@@ -110,8 +113,10 @@
     <button class="bt fechar" id="fechar">✕</button>
     <h2>🔗 MEU BONECO</h2>
     <div id="b-entrar">
-      <p>Já é morador? Digite o seu <b>@ do Instagram</b> e entre na hora, <b>sem cadastro</b>! O boneco já vem com o seu nome e a sua profissão 🚶</p>
-      <input id="insta-rapido" placeholder="@seu_instagram" autocomplete="off" autocapitalize="off">
+      <p>Já é morador? Digite o seu <b>@ do Instagram</b> e entre na hora! O boneco já vem com o seu nome e a sua profissão 🚶</p>
+      <input id="insta-rapido" placeholder="@seu_instagram" autocomplete="username" autocapitalize="off">
+      <input id="senha-rapido" type="password" placeholder="🔑 sua senha (se já criou)" autocomplete="current-password">
+      <p class="mini">Já criou senha? Com o @ e a senha você entra em <b>qualquer celular ou navegador</b> e o seu boneco vem junto. Primeira vez? Deixe a senha em branco.</p>
       <button class="bt" id="entrar-rapido">🚶 ENTRAR COM MEU @</button>
       <p class="erro" id="erro-rapido"></p>
       <p class="mini">Ainda não mora na ilha? Comente NOME + PROFISSÃO + BAIRRO num episódio do @ilhapixel. Prefere entrar com o Google? <a href="forum.html" style="color:var(--ouro)">Entrar pelo fórum</a></p>
@@ -119,7 +124,8 @@
     <div id="b-pedir" hidden>
       <p id="recusado" class="aviso" hidden>Seu último pedido foi recusado. Confira o @ e tente de novo.</p>
       <p>Escolha o seu morador: digite o seu <b>@ do Instagram</b> (o mesmo que comentou no @ilhapixel). O boneco já funciona na hora! 🚶</p>
-      <input id="insta" placeholder="@seu_instagram" autocomplete="off" autocapitalize="off">
+      <input id="insta" placeholder="@seu_instagram" autocomplete="username" autocapitalize="off">
+      <input id="senha-pedir" type="password" placeholder="🔑 sua senha (se já criou)" autocomplete="current-password">
       <button class="bt" id="pedir">🚶 ATIVAR MEU BONECO</button>
       <p class="erro" id="erro-pedido"></p>
     </div>
@@ -137,6 +143,12 @@
     <div id="b-ok" hidden>
       <p>✅ Boneco ligado a <b id="ok-insta"></b>. Agora você passeia com seu nome de morador, trabalha e ganha moedas!</p>
       <p id="ok-trab"></p>
+      <div id="senha-box" class="senha-box">
+        <p id="senha-txt"></p>
+        <input id="nova-senha" type="password" placeholder="🔑 nova senha (mínimo 4)" autocomplete="new-password">
+        <button class="bt" id="salvar-senha">🔑 SALVAR SENHA</button>
+        <p class="erro" id="erro-senha"></p>
+      </div>
     </div>
     <a class="bt zap" href="https://chat.whatsapp.com/HRYWUnSzxkO5TVKkVlkvO3" target="_blank" rel="noopener">💬 ENTRAR NO GRUPO DO WHATSAPP</a>
     <p class="mini">Use só o seu próprio @. Se alguém pegar o boneco de outra pessoa, a moderação desfaz e pode banir.</p>
@@ -205,6 +217,6 @@
 <script src="js/supabase-2.119.2.js"></script>
 <script src="js/salas.js?v=15"></script>
 <script src="js/ilha3d.js?v=12"></script>
-<script src="js/passeio.js?v=78"></script>
+<script src="js/passeio.js?v=79"></script>
 </body>
 </html>
