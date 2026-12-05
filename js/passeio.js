@@ -1723,12 +1723,22 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     for (let k = 0; k < q("sub"); k++) { R(4 + (k % 2) * 2.6, 17 + (k > 1 ? -2.6 : 0), 2.4, 2.4, "#101014"); R(53.4 - (k % 2) * 2.6, 17 + (k > 1 ? -2.6 : 0), 2.4, 2.4, "#101014"); }
     const cores = ["#ff3ad0", "#3ae8ff", "#ffe03a", "#7a5aff"];
     for (let k = 0; k < q("parled"); k++) R(14 + k * 9, 19.2, 1.2, 0.8, cores[(k + Math.floor(t * 2)) % 4]);
-    for (let k = 0; k < q("cob"); k++) R(13 + k * 11, 9.4, 1.4, 0.8, Math.floor(t * 3 + k) % 2 ? "#fff6d0" : "#806a40");
+    const art = q("cob") ? artistaNoPalco() : null;
+    if (art) { R(art.x - 3, art.y - 6, 6, 7, "rgba(255,246,208,0.22)"); R(art.x - 2, art.y - 5, 4, 5, "rgba(255,246,208,0.22)"); }   // canhão seguidor
+    for (let k = 0; k < q("cob"); k++) R(29.3 + (k - (q("cob") - 1) / 2) * 8, 9.4, 1.4, 0.8, Math.floor(t * 3 + k) % 2 ? "#fff6d0" : "#806a40");
     for (let k = 0; k < q("moving") + q("beam"); k++) R(16 + k * 4, 9.2, 1, 1, "#e8e8f0");
+  }
+  // quem está em cima do palco (x 8 a 52, y 10 a 20 da sala): o refletor COB mira nessa pessoa, como canhão seguidor
+  function artistaNoPalco() {
+    const no = (x, y) => x >= 8 && x <= 52 && y >= 10 && y <= 20.5;
+    if (sala && sala.id === "eventos" && no(pos.x, pos.y)) return { x: pos.x, y: pos.y };
+    const agora = performance.now();
+    for (const o of outros.values()) if (o.sa === "eventos" && agora - (o.ts || 0) < 30000 && no(o.rx, o.ry)) return { x: o.rx, y: o.ry };
+    return null;
   }
   // desenho do palco no 3D
   function palco3D(d, t, P) {
-    const q = k => palco[k] || 0, C = R3.caixa;
+    const q = k => palco[k] || 0, C = R3.caixa, art = q("cob") ? artistaNoPalco() : null;
     const est = q("q50") ? 3 : q("q30") ? 2 : q("q15") ? 1 : 0, topo = P + 11 + est * 2, gr = 0.25 + est * 0.12;
     if (est) { for (const x of [8.8, 51.2]) { C(x - gr, 0, 11 - gr, x + gr, topo, 11 + gr, "#a0a0ac"); for (let y = 1; y < topo; y += 1.5) C(x - gr - 0.05, y, 11 - gr - 0.05, x + gr + 0.05, y + 0.12, 11 + gr + 0.05, "#c0c0cc"); }
       C(8.8 - gr, topo - gr * 2, 11 - gr, 51.2 + gr, topo, 11 + gr, "#b0b0bc"); }
@@ -1743,10 +1753,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (!est && q("cob") + q("parled") + q("moving") + q("beam")) {          // sem estrutura: vara de luz pendurada por 2 cabos
       C(9, yT, 12.2, 51, yT + 0.4, 12.6, "#3a3a44"); for (const x of [12, 48]) C(x, yT + 0.4, 12.3, x + 0.15, P + 14, 12.45, "#222228"); }
     for (let k = 0; k < q("parled"); k++) { const x = 14 + k * 9, c = cores[(k + Math.floor(t * 2)) % 4]; C(x, yT - 1, 12.4, x + 1.1, yT, 13.4, "#202028"); R3.feixe(x + 0.55, yT - 1, 12.9, x + 0.55 + Math.sin(t + k) * 3, 15, 3, c, 30); }   // banho de cor no palco
-    for (let k = 0; k < q("cob"); k++) { const x = 13 + k * 11, on = Math.floor(t * 1.5 + k) % 3 !== 2;   // refletor COB: lata grande com lente que acende
+    for (let k = 0; k < q("cob"); k++) { const x = 29.1 + (k - (q("cob") - 1) / 2) * 8, on = !!art || Math.floor(t * 1.5 + k) % 3 !== 2;   // refletor COB: lata grande com lente que acende (fica acesa mirando quem está no palco)
       C(x - 0.3, yT - 2.2, 11.6, x + 2.1, yT, 13.6, "#2a2a32"); C(x + 0.8, yT - 0.1, 12.4, x + 1, yT + 0.4, 12.6, "#2a2a32");
       C(x - 0.1, yT - 2, 13.6, x + 1.9, yT - 0.2, 13.75, on ? "#fff8dc" : "#6a5a40");
-      if (on) { R3.feixe(x + 0.9, yT - 1.1, 13.7, x + 0.9, 17, 4.5, "#fff2c0", 55, 1.2); R3.poca(x + 0.9, 17, 3.5, "#fff6d0", 70, 1.2); } }
+      if (art) { R3.feixe(x + 0.9, yT - 1.1, 13.7, art.x, art.y, 2.8, "#fff2c0", 70, 1.2); R3.poca(art.x, art.y, 2.4, "#fff6d0", 90, 1.2); }   // mira no artista
+      else if (on) { R3.feixe(x + 0.9, yT - 1.1, 13.7, x + 0.9, 17, 4.5, "#fff2c0", 55, 1.2); R3.poca(x + 0.9, 17, 3.5, "#fff6d0", 70, 1.2); } }
     for (let k = 0; k < q("moving"); k++) { const x = 16 + k * 8; C(x, yT - 1.4, 11, x + 1.2, yT, 12.2, "#e0e0ea"); R3.feixe(x + 0.6, yT - 1.4, 11.6, 30 + Math.sin(t * 1.3 + k * 1.7) * 22, 26 + Math.cos(t + k) * 10, 3.5, cores[k % 4], 44); }
     for (let k = 0; k < q("beam"); k++) { const x = 20 + k * 6; C(x, yT - 1.2, 11, x + 1, yT, 12, "#d0d0dc"); R3.feixe(x + 0.5, yT - 1.2, 11.5, x + 0.5 + Math.sin(t * 2 + k) * 14, 40, 1.2, cores[(k + 2) % 4], 60); }
   }
