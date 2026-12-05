@@ -110,6 +110,17 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   if (demo && ["localhost", "127.0.0.1"].includes(location.hostname)) {
     [nome, cargo = "", profissao = ""] = demo.split("|"); $("eu").textContent = "✅ " + nome;
     profChave2 = new URLSearchParams(location.search).get("prof2") || ""; window.__lug = () => lugares.filter(l => margemLugar(l)).map(l => l.nome).join(" | "); window.__mt = (x, y) => { if (x != null) pos = { x, y }; const t = meuTrabalho(); return [t && t.profNome, t && t.nome, !!(t && t.p2), t && dentro(t.onde), pos, t && t.onde]; }; }
+  // o boneco foi aberto em OUTRO celular/navegador (login com senha): este aqui vira visitante na hora (antes ficavam 2 bonecos iguais)
+  async function conferirDono() {
+    if (!sb || !eu || !(vinc && vinc.status === "aprovado")) return;
+    const { data, error } = await sb.from("vinculos").select("insta,status").eq("user_id", eu.id).maybeSingle();
+    if (error || (data && data.status === "aprovado")) return;
+    if (typeof encerrarTrab === "function") encerrarTrab();
+    await atualizarConta(); if (typeof lerMoedas === "function") lerMoedas(); forcar = true;
+    avisar("🔑 Seu boneco foi aberto em outro celular ou navegador. Para trazer ele de volta pra cá, toque no seu nome e entre com o seu @ e a senha.", 10000);
+  }
+  setInterval(conferirDono, 20000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) conferirDono(); });
   $("meu").onclick = async () => { $("janela").hidden = false; await atualizarConta(); const t = meuTrabalho(), ts = profChave2 ? meusTrabalhos() : [];
     $("ok-trab").textContent = ts.length > 1 ? "Seus trabalhos: " + ts.map(x => `${x.emoji} ${x.profNome} em ${x.nome} (${x.salario} 🪙/min)`).join(" e ") + ". Vá até um deles e toque em Trabalhar."
       : t ? `${t.emoji} Seu trabalho: ${t.acao} (${t.nome}). Vá até lá e toque em Trabalhar: ${t.salario} 🪙 a cada 1 minuto.` : ""; lerMoedas(); };
@@ -535,6 +546,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (sala && /^escola/.test(sala.id) && souProfessor() && minhaMateria === null) minhaMateria = Math.random() * MATERIAS.length | 0;
     avisar(`${info.emoji} Trabalhando! Salário de ${info.profNome}: ${info.salario} 🪙 a cada 1 minuto`);
   };
+  // no PC, com a aba em segundo plano o desenho para (e o salário parava junto): este relógio continua pagando o trabalho parado
+  setInterval(() => { if (document.hidden && trab && !trab.patrulha && performance.now() - trab.t0 >= MINUTO) (trab.obra ? pagarObra() : pagar()); }, 5000);
   async function pagar() {
     if (pagando || !trab) return;
     if (trab.patrulha && trab.patrulha.andou < 40) { trab.t0 = performance.now(); trab.patrulha.andou = 0;
