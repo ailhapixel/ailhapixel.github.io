@@ -69,7 +69,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
   const msgSenha = (m, r) => m.includes("SENHA_ERRADA") ? `Senha errada.${r !== undefined ? ` Mais ${r} tentativa${r === 1 ? "" : "s"} antes de bloquear por 15 minutos.` : ""}`
     : m.includes("BLOQUEADO") ? "Muitas senhas erradas: " + m.split("BLOQUEADO:")[1].trim()
-    : m.includes("SEM_SENHA") ? "Esse boneco ainda não tem senha. Entre sem senha (deixe em branco) ou peça para recuperar."
+    : m.includes("SEM_SENHA") ? "Esse @ ainda não tem senha."
     : m.includes("JA_TEM") ? "Este navegador já está com outro boneco." : m.includes("CURTA") ? "A senha precisa ter pelo menos 4 letras ou números."
     : /function|schema cache/.test(m) ? "O login com senha está sendo ligado. Tente daqui a pouco!" : "Não deu certo: " + m;
   async function entrarComSenha(i, senha) {               // devolve true (entrou), "LIVRE" (ativar normal) ou lança erro com a mensagem
@@ -109,12 +109,13 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (senhaP) { try { const ok = await entrarComSenha(i, senhaP);
         if (ok === true) { $("senha-pedir").value = ""; await atualizarConta(); lerMoedas(); lerMochila(); lerCasas(); forcar = true; $("janela").hidden = true;
           return avisar(`✅ Bem-vindo de volta, ${nome}! Seu boneco veio com tudo para este navegador 🔑`, 5000); }
-      } catch (e) { return $("erro-pedido").textContent = e.message; } }
+      } catch (e) { if (/ainda não tem senha/.test(e.message)) { botaoRecuperar("erro-pedido", i); return $("erro-pedido").textContent = "Esse @ ainda não tem senha. Se o boneco é seu, toque em \"É meu!\": ele vem pra cá e a senha que você digitou vira a sua senha."; }
+        return $("erro-pedido").textContent = e.message; } }
     if (vinc) await sb.from("vinculos").delete().eq("user_id", eu.id);
     const { error } = await sb.from("vinculos").insert({ insta: i });
     if (error) { const m = String(error.message);
       if (m.includes("JA_TEM_DONO")) botaoRecuperar("erro-pedido", i);
-      return $("erro-pedido").textContent = m.includes("JA_TEM_DONO") ? "Esse boneco já está ligado a outro navegador. Se é seu, digite a sua SENHA acima e toque de novo. Ainda não criou senha? Peça para recuperar (só desta vez)."
+      return $("erro-pedido").textContent = m.includes("JA_TEM_DONO") ? "Esse boneco está em outro navegador. Se é seu: já tem senha? Digite no campo 🔑 e toque de novo. Ainda não tem? Digite uma senha NOVA no campo 🔑 e toque em \"É meu!\" aqui embaixo."
         : m.includes("NAO_MORADOR") ? "Esse @ ainda não é morador. Comente NOME + PROFISSÃO + BAIRRO num episódio e espere aparecer no mapa."
         : "Não deu certo: " + m; }
     await atualizarConta(); if (typeof lerMoedas === "function") lerMoedas();
@@ -1012,15 +1013,28 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
   // ---------- recuperar boneco: o @ já está ligado a outra conta (outro navegador) -> pede para a moderação passar tudo pra cá ----------
   function botaoRecuperar(idErro, insta) {
-    const alvoP = $(idErro); let b = document.getElementById("recuperar-" + idErro);
+    const alvoP = $(idErro), idSenha = idErro === "erro-rapido" ? "senha-rapido" : "senha-pedir"; let b = document.getElementById("recuperar-" + idErro);
     if (!b) { b = document.createElement("button"); b.className = "bt"; b.id = "recuperar-" + idErro; alvoP.after(b); }
-    b.hidden = false; b.disabled = false; b.textContent = "🆘 É meu! Pedir para recuperar";
-    b.onclick = async () => { b.disabled = true;
-      const { error } = await sb.rpc("pedir_recuperacao", { p_insta: insta });
-      if (error) { const m = String(error.message); b.disabled = false;
-        return alvoP.textContent = m.includes("LIVRE") ? "Esse boneco ficou livre: toque em ativar de novo." : m.includes("JA_TEM") ? "Essa conta já tem um boneco." : "Não deu certo: " + m; }
-      b.hidden = true;
-      alvoP.textContent = `✅ Pedido enviado! Avise no grupo do WhatsApp que pediu para recuperar ${insta}. Quando a moderação aprovar, abra a ilha de novo neste navegador: suas moedas, casa e mochila voltam todas.`; };
+    b.hidden = false; b.disabled = false; b.textContent = "🆘 É meu! Trazer meu boneco pra cá";
+    b.onclick = async () => {
+      const senha = $(idSenha).value;
+      if (senha.length < 4) { alvoP.textContent = "Digite uma SENHA NOVA no campo 🔑 acima (mínimo 4 letras ou números) e toque de novo neste botão. Ela vai proteger o seu boneco daqui pra frente."; $(idSenha).focus(); return; }
+      b.disabled = true;
+      const { error } = await sb.rpc("recuperar_sem_senha", { p_insta: insta, p_senha: senha });
+      if (!error) { b.hidden = true; $(idSenha).value = ""; alvoP.textContent = "";
+        await atualizarConta(); lerMoedas(); lerMochila(); lerCasas(); forcar = true; $("janela").hidden = true;
+        return avisar(`✅ Boneco recuperado com tudo! E a sua senha já está criada: use o ${insta} e essa senha em qualquer celular 🔑`, 6500); }
+      const m = String(error.message); b.disabled = false;
+      if (m.includes("TEM_SENHA")) { b.hidden = true; return alvoP.textContent = "Esse boneco já tem senha: digite a senha certa no campo 🔑 e toque em entrar. Esqueceu? Fale com a moderação no grupo."; }
+      if (m.includes("LIVRE")) return alvoP.textContent = "Esse boneco ficou livre: toque em entrar de novo (sem senha).";
+      if (m.includes("JA_TEM")) return alvoP.textContent = "Este navegador já está com outro boneco.";
+      if (m.includes("CURTA")) return alvoP.textContent = "A senha precisa ter pelo menos 4 letras ou números.";
+      if (m.includes("PRAZO") || /function|schema cache/.test(m)) {                      // depois de 12/12 (ou SQL ainda não rodado): pede para a moderação, como antes
+        const r = await sb.rpc("pedir_recuperacao", { p_insta: insta });
+        if (r.error) { const m2 = String(r.error.message); return alvoP.textContent = m2.includes("LIVRE") ? "Esse boneco ficou livre: toque em ativar de novo." : m2.includes("JA_TEM") ? "Essa conta já tem um boneco." : "Não deu certo: " + m2; }
+        b.hidden = true;
+        return alvoP.textContent = `✅ Pedido enviado! Avise no grupo do WhatsApp que pediu para recuperar ${insta}. Quando a moderação aprovar, abra a ilha de novo neste navegador: suas moedas, casa e mochila voltam todas.`; }
+      alvoP.textContent = "Não deu certo: " + m; };
   }
   const esconderRecuperar = () => document.querySelectorAll("[id^=recuperar-]").forEach(b => b.hidden = true);
 
@@ -1046,7 +1060,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         if (r.error) throw r.error;
       }
       const senhaR = $("senha-rapido").value;
-      if (senhaR) { const ok = await entrarComSenha(i, senhaR);
+      if (senhaR) { let ok; try { ok = await entrarComSenha(i, senhaR); }
+        catch (e) { if (/ainda não tem senha/.test(e.message)) { botaoRecuperar("erro-rapido", i); return erro("Esse @ ainda não tem senha. Se o boneco é seu, toque em \"É meu!\": ele vem pra cá e a senha que você digitou vira a sua senha."); } throw e; }
         if (ok === true) { $("senha-rapido").value = ""; await atualizarConta(); lerMoedas(); lerMochila(); lerCasas(); forcar = true;
           $("janela").hidden = true; $("entrar-rapido").disabled = false;
           return avisar(`✅ Bem-vindo de volta, ${nome}! Seu boneco veio com tudo para este navegador 🔑`, 5000); } }
@@ -1058,7 +1073,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       avisar(`✅ Bem-vindo, ${nome}! Seu boneco já está ativo.${temSenha ? " Trabalhe, pesque e ganhe moedas 🪙" : " Agora crie a sua senha aqui embaixo 🔑"}`, 5000);
     } catch (e) { const m = String(e && e.message || e);
       erro(e && e.amigavel ? m : /anonymous/i.test(m) ? "A entrada rápida ainda está sendo ligada. Por enquanto, entre pelo fórum com o Google."
-        : m.includes("JA_TEM_DONO") ? (botaoRecuperar("erro-rapido", i), "Esse boneco já está ligado a outro navegador. Se é seu, digite a sua SENHA acima e toque em entrar de novo. Ainda não criou senha? Peça para recuperar (só desta vez) e depois crie a senha.")
+        : m.includes("JA_TEM_DONO") ? (botaoRecuperar("erro-rapido", i), "Esse boneco está em outro navegador. Se é seu: já tem senha? Digite no campo 🔑 e toque em entrar. Ainda não tem? Digite uma senha NOVA no campo 🔑 e toque em \"É meu!\" aqui embaixo.")
         : m.includes("NAO_MORADOR") ? "Esse @ ainda não é morador da ilha."
         : m.includes("PALAVRAO") ? "Não deu para criar o seu nome. Fale com a moderação."
         : "Não deu certo: " + m); }

@@ -165,6 +165,14 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         const no = el("button", "btn-sec", "❌ recusar");
         no.onclick = () => acao(() => sb.rpc("recusar_recuperacao", { p_user: x.user_id }), `Recusar o pedido de ${x.insta}?`);
         li.append(ok, " ", no); return li; }) : [el("li", "fraco", "Nenhum pedido.")]));
+    const ra = await sb.rpc("recuperacoes_auto_lista");
+    $("p-recauto").replaceChildren(...(ra.error ? [el("li", "fraco", "Ainda não ligado (rodar recuperar_auto.sql).")]
+      : (ra.data || []).length ? ra.data.map(x => {
+        const li = el("li", x.desfeito ? "fraco" : null, `${x.insta} · ${new Date(x.quando).toLocaleString("pt-BR")}${x.desfeito ? " · desfeito" : ""} `);
+        if (!x.desfeito) { const bt = el("button", "btn-sec", "↩️ desfazer");
+          bt.onclick = () => acao(() => sb.rpc("desfazer_recuperacao_auto", { p_id: x.id }), `Devolver o boneco ${x.insta} para a conta antiga e apagar a senha? Só faça isso se quem recuperou NÃO era o dono.`);
+          li.append(bt); }
+        return li; }) : [el("li", "fraco", "Nenhuma ainda.")]));
     // pedidos de boneco (tabela vinculos; se ainda não foi criada, mostra aviso)
     const v = await sb.from("vinculos").select("user_id,insta,codigo,status,criado_em").eq("status", "aprovado").order("criado_em", { ascending: false });
     if (v.error) { $("p-bonecos").replaceChildren(el("li", "fraco", "Tabela de bonecos ainda não criada (rodar bonecos.sql).")); return; }
