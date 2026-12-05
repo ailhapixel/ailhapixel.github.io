@@ -109,7 +109,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const demo = new URLSearchParams(location.search).get("demo");
   if (demo && ["localhost", "127.0.0.1"].includes(location.hostname)) {
     [nome, cargo = "", profissao = ""] = demo.split("|"); $("eu").textContent = "✅ " + nome;
-    profChave2 = new URLSearchParams(location.search).get("prof2") || ""; window.__mt = (x, y) => { if (x != null) pos = { x, y }; const t = meuTrabalho(); return [t && t.profNome, t && t.nome, !!(t && t.p2), t && dentro(t.onde)]; }; }
+    profChave2 = new URLSearchParams(location.search).get("prof2") || ""; window.__lug = () => lugares.filter(l => margemLugar(l)).map(l => l.nome).join(" | "); window.__mt = (x, y) => { if (x != null) pos = { x, y }; const t = meuTrabalho(); return [t && t.profNome, t && t.nome, !!(t && t.p2), t && dentro(t.onde), pos, t && t.onde]; }; }
   $("meu").onclick = async () => { $("janela").hidden = false; await atualizarConta(); const t = meuTrabalho(), ts = profChave2 ? meusTrabalhos() : [];
     $("ok-trab").textContent = ts.length > 1 ? "Seus trabalhos: " + ts.map(x => `${x.emoji} ${x.profNome} em ${x.nome} (${x.salario} 🪙/min)`).join(" e ") + ". Vá até um deles e toque em Trabalhar."
       : t ? `${t.emoji} Seu trabalho: ${t.acao} (${t.nome}). Vá até lá e toque em Trabalhar: ${t.salario} 🪙 a cada 1 minuto.` : ""; lerMoedas(); };
@@ -259,6 +259,14 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // ---------- lugares e casas perto ----------
   const casas = dados.moradores.filter(m => m.x != null).map(m => ({ ...m, bx: m.x / ESC, by: m.y / ESC }));
   const lugares = (dados.lugares || []).map(l => ({ ...l, x0: l.x0 / ESC, y0: l.y0 / ESC, x1: l.x1 / ESC, y1: l.y1 / ESC }));
+  // lugares que ficam DENTRO de um quarteirão (Confeitaria, Bella Pizza, Livraria, Pub, Tattoo, Barraca do Peixe...): o boneco não pisa em cima,
+  // então vale chegar na porta, pela rua (até PORTA = 6,5 passos do terreno). Os outros continuam: só em cima do lugar.
+  function margemLugar(l) {
+    if (l._m === undefined) { let n = 0;
+      for (let x = Math.ceil(l.x0); x <= l.x1 && !n; x++) for (let y = Math.ceil(l.y0); y <= l.y1; y++) { const pe = (a, b) => { const v = chao(a, b); return v === 1 || v === 3; }; if (pe(x - 1, y) && pe(x + 1, y) && pe(x, y - 1) && pe(x, y)) { n = 1; break; } }   // mesmo teste do andar
+      l._m = n ? 0 : 6.5; }
+    return l._m;
+  }
   function infoPerto() {
     if (sala) return "📍 " + sala.def.nome + (sentado ? "" : " · ande até os móveis para interagir");
     if (barco) return "⛵ Navegando no mar da ilha";
@@ -510,7 +518,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     for (const x of [pr, profChave2 && profChave2 !== (pr && pr.chave) && P.find(y => y.chave === profChave2)]) { const t = x && trabalhoDe(x); if (t) l.push(t); }
     return l;
   }
-  const dentro = ls => sala ? ls.some(l => l.escritorio || (l.nome && l.nome === sala.lugar) || (l.casa && sala.dono && sala.dono === meuInsta())) : ls.some(l => pos.x >= l.x0 && pos.x <= l.x1 && pos.y >= l.y0 && pos.y <= l.y1);   // só em cima do lugar (antes: 3 passos fora já mostrava o botão)
+  const dentro = ls => sala ? ls.some(l => l.escritorio || (l.nome && l.nome === sala.lugar) || (l.casa && sala.dono && sala.dono === meuInsta())) : ls.some(l => { const m = l.casa || l.escritorio ? 0 : margemLugar(l); return pos.x >= l.x0 - m && pos.x <= l.x1 + m && pos.y >= l.y0 - m && pos.y <= l.y1 + m; });   // só em cima do lugar (antes: 3 passos fora já mostrava o botão)
   let trab = null, pagando = false;
   const MINUTO = 60000;
   const erroTrab = e => { const m = String(e.message || e);
@@ -1402,7 +1410,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const SALAS = window.SALAS || {}, ENTRADAS = window.ENTRADAS || [];
   const MATERIAS = ["MATEMÁTICA", "PORTUGUÊS", "HISTÓRIA DE FLORIPA", "GEOGRAFIA", "CIÊNCIAS", "INGLÊS", "ED. FÍSICA", "ARTES"];
   let salaView = { G: 6, ox: 0, oy: 0 }, aulaT = null, minhaMateria = null, velasAcesas = {}, proxGol = 0;
-  const dentroMundo = ls => ls.some(l => pos.x >= l.x0 && pos.x <= l.x1 && pos.y >= l.y0 && pos.y <= l.y1);   // entrar: só em cima do lugar
+  const dentroMundo = ls => ls.some(l => { const m = margemLugar(l); return pos.x >= l.x0 - m && pos.x <= l.x1 + m && pos.y >= l.y0 - m && pos.y <= l.y1 + m; });   // entrar: só em cima do lugar (ou na porta, se o lugar fica dentro do quarteirão)
   const souProfessor = () => /professor/.test(sem(profissao || ""));
   function salaAnda(x, y) {
     const d = sala.def;
