@@ -863,7 +863,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // Polícia chega perto (até 8 passos) → "👮 Enquadro" → a pessoa fica de mãos na cabeça e mostra o documento (RG da ilha) →
   // o policial vê o documento e a revista da mochila, e libera. Brincadeira de faz de conta: ninguém perde nada.
   // =====================================================================
-  const souPolicia = () => ["policial", "gcm"].includes(chaveProf()) || ["policial", "gcm"].includes(profChave2) || souModerador();
+  const souPolicia = () => !!profissao && (["policial", "gcm"].includes(chaveProf()) || ["policial", "gcm"].includes(profChave2));   // só Policial e GCM (nem a moderação)
   const enqFeitos = new Map();                              // id -> quando abordei (1 vez por minuto por pessoa)
   let abordado = null, enqRecebidos = [];                    // abordado = { de, nome, ate }
   function suspeitoPerto() {
@@ -896,7 +896,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (!abordado) return;
     const peixes = itens.filter(it => precoPeixe(it.item) > 0).reduce((a, it) => a + it.qtd, 0);
     const outrosItens = itens.filter(it => precoPeixe(it.item) <= 0).slice(0, 6).map(it => `${it.emoji} ${it.item}${it.qtd > 1 ? " ×" + it.qtd : ""}`);
-    const doc = { nome, insta: meuInsta() || "", prof: profissao || "", prof2: profissao2 || "", cargo: cargo || "", bairro: meuBairro || "",
+    const mi = meuInsta(), num = mi ? dados.moradores.findIndex(x => (x.insta || "").toLowerCase() === mi) + 1 : 0, mr = mi && porInsta[mi];
+    const doc = { nome, insta: mi || "", num, desde: mr && mr.desde ? mr.desde : mr && mr.novo ? "cadastro pelo site" : "", prof: profissao || "", prof2: profissao2 || "", cargo: cargo || "", bairro: (b => b ? b.charAt(0) + b.slice(1).toLowerCase() : "")(meuBairro || (mr && mr.bairro) || ""),
       peixes, itens: outrosItens, veic: dirigindo && meuVeiculo() ? meuVeiculo().item : "" };
     mandarVoz("doc", { de: souId(), para: abordado.de, doc });
     avisar(`🪪 Você mostrou o documento para ${abordado.nome}. Aguarde ser liberado 👮`, 4000);
@@ -909,6 +910,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     j2(`🪪 Documento de ${tx(d.nome) || nm}`, "RG da Ilha Pixel · documento de brincadeira, só você está vendo");
     const ul = $("j2-lista"); ul.replaceChildren();
     ul.append(linha(`👤 Nome: ${tx(d.nome) || nm}${d.insta ? ` · ${tx(d.insta)}` : " · sem @ (visitante)"}`, []));
+    if ((d.num | 0) > 0) ul.append(linha(`🆔 ${d.num | 0}º cidadão da ilha${d.desde ? ` · na cidade desde ${tx(d.desde)}` : ""}`, []));
     ul.append(linha(`💼 Profissão: ${tx(d.prof) || "não informada"}${d.prof2 ? ` e ${tx(d.prof2)}` : ""}${d.cargo && d.cargo !== d.prof ? ` · cargo: ${tx(d.cargo)}` : ""}`, []));
     ul.append(linha(`🏘️ Bairro: ${tx(d.bairro) || "não mora na ilha"}`, []));
     if (d.veic) ul.append(linha(`🚗 Veículo: ${tx(d.veic)}`, []));
