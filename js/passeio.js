@@ -471,6 +471,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // ---------- 🚨 PATRULHA (GCM e seguranças; a moderação também): começa DENTRO da Delegacia, farda + viatura só em serviço ----------
   const PATRULHA = {
     gcm: { nome: "GCM", roupa: "#1e3a78", calca: "#16204a", ac: "quepe", vm: 1.95, viatura: "Viatura da GCM", e: "🚓" },
+    policial: { nome: "Polícia", roupa: "#5a6472", calca: "#262c36", ac: "quepe", vm: 1.97, viatura: "Viatura da Polícia", e: "🚓" },
     seguranca: { nome: "Segurança", roupa: "#1c1c22", calca: "#1c1c22", ac: "bone_seg", vm: 1.96, viatura: "Viatura da Segurança", e: "🚙" } };
   const naDelegacia = () => !!(sala && sala.lugar === "Delegacia");
   const minhaFarda = () => trab && trab.patrulha && !sala ? trab.patrulha.k : trab && trab.patrulha && sala && sala.lugar === "Delegacia" ? trab.patrulha.k : "";
@@ -863,7 +864,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // Polícia chega perto (até 8 passos) → "👮 Enquadro" → a pessoa fica de mãos na cabeça e mostra o documento (RG da ilha) →
   // o policial vê o documento e a revista da mochila, e libera. Brincadeira de faz de conta: ninguém perde nada.
   // =====================================================================
-  const souPolicia = () => !!profissao && (["policial", "gcm"].includes(chaveProf()) || ["policial", "gcm"].includes(profChave2));   // só Policial e GCM (nem a moderação)
+  // só Policial e GCM EM SERVIÇO (patrulha ligada na Delegacia); fora da rota, nem eles nem a moderação
+  const souPolicia = () => !!(trab && trab.patrulha && ["policial", "gcm"].includes(trab.patrulha.k) && ["policial", "gcm"].includes(chaveProf()));
   const enqFeitos = new Map();                              // id -> quando abordei (1 vez por minuto por pessoa)
   let abordado = null, enqRecebidos = [];                    // abordado = { de, nome, ate }
   function suspeitoPerto() {
@@ -1383,7 +1385,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
 
   // ---------- veículos (comprados na Concessionária): andam mais rápido ----------
-  const VEIC = { "Bicicleta": 1.3, "Moto": 1.6, "Fusca": 1.8, "Carro esportivo": 2.2, "Viatura da GCM": 1.95, "Viatura da Segurança": 1.96 };
+  const VEIC = { "Bicicleta": 1.3, "Moto": 1.6, "Fusca": 1.8, "Carro esportivo": 2.2, "Viatura da GCM": 1.95, "Viatura da Segurança": 1.96, "Viatura da Polícia": 1.97 };
   let dirigindo = false;
   const meuVeiculo = () => { if (trab && trab.patrulha) { const P0 = PATRULHA[trab.patrulha.k]; return { item: P0.viatura, emoji: P0.e }; }
     let m = null; for (const it of itens) if (VEIC[it.item] && (!m || VEIC[it.item] > VEIC[m.item])) m = it; return m; };

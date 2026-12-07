@@ -642,7 +642,7 @@ window.Ilha3D = (function () {
       luzCaixa(ax - 0.35, y + 0.85, az - 0.35, ax + 0.35, y + 1.45, az + 0.35, "#fff6d0", 170); }
   }
   const VEIC = { 1.3: ["#2a8a4a", "bici"], 1.6: ["#d83c3c", "moto"], 1.8: ["#3a7ac8", "carro"], 2.2: ["#e83030", "esporte"],
-    1.95: ["#f4f4f8", "viatura_gcm"], 1.96: ["#1c1c22", "viatura_seg"] };
+    1.95: ["#f4f4f8", "viatura_gcm"], 1.96: ["#1c1c22", "viatura_seg"], 1.97: ["#f4f4f8", "viatura_pm"] };
   function veiculo(mult, x, y, z, ang, souEu) {          // souEu: vai junto com o boneco (não é cortado pelo furo)
     const g = souEu ? eu : dyn, v = VEIC[mult] || VEIC[1.3], B = (x0, y0, z0, x1, y1, z1, c) => caixaR(g, x, y, z, ang, x0, y0, z0, x1, y1, z1, c);
     const roda = (zz, r) => B(-0.35, 0, zz - r, 0.35, r * 2, zz + r, "#18181c");
@@ -653,12 +653,12 @@ window.Ilha3D = (function () {
       if (v[1] === "moto") { B(-0.3, 1.6, 2.1, 0.3, 2.1, 2.2, "#fff6c0"); farois(x, y + 0.6, z, ang, [0], 1.7); }
       return v[1] === "moto" ? 1.2 : 1.1;
     }
-    if (v[1] === "viatura_gcm" || v[1] === "viatura_seg") {           // viatura da patrulha: pintura, faixa, giroflex piscando
-      const gcm = v[1] === "viatura_gcm", alto = 1.9, t = performance.now() / 1000;
+    if (v[1] === "viatura_gcm" || v[1] === "viatura_seg" || v[1] === "viatura_pm") {   // viatura da patrulha: pintura, faixa, giroflex piscando
+      const pm = v[1] === "viatura_pm", gcm = v[1] === "viatura_gcm" || pm, alto = 1.9, t = performance.now() / 1000;
       for (const [a, b] of [[-1.9, -2.6], [1.9, -2.6], [-1.9, 2.6], [1.9, 2.6]]) B(a - 0.4, 0, b - 0.8, a + 0.4, 1.6, b + 0.8, "#18181c");
       B(-2, 0.6, -3.8, 2, alto, 3.8, v[0]);                                                     // carroceria
-      B(-2.02, 1.0, -3.0, 2.02, 1.45, 3.0, gcm ? "#1e3a78" : "#f0c030");                        // faixa lateral
-      B(-2, alto, -2.2, 2, alto + 1.5, 1.9, gcm ? "#1e3a78" : "#1c1c22"); B(-1.9, alto + 0.3, -2.0, 1.9, alto + 1.2, 1.7, "#bfe6ff");   // cabine e vidros
+      B(-2.02, 1.0, -3.0, 2.02, 1.45, 3.0, pm ? "#c82828" : gcm ? "#1e3a78" : "#f0c030");      // faixa lateral
+      B(-2, alto, -2.2, 2, alto + 1.5, 1.9, pm ? "#2a2a30" : gcm ? "#1e3a78" : "#1c1c22"); B(-1.9, alto + 0.3, -2.0, 1.9, alto + 1.2, 1.7, "#bfe6ff");   // cabine e vidros
       B(-2, alto, 1.9, 2, alto + 0.4, 3.8, v[0]); B(-2, alto, -3.8, 2, alto + 0.4, -2.2, v[0]);  // capô e porta-malas
       // sirene luminosa GIRATÓRIA: a base, a cúpula que gira e dois fachos de luz varrendo a rua em volta do carro
       const c1 = gcm ? "#ff2030" : "#ffb000", c2 = gcm ? "#2060ff" : "#ffb000", gira = t * 7, topo = alto + 1.5;
