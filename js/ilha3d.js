@@ -608,12 +608,38 @@ window.Ilha3D = (function () {
     else if (ac === "👑") { B(-1.5, 9, -1.5, 1.5, 9.6, 1.5, "#f0c030"); for (const [a, b] of [[-1.5, -1.5], [1, -1.5], [-1.5, 1], [1, 1]]) B(a, 9.6, b, a + 0.5, 10.4, b + 0.5, "#f0c030"); B(-0.3, 9.1, 1.5, 0.3, 9.6, 1.6, "#e84040"); }
     if (!o.sem) sombra(x, y, z, 1.6);
   }
-  function barco(x, y, z, ang, t) {
-    const b = Math.sin(t * 3) * 0.25, B = (x0, y0, z0, x1, y1, z1, c) => caixaR(dyn, x, y + b, z, ang, x0, y0, z0, x1, y1, z1, c);
+  function barco(x, y, z, ang, t, tipo) {
+    const b = Math.sin(t * 3) * (tipo === "traineira" ? 0.15 : 0.25), B = (x0, y0, z0, x1, y1, z1, c) => caixaR(dyn, x, y + b, z, ang, x0, y0, z0, x1, y1, z1, c);
+    if (tipo === "bote") {                                                            // bote a motor: casco de alumínio e motor de popa
+      B(-1.6, -0.4, -3.4, 1.6, 0.8, 3.4, "#d8dce4"); B(-1.62, 0.2, -3.4, 1.62, 0.5, 3.4, "#d83c3c"); B(-1.1, 0.4, -2.8, 1.1, 0.85, 2.8, "#8a8a94");
+      B(-0.9, -0.4, 3.4, 0.9, 0.8, 4.3, "#d8dce4"); B(-0.5, 0.3, -4.4, 0.5, 2.0, -3.4, "#26262e"); B(-0.15, -0.8, -4.2, 0.15, 0.3, -3.9, "#26262e");
+      return b; }
+    if (tipo === "lancha") {                                                          // lancha: casco branco, faixa azul, cabine com para-brisa
+      B(-2.0, -0.5, -4.6, 2.0, 1.1, 4.6, "#f4f4f8"); B(-2.02, 0.3, -4.6, 2.02, 0.7, 4.6, "#2a64d0"); B(-1.2, -0.5, 4.6, 1.2, 1.1, 5.8, "#f4f4f8");
+      B(-1.6, 1.1, -0.6, 1.6, 2.6, 2.0, "#f4f4f8"); B(-1.5, 1.6, 2.0, 1.5, 2.4, 2.1, "#7ac8f0"); B(-1.62, 1.6, -0.4, 1.62, 2.4, 1.8, "#7ac8f0");
+      B(-1.7, 2.6, -0.8, 1.7, 2.8, 2.2, "#2a64d0"); B(-1.5, 1.1, -4.2, 1.5, 1.4, -1.0, "#c8a070");
+      return b; }
+    if (tipo === "traineira") {                                                       // traineira de pesca: casco grande, casaria, mastro e redes
+      B(-3.0, -0.6, -7.0, 3.0, 1.0, 7.0, "#c83a3a"); B(-3.02, 1.0, -7.0, 3.02, 1.8, 7.0, "#f4f4f8"); B(-2.0, -0.6, 7.0, 2.0, 1.8, 8.6, "#c83a3a");
+      B(-2.6, 1.0, -6.6, 2.6, 1.2, 6.6, "#b08860");                                   // convés de madeira
+      B(-2.4, 1.2, -6.8, 2.4, 4.6, -4.0, "#f4f4f8"); B(-2.42, 3.0, -6.6, 2.42, 4.0, -4.2, "#7ac8f0"); B(-2.6, 4.6, -7.0, 2.6, 4.9, -3.8, "#2a64d0");   // casaria
+      B(-0.25, 1.2, 1.6, 0.25, 11, 2.1, "#6e4a2a"); B(-4.5, 7.5, 1.7, 4.5, 7.8, 2.0, "#6e4a2a");   // mastro e verga das redes
+      B(-0.06, 10.4, 2.1, 0.06, 11, 3.4, "#2a64d0");                                // bandeirinha
+      B(-4.3, 2.0, 1.75, -4.1, 7.5, 1.95, "#d8d0a0"); B(4.1, 2.0, 1.75, 4.3, 7.5, 1.95, "#d8d0a0");   // redes penduradas
+      for (const zz of [-2.2, 4.6]) B(-2.0, 1.2, zz, 2.0, 1.9, zz + 1.2, "#e8a030");  // caixas de peixe
+      B(-0.6, 4.9, -5.6, 0.6, 5.6, -5.0, "#f0c030");                                  // luz no teto
+      return b; }
     B(-1.8, -0.4, -4, 1.8, 0.9, 4, "#8c5a32"); B(-1.3, 0.5, -3.4, 1.3, 0.95, 3.4, "#5a3a1e"); B(-1.0, -0.4, 4, 1.0, 0.9, 5, "#8c5a32");   // casco e proa
     B(-0.2, 0.9, -0.4, 0.2, 8, 0, "#6e4a2a");                                        // mastro
     for (let k = 0; k < 6; k++) B(-0.06, 2 + k, 0.1, 0.06, 3 + k, 0.1 + (6 - k) * 0.55, "#eef0ff");   // vela
     return b;
+  }
+  // faróis sempre acesos: dois fachos de luz para a frente do carro (e um na moto)
+  function farois(x, y, z, ang, lados, frente = 3.9) {
+    const s = Math.sin(ang), c = Math.cos(ang);
+    for (const l of lados) { const ax = x + s * frente + c * l, az = z + c * frente - s * l;
+      feixe(ax, y + 1.15, az, ax + s * 9, az + c * 9, 2.0, "#fff0b8", 70, y);
+      luzCaixa(ax - 0.35, y + 0.85, az - 0.35, ax + 0.35, y + 1.45, az + 0.35, "#fff6d0", 170); }
   }
   const VEIC = { 1.3: ["#2a8a4a", "bici"], 1.6: ["#d83c3c", "moto"], 1.8: ["#3a7ac8", "carro"], 2.2: ["#e83030", "esporte"],
     1.95: ["#f4f4f8", "viatura_gcm"], 1.96: ["#1c1c22", "viatura_seg"] };
@@ -624,6 +650,7 @@ window.Ilha3D = (function () {
       roda(-2, v[1] === "moto" ? 0.8 : 0.7); roda(2, v[1] === "moto" ? 0.8 : 0.7);
       B(-0.2, 0.9, -2, 0.2, 1.4, 2, v[0]); if (v[1] === "moto") B(-0.6, 1.1, -1.4, 0.6, 2.0, 0.8, v[0]);
       B(-0.15, 1.2, 1.8, 0.15, 3.2, 2.1, "#888898"); B(-1.0, 3.0, 1.8, 1.0, 3.25, 2.1, "#888898");   // guidão
+      if (v[1] === "moto") { B(-0.3, 1.6, 2.1, 0.3, 2.1, 2.2, "#fff6c0"); farois(x, y + 0.6, z, ang, [0], 1.7); }
       return v[1] === "moto" ? 1.2 : 1.1;
     }
     if (v[1] === "viatura_gcm" || v[1] === "viatura_seg") {           // viatura da patrulha: pintura, faixa, giroflex piscando
@@ -644,6 +671,7 @@ window.Ilha3D = (function () {
         poca(x + Math.sin(a) * 7, z + Math.cos(a) * 7, 3.2, cor, 150, y);
         luzCaixa(x - 0.9, wy - 0.4, z - 0.9, x + 0.9, wy + 0.5, z + 0.9, cor, 160); }
       B(-1.6, 0.9, 3.8, -0.9, 1.4, 3.9, "#fff6c0"); B(0.9, 0.9, 3.8, 1.6, 1.4, 3.9, "#fff6c0");   // faróis
+      farois(x, y, z, ang, [-1.25, 1.25]);
       return alto - 1.5;
     }
     const alto = v[1] === "carro" ? 1.9 : 1.4;
@@ -651,6 +679,7 @@ window.Ilha3D = (function () {
     B(-2, 0.6, -3.8, 2, alto, 3.8, v[0]); B(-2, alto, -3.8, 2, alto + 0.5, -2.2, v[0]); B(-2, alto, 2.6, 2, alto + 0.4, 3.8, v[0]);
     B(-1.8, alto, 1.9, 1.8, alto + 1.4, 2.1, "#bfe6ff");                              // para-brisa
     B(-1.6, 0.9, 3.8, -0.9, 1.4, 3.9, "#fff6c0"); B(0.9, 0.9, 3.8, 1.6, 1.4, 3.9, "#fff6c0");   // faróis
+    farois(x, y, z, ang, [-1.25, 1.25]);
     return alto - 1.5;
   }
   // bichinho / pombo: o desenho de lado do 2D vira blocos com profundidade

@@ -14,7 +14,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const cc = document.createElement("canvas"); cc.width = W; cc.height = H;
   const cx2 = cc.getContext("2d"); cx2.drawImage(col, 0, 0);
   const px = cx2.getImageData(0, 0, W, H).data;
-  const chao = (x, y) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return 0; return Math.round(px[(y * W + x) * 4] / 60); };
+  const BLOQ = [];                                   // terrenos com prédio só no desenho (Estádio e Shopping prontos): ninguém atravessa, nem de carro
+  const chao = (x, y) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return 0;
+    for (const r of BLOQ) if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) return 0;
+    return Math.round(px[(y * W + x) * 4] / 60); };
 
   // ---------- visual do boneco (fica guardado no aparelho) ----------
   const PELES = ["#f0c8a0", "#d2a078", "#aa7850", "#785037"], CABELOS = ["#281e14", "#5a3c1e", "#c8aa5a", "#141414", "#8c3c1e"];
@@ -270,6 +273,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // ---------- lugares e casas perto ----------
   const casas = dados.moradores.filter(m => m.x != null).map(m => ({ ...m, bx: m.x / ESC, by: m.y / ESC }));
   const lugares = (dados.lugares || []).map(l => ({ ...l, x0: l.x0 / ESC, y0: l.y0 / ESC, x1: l.x1 / ESC, y1: l.y1 / ESC }));
+  { const oe = lugares.find(l => l.nome === "Obra do Estádio"), osh = lugares.find(l => l.nome === "Obra do Shopping");   // mesmas medidas do estadio3D/shopping3D
+    if (oe) BLOQ.push([oe.x0 + 3, oe.y0 + 3, oe.x1 - 3, oe.y1 - 3]); if (osh) BLOQ.push([osh.x0 + 6, osh.y0 + 6, osh.x1 - 6, osh.y1 - 10]);
+    if (BLOQ.length && ![1, 3].includes(chao(pos.x, pos.y))) pos = { ...inicio }; }
   // lugares que ficam DENTRO de um quarteirão (Confeitaria, Bella Pizza, Livraria, Pub, Tattoo, Barraca do Peixe...): o boneco não pisa em cima,
   // então vale chegar na porta, pela rua (até PORTA = 6,5 passos do terreno). Os outros continuam: só em cima do lugar.
   function margemLugar(l) {
@@ -351,8 +357,12 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     p(1, 7 + (perna ? 0 : 0), calca); p(3, 7, calca);
     p(perna ? 1 : 3, 8, "#1e1414"); p(perna ? 3 : 1, 8, (o.ps > 0 && o.an) ? calca : "#1e1414");
   }
-  function desenharBarco(sx, sy, t) {
-    const b = Math.sin(t * 3) * F * 0.3;
+  function desenharBarco(sx, sy, t, tipo) {
+    const b = Math.sin(t * 3) * F * 0.3, R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(sx + x * F, sy + y * F + b, w * F, h * F); };
+    if (tipo === "bote") { R(-4, -1, 8, 2, "#e8e8f0"); R(-4, -0.2, 8, 0.6, "#d83c3c"); R(-3, 1, 6, 0.6, "#8a8a94"); R(-5.6, -2, 1.6, 2.6, "#30303a"); R(-5.2, 0.6, 0.5, 1.4, "#30303a"); return b; }
+    if (tipo === "lancha") { R(-6, -1, 12, 2.2, "#f4f4f8"); R(-6, 0.2, 12, 0.6, "#2a64d0"); R(-5, 1.2, 10, 0.6, "#9aa4b8"); R(-1, -4, 5, 3, "#f4f4f8"); R(0, -3.4, 3.4, 1.4, "#7ac8f0"); R(5.4, -1.6, 0.8, 0.8, "#f4f4f8"); return b; }
+    if (tipo === "traineira") { R(-9, -1.4, 18, 2.8, "#c83a3a"); R(-9, -1.8, 18, 0.8, "#f4f4f8"); R(-8, 1.4, 16, 0.6, "#7a2424"); R(-8.4, -6, 4.8, 4.4, "#f4f4f8"); R(-7.8, -5.2, 3.6, 1.6, "#7ac8f0");
+      R(-8.6, -6.6, 5.2, 0.7, "#2a64d0"); R(2.6, -11, 0.5, 9.4, "#6e4a2a"); R(-1, -9, 7.6, 0.4, "#6e4a2a"); R(2.9, -11, 2.2, 1.3, "#2a64d0"); return b; }
     ctx.fillStyle = "#8c5a32"; ctx.fillRect(sx - 4 * F, sy - F + b, 8 * F, 2 * F);
     ctx.fillStyle = "#5a3a1e"; ctx.fillRect(sx - 3 * F, sy + F + b, 6 * F, F * 0.6);
     ctx.fillStyle = "#eef0ff"; ctx.beginPath(); ctx.moveTo(sx + F * 0.5, sy - 9 * F + b); ctx.lineTo(sx + F * 0.5, sy - 2 * F + b);
@@ -617,13 +627,14 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         pescaAuto = false; return avisar("⚠️ " + erroLoja(error) + (m.includes("MOCHILA") ? " · a pesca parou" : ""), 4500); }
       await lerMochila();
       pescaBonus = data.bonus || 0; if (data.moedas !== undefined && data.moedas !== null) { moedas = Number(data.moedas); hud(); }
+      if (data.isca && equip.iscas) { equip.iscas[data.isca] = data.iscas_resto; if (data.iscas_resto === 0) setTimeout(() => avisar(`🪱 Acabou a isca (${catP(data.isca).nome.replace(" (20)", "")}). Compre mais na Barraca do Peixe 🛒`, 4000), 4600); }
       const lixo = /Bota|Chinelo|Garrafa/.test(data.nome); pescados++; repescar();
       return avisar(lixo ? `${data.emoji} Puxou: ${data.nome}! Foi para a mochila (dá para descartar) 😅`
         : data.vendido ? `${data.emoji} ${data.nome}! Mochila cheia: vendido na hora (+${(+data.ganho).toFixed(2).replace(".", ",")} 🪙)${textoBonus(pescaBonus, 0)}`
         : `${data.emoji} Você pescou: ${data.nome}! Está na sua mochila 🎒${textoBonus(pescaBonus, data.ganho)}`, 4500);
     }
-    const alto = p.tipo === "altomar";            // bônus do alto mar: menos lixo e mais peixe raro
-    const r = Math.random(), lixo = r < (alto ? 0.05 : 0.08), raro = !lixo && r < (alto ? 0.20 : 0.15);
+    const ch = chancesPesca(p.tipo);              // alto mar, vara, barco e isca: menos lixo e mais peixe raro (igual ao pesca_loja.sql)
+    const r = Math.random(), lixo = r < ch.lixo, raro = !lixo && r < ch.lixo + ch.raro;
     const nomeP = lixo ? LIXO[p.tipo] : raro ? RARO[p.tipo] : PEIXES[p.tipo][Math.random() * 5 | 0];
     const limpo = lixo ? LIXO_ITEM[p.tipo][0] : nomeP.replace(" ✨", "");
     pescaBonus = bonusLocal(); let ganhoD = 0, vendidoD = false;
@@ -641,7 +652,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const mao = { x: sx + olhando * 3 * c, y: sy - 6 * c }, ponta = { x: mao.x + olhando * 4 * c, y: mao.y - 5 * c };
     ctx.strokeStyle = "#6e4a2a"; ctx.lineWidth = Math.max(2, c * 0.6);
     ctx.beginPath(); ctx.moveTo(mao.x, mao.y); ctx.lineTo(ponta.x, ponta.y); ctx.stroke();
-    const fisgou = el > 3000, puxa = Math.min(1, Math.max(0, (el - 3000) / 700));
+    const fis = fisgaMs(), fisgou = el > fis, puxa = Math.min(1, Math.max(0, (el - fis) / 700));
     const boia = { x: bx + (ponta.x - bx) * puxa,
       y: by + Math.sin(agora / (fisgou ? 60 : 300)) * c * (fisgou ? 1 : 0.4) + (ponta.y - by) * puxa };
     ctx.strokeStyle = "#eef0ff"; ctx.lineWidth = 1;
@@ -654,14 +665,197 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
   function logicaPesca(agora) {               // o banco sorteia o peixe e a linha volta (vale no 2D e no 3D)
     const el = agora - pesca.t0;
-    if (el > 3000 && pesca.req === undefined) pesca.req = logado() ? sb.rpc("pescar", { p_local: pesca.tipo }) : null;
-    if (el > 3800) terminarPesca();
+    if (el > fisgaMs() && pesca.req === undefined) pesca.req = logado() ? sb.rpc("pescar", { p_local: pesca.tipo, p_barco: modoBarcoPesca() })
+      .then(r => r.error && /function|schema cache|p_barco/i.test(r.error.message || "") ? sb.rpc("pescar", { p_local: pesca.tipo }) : r) : null;   // banco ainda sem o pesca_loja.sql
+    if (el > segVara() * 1000) terminarPesca();
   }
+
+  // =====================================================================
+  // ---------- 🛒 LOJA DE PESCA (pesca_loja.sql): barcos, varas e iscas, na Barraca do Peixe ----------
+  // barco e vara SUBSTITUEM os de antes (não vão para a mochila); a isca gasta 1 por linha jogada
+  // =====================================================================
+  const PESCA_CAT = [
+    { id: "bote", tipo: "barco", nome: "Bote a motor", e: "🚤", nivel: 1, preco: 300, raro: 0.03, menos: 0.2, vel: 1.5, d: "1,5x mais rápido no mar · +3% de peixe raro" },
+    { id: "lancha", tipo: "barco", nome: "Lancha de pesca", e: "🛥️", nivel: 2, preco: 900, raro: 0.06, menos: 0.5, vel: 1.8, d: "1,8x mais rápido · +6% de raro · metade do lixo" },
+    { id: "traineira", tipo: "barco", nome: "Traineira", e: "🚢", nivel: 3, preco: 2500, raro: 0.10, menos: 0.6, vel: 1.6, d: "Até 5 pessoas pescando juntas + 📻 rádio de voz · +10% de raro" },
+    { id: "fibra", tipo: "vara", nome: "Vara de fibra", e: "🎣", nivel: 1, preco: 120, seg: 3.3, raro: 0.02, menos: 0.1, d: "O peixe morde mais rápido · +2% de raro" },
+    { id: "carbono", tipo: "vara", nome: "Vara de carbono", e: "🎣", nivel: 2, preco: 400, seg: 2.8, raro: 0.04, menos: 0.25, d: "Mais rápida ainda · +4% de raro" },
+    { id: "profissional", tipo: "vara", nome: "Vara profissional", e: "🎣", nivel: 3, preco: 1000, seg: 2.4, raro: 0.06, menos: 0.4, d: "A mais rápida da ilha · +6% de raro" },
+    { id: "minhoca", tipo: "isca", nome: "Minhoca (20)", e: "🪱", nivel: 1, preco: 2, raro: 0.05, menos: 0.3, d: "+5% de raro · menos lixo" },
+    { id: "camarao", tipo: "isca", nome: "Camarão (20)", e: "🦐", nivel: 2, preco: 4, raro: 0.10, menos: 0.6, d: "+10% de raro · bem menos lixo" },
+    { id: "brilhante", tipo: "isca", nome: "Isca brilhante (20)", e: "✨", nivel: 3, preco: 8, raro: 0.18, menos: 1.0, d: "+18% de raro · sem lixo" }];
+  const PADRAO_P = { barquinho: { id: "barquinho", nome: "Barquinho", e: "⛵", nivel: 0, raro: 0, menos: 0, vel: 1 }, simples: { id: "simples", nome: "Vara simples", e: "🎣", nivel: 0, seg: 3.8, raro: 0, menos: 0 } };
+  const catP = id => PESCA_CAT.find(i => i.id === id) || PADRAO_P[id] || null;
+  const equipVazio = () => ({ barco: "barquinho", vara: "simples", iscas: {}, isca_ativa: null });
+  let equip = equipVazio(), equipLidoEm = 0;
+  const demoEquip = () => JSON.parse(localStorage.getItem("ilha_pesca_demo") || "null") || equipVazio();
+  async function lerEquip() {
+    equipLidoEm = Date.now();
+    if (logado()) { const { data, error } = await sb.rpc("meu_equip_pesca"); equip = !error && data ? data : equipVazio(); }
+    else equip = modoDemo() ? demoEquip() : equipVazio();
+    if (!equip.iscas) equip.iscas = {};
+  }
+  const segVara = () => (catP(equip.vara) || PADRAO_P.simples).seg || 3.8;
+  const fisgaMs = () => (segVara() - 0.8) * 1000;               // o peixe morde 0,8 s antes de a linha voltar
+  const VEL_BARCO = () => embarcado ? 1 : (catP(equip.barco) || PADRAO_P.barquinho).vel || 1;
+  const modoBarcoPesca = () => embarcado ? "tripulante" : barco ? "meu" : "";
+  function chancesPesca(tipo) {                                  // igual ao pescar() do pesca_loja.sql
+    let lixo = tipo === "altomar" ? 0.05 : 0.08, raro = tipo === "altomar" ? 0.15 : 0.07, menos = 0;
+    const v = catP(equip.vara) || PADRAO_P.simples; raro += v.raro; menos += v.menos;
+    const mb = modoBarcoPesca();
+    if (mb === "meu") { const b = catP(equip.barco) || PADRAO_P.barquinho; raro += b.raro; menos += b.menos; }
+    else if (mb === "tripulante") { raro += 0.05; menos += 0.3; }
+    const ia = equip.isca_ativa, resto = (equip.iscas || {})[ia] | 0;
+    if (ia && resto > 0) { const i = catP(ia); raro += i.raro; menos += i.menos;
+      if (modoDemo() && !logado()) { equip.iscas[ia] = resto - 1; localStorage.setItem("ilha_pesca_demo", JSON.stringify(equip)); } }
+    return { lixo: lixo * Math.max(0, 1 - Math.min(menos, 1)), raro: Math.min(raro, 0.6) };
+  }
+  async function abrirLojaPesca() {
+    refazerJanela = abrirLojaPesca; await lerEquip();
+    const b = catP(equip.barco) || PADRAO_P.barquinho, v = catP(equip.vara) || PADRAO_P.simples, ia = equip.isca_ativa && catP(equip.isca_ativa);
+    j2("🛒 Loja de pesca", `Seu barco: ${b.e} ${b.nome} · sua vara: ${v.nome} · isca: ${ia ? `${ia.e} ${ia.nome.replace(" (20)", "")} (${equip.iscas[equip.isca_ativa] | 0})` : "nenhuma"}. ` +
+      "Barco e vara novos SUBSTITUEM os antigos e não ocupam a mochila. A isca gasta 1 cada vez que você joga a linha.");
+    const ul = $("j2-lista"); ul.replaceChildren();
+    if (!logado() && !modoDemo()) { ul.append(linha("Entre com o seu @ (botão 🔗) para comprar equipamento de pesca.", [])); return; }
+    const comprar = async it => {
+      if (it.tipo !== "isca" && !confirm(`Comprar ${it.e} ${it.nome} por ${fmt(it.preco)} 🪙? Ele substitui o seu ${it.tipo === "barco" ? "barco" : "vara"} atual.`)) return;
+      if (logado()) { const { data, error } = await sb.rpc("comprar_pesca", { p_id: it.id }); if (error) throw error; equip = data; if (!souModerador()) { moedas = Number(data.moedas); hud(); } }
+      else { if (moedas < it.preco) throw new Error("SEM_MOEDAS"); const e = demoEquip();
+        if (it.tipo === "barco") e.barco = it.id; else if (it.tipo === "vara") e.vara = it.id; else { e.iscas[it.id] = (e.iscas[it.id] | 0) + 20; e.isca_ativa = e.isca_ativa || it.id; }
+        moedas = Math.round((moedas - it.preco) * 100) / 100; localStorage.setItem("ilha_moedas_demo", moedas); localStorage.setItem("ilha_pesca_demo", JSON.stringify(e)); equip = e; hud(); }
+      avisar(it.tipo === "isca" ? `${it.e} +20 ${it.nome.replace(" (20)", "")}! Já está na sua vara 🎣` : `${it.e} Você comprou: ${it.nome}! ${it.tipo === "barco" ? "Pegue o barco na beira da água ⛵" : "Já está na sua mão 🎣"}`, 4500);
+      await abrirLojaPesca(); };
+    for (const [tipo, titulo] of [["barco", "⛵ BARCOS"], ["vara", "🎣 VARAS"], ["isca", "🪱 ISCAS"]]) {
+      ul.append(linha(titulo, []));
+      const nivelAtual = tipo === "barco" ? b.nivel : tipo === "vara" ? v.nivel : -1;
+      for (const it of PESCA_CAT.filter(i => i.tipo === tipo)) {
+        const tem = tipo !== "isca" && it.nivel <= nivelAtual, qtd = tipo === "isca" ? equip.iscas[it.id] | 0 : 0;
+        const bts = tem ? [] : [[`Comprar · ${fmt(it.preco)} 🪙`, () => comprar(it)]];
+        if (tipo === "isca" && qtd > 0 && equip.isca_ativa !== it.id) bts.push(["Usar", async () => {
+          if (logado()) { const { data, error } = await sb.rpc("usar_isca", { p_id: it.id }); if (error) throw error; equip = data; }
+          else { const e = demoEquip(); e.isca_ativa = it.id; localStorage.setItem("ilha_pesca_demo", JSON.stringify(e)); equip = e; }
+          await abrirLojaPesca(); }]);
+        ul.append(linha(`${it.e} ${it.nome} · ${it.d}${tem ? (it.nivel === nivelAtual ? " · ✅ é o seu" : " · ✅ você tem um melhor") : ""}${tipo === "isca" ? ` · você tem ${qtd}${equip.isca_ativa === it.id ? " (em uso)" : ""}` : ""}`, bts));
+      }
+    }
+  }
+
+  // =====================================================================
+  // ---------- 🚢 TRAINEIRA: até 5 pessoas no mesmo barco + 📻 rádio de voz (só pescando) ----------
+  // O dono navega; quem está na areia perto pode embarcar (o capitão precisa estar na beira). Quem embarca vai junto e pesca de lá.
+  // =====================================================================
+  const LUGARES_TRAINEIRA = [[0, -4.2], [-1.7, -0.8], [1.7, -0.8], [-1.7, 2.6], [1.7, 2.6]];   // [lado, frente] em relação ao barco; 0 = capitão
+  let embarcado = null;                                    // { dono, lugar, volta }
+  const eu0Id = () => souId() || "eu";
+  const rumoDe = o => rumos.has(o.id) ? rumos.get(o.id) : (o.ol === -1 ? -Math.PI / 2 : Math.PI / 2);
+  const posLugar = (x, y, ang, k) => { const [lx, lz] = LUGARES_TRAINEIRA[k], s = Math.sin(ang), c = Math.cos(ang); return { x: x + s * lz + c * lx, y: y + c * lz - s * lx }; };
+  const tripulantes = dono => [...outros.values()].filter(o => o.emb === dono && performance.now() - o.ts < 15000);
+  const minhaTraineira = () => barco && !embarcado && equip.barco === "traineira";
+  const naTraineira = () => !!(embarcado || minhaTraineira());
+  function traineiraPerto() {                             // capitão com traineira na beira, com lugar livre
+    if (embarcado || barco || sala || fute || pesca || trab || dirigindo) return null;
+    for (const o of outros.values()) {
+      if (!o.b || o.bt !== "traineira" || o.emb || o.sa || performance.now() - o.ts > 8000) continue;
+      if (Math.hypot(o.rx - pos.x, o.ry - pos.y) > 20) continue;
+      const usados = new Set(tripulantes(o.id).map(t => t.lg)); if (usados.size >= 4) continue;
+      return { o, livre: [1, 2, 3, 4].find(k => !usados.has(k)), n: usados.size + 1 };
+    }
+    return null;
+  }
+  function embarcar() {
+    const tp = traineiraPerto(); if (!tp) return;
+    if (pescaAuto) pararPesca();
+    embarcado = { dono: tp.o.id, lugar: tp.livre, volta: { x: pos.x, y: pos.y } };
+    barco = true; alvo = null; dirigindo = false; forcar = true;
+    avisar(`🚢 Você embarcou na traineira de ${nomeDe(tp.o.id)}! Toque em 🎣 Pescar quando ele parar · 📻 o rádio liga pescando`, 5500);
+  }
+  function desembarcar(msg, forca) {
+    if (!embarcado) return;
+    const terra = acharLugar(pos, false, forca ? 60 : 16);
+    if (!terra && !forca) return avisar("🏝️ A traineira está longe da areia. Peça para o capitão chegar na beira para você descer.", 4000);
+    if (pescaAuto) pararPesca(" "); pesca = null; desligarRadio(true);
+    pos = terra || { ...embarcado.volta }; embarcado = null; barco = false; alvo = null; forcar = true;
+    avisar(msg || "🏝️ Você desceu da traineira. Valeu pela pescaria!", 4000);
+  }
+  function seguirCapitao() {                               // a cada quadro: o tripulante vai junto com o barco do capitão
+    if (!embarcado) return;
+    const o = outros.get(embarcado.dono);
+    if (!o || !o.b || o.bt !== "traineira" || performance.now() - o.ts > 25000) return desembarcar("🏝️ O capitão saiu da traineira: você voltou para a areia.", true);
+    const p = posLugar(o.rx, o.ry, rumoDe(o), embarcado.lugar); pos.x = p.x; pos.y = p.y; barco = true;
+  }
+  // ---------- 📻 rádio da traineira: todos que estão pescando no mesmo barco se ouvem (WebRTC, um com cada) ----------
+  let radio = null;                                        // { stream, pcs: Map(id -> {pc, audio}), visto: Map(id -> ts) }
+  const radioPode = () => naTraineira() && pescaAuto && !!souId() && conectado;
+  const meuBarcoId = () => embarcado ? embarcado.dono : souId();
+  async function ligarRadio() {
+    if (radio) return desligarRadio();
+    if (!radioPode()) return avisar("📻 O rádio da traineira só funciona PESCANDO dentro dela (e com o seu @ entrado).", 4500);
+    if (!confirm("Ligar o rádio da traineira? Quem está pescando com você no barco vai ouvir a sua voz AO VIVO, e você ouve eles. Nada é gravado.")) return;
+    let stream;
+    try {
+      if (modoDemo() && qsDemo.get("micfake")) { const ac = new AudioContext(), os = ac.createOscillator(), dest = ac.createMediaStreamDestination(); os.frequency.value = 330; os.connect(dest); os.start(); stream = dest.stream; }
+      else stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    } catch (e) { return avisar("📻 Não deu para usar o microfone (permissão negada ou o aparelho não tem microfone).", 5000); }
+    radio = { stream, pcs: new Map(), visto: new Map() }; forcar = true;
+    mandarVoz("bv-on", { id: souId(), dono: meuBarcoId() });
+    avisar("📻 Rádio LIGADO! A tripulação que está pescando ouve você ao vivo 🎣", 4500);
+  }
+  function fecharPeer(id) { const p = radio && radio.pcs.get(id); if (!p) return; try { p.pc.close(); } catch (e) { } if (p.audio) p.audio.srcObject = null; radio.pcs.delete(id); }
+  function desligarRadio(quieto) {
+    if (!radio) return; for (const id of [...radio.pcs.keys()]) fecharPeer(id);
+    radio.stream.getTracks().forEach(t => t.stop()); radio = null; mandarVoz("bv-fim", { id: souId() }); forcar = true;
+    if (!quieto) avisar("📻 Rádio desligado.", 2500);
+  }
+  function novoPeer(id) {
+    const pc = new RTCPeerConnection({ iceServers: ICE_SERVIDORES }), audio = new Audio(); audio.autoplay = true;
+    radio.stream.getTracks().forEach(t => pc.addTrack(t, radio.stream));
+    pc.ontrack = e => { audio.srcObject = e.streams[0]; audio.play().catch(() => { }); };
+    pc.onicecandidate = e => { if (e.candidate) mandarVoz("bv-ice", { de: souId(), para: id, c: e.candidate.toJSON() }); };
+    pc.onconnectionstatechange = () => { if (["failed", "closed"].includes(pc.connectionState)) fecharPeer(id); };
+    radio.pcs.set(id, { pc, audio }); return pc;
+  }
+  async function aoRadioOn(m) {                            // outro tripulante com o rádio ligado
+    if (!radio || !m || !idValido(m.id) || m.id === souId() || banidos.has(m.id) || m.dono !== meuBarcoId()) return;
+    radio.visto.set(m.id, Date.now());
+    if (radio.pcs.has(m.id) || radio.pcs.size >= 4 || !(souId() < m.id)) return;      // quem tem o id menor chama
+    const pc = novoPeer(m.id);
+    try { await pc.setLocalDescription(await pc.createOffer()); mandarVoz("bv-oferta", { de: souId(), para: m.id, dono: meuBarcoId(), sdp: pc.localDescription.sdp }); } catch (e) { fecharPeer(m.id); }
+  }
+  async function aoRadioOferta(m) {
+    if (!radio || !m || m.para !== souId() || !idValido(m.de) || banidos.has(m.de) || m.dono !== meuBarcoId() || typeof m.sdp !== "string" || m.sdp.length > 20000) return;
+    fecharPeer(m.de); const pc = novoPeer(m.de); radio.visto.set(m.de, Date.now());
+    try { await pc.setRemoteDescription({ type: "offer", sdp: m.sdp }); await pc.setLocalDescription(await pc.createAnswer());
+      mandarVoz("bv-resposta", { de: souId(), para: m.de, sdp: pc.localDescription.sdp }); } catch (e) { fecharPeer(m.de); }
+  }
+  async function aoRadioResposta(m) {
+    if (!radio || !m || m.para !== souId() || typeof m.sdp !== "string" || m.sdp.length > 20000) return;
+    const p = radio.pcs.get(m.de); if (p) try { await p.pc.setRemoteDescription({ type: "answer", sdp: m.sdp }); } catch (e) { }
+  }
+  async function aoRadioIce(m) { if (!radio || !m || m.para !== souId() || !m.c) return; const p = radio.pcs.get(m.de); if (p) try { await p.pc.addIceCandidate(m.c); } catch (e) { } }
+  function aoRadioFim(m) { if (radio && m && radio.pcs.has(m.id)) fecharPeer(m.id); }
+  setInterval(() => {                                      // o rádio só vale pescando na traineira; quem sumiu sai da conversa
+    if (!radio) return;
+    if (!radioPode()) return desligarRadio(!naTraineira());
+    mandarVoz("bv-on", { id: souId(), dono: meuBarcoId() });
+    for (const [id, ts] of radio.visto) if (Date.now() - ts > 12000) { radio.visto.delete(id); fecharPeer(id); }
+  }, 4000);
+  function botoesTraineira() {
+    const tp = traineiraPerto(), be = $("embarcar"), bd = $("desembarcar"), br = $("radio");
+    be.hidden = !tp; if (tp) be.textContent = `🚢 Embarcar na traineira de ${nomeDe(tp.o.id)} (${tp.n}/5)`;
+    bd.hidden = !embarcado || !!pesca;
+    br.hidden = !(radio || radioPode());
+    br.textContent = radio ? `📻 Desligar o rádio${radio.pcs.size ? ` (${radio.pcs.size} na linha)` : ""}` : "📻 Ligar o rádio da traineira";
+  }
+  $("embarcar").onclick = embarcar;
+  $("desembarcar").onclick = () => desembarcar();
+  $("radio").onclick = ligarRadio;
+  $("lojapesca").onclick = () => { if (naBarraca()) abrirLojaPesca(); };
 
   // ---------- mochila e lojas (no servidor; em localhost com ?demo= guarda só no aparelho, para testes) ----------
   const logado = () => !!(sb && eu && apelido);
   const modoDemo = () => !!demo && ["localhost", "127.0.0.1"].includes(location.hostname);
-  if (modoDemo()) window.__avisar = avisar;   // só no PC (gravar tutoriais)
+  if (modoDemo()) window.__avisar = avisar;
+  if (modoDemo()) window.__outros = () => [...outros.values()].map(o => ({ id: o.id, b: o.b, bt: o.bt, emb: o.emb, lg: o.lg, x: Math.round(o.rx), y: Math.round(o.ry) }));   // só no PC (gravar tutoriais)
   let itens = [], produtos = null;
   const demoMochila = () => JSON.parse(localStorage.getItem("ilha_mochila_demo") || "[]");
   const salvarDemo = l => localStorage.setItem("ilha_mochila_demo", JSON.stringify(l));
@@ -676,6 +870,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     else if (modoDemo()) itens = demoMochila();
     else itens = [];
     hud();
+    if (Date.now() - equipLidoEm > 60000) lerEquip();
   }
   async function lerProdutos() {
     if (produtos) return produtos;
@@ -851,7 +1046,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (!num(m.x, 0, W) || !num(m.y, 0, H)) return;
     resolverNome(m.id, m);
     const o = outros.get(m.id) || { rx: m.x, ry: m.y, passo: 0 };
-    const agoraR = performance.now(), eraP = !!o.p;
+    const agoraR = performance.now(), eraP = !!o.p, eraEmb = o.emb;
     if (!eraP && m.p) o.pIni = agoraR;
     if (eraP && !m.p) o.pegouEm = agoraR;               // terminou de pescar: mostra o peixe pulando
     o.bx = num(m.bx, 0, W) ? m.bx : null; o.by = num(m.by, 0, H) ? m.by : null;
@@ -860,11 +1055,14 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       t: typeof m.t === "string" ? m.t.slice(0, 4) : "", ol: m.ol === -1 ? -1 : 1,
       ve: typeof m.ve === "string" && ["🚲", "🛵", "🚗", "🏎️", "🚓", "🚙"].includes(m.ve) ? m.ve : "", vm: num(m.vm, 1, 2.5) ? m.vm : 1,
       fa: typeof m.fa === "string" && PATRULHA[m.fa] ? m.fa : "",
+      bt: m.b && typeof m.bt === "string" && catP(m.bt) && catP(m.bt).tipo !== "vara" ? m.bt : "",
+      emb: m.b && typeof m.emb === "string" && m.emb.length < 50 ? m.emb : "", lg: Number.isInteger(m.lg) && m.lg >= 1 && m.lg <= 4 ? m.lg : 0,
       sa: typeof m.sa === "string" && (Object.prototype.hasOwnProperty.call(window.SALAS || {}, m.sa) || /^casa:@[\w.]{1,30}:[0-4]$/.test(m.sa)) ? m.sa : "", st: !!m.st,
       tt: typeof m.tt === "string" && corTattoo(m.tt) ? m.tt : "", ac: typeof m.ac === "string" && ACESS.some(a => a[1] === m.ac) ? m.ac : "", lo: Number.isInteger(m.lo) && m.lo >= 0 && m.lo < MATERIAS.length ? m.lo : null,
       v: Array.isArray(m.v) ? { pele: (m.v[0] | 0) % PELES.length, cabelo: (m.v[1] | 0) % CABELOS.length, roupa: (m.v[2] | 0) % ROUPAS.length } : { pele: 0, cabelo: 0, roupa: 1 },
       ts: performance.now() });
     outros.set(m.id, o);
+    if (o.emb && o.emb === souId() && eraEmb !== souId()) avisar(`🚢 ${nomeDe(m.id)} embarcou na sua traineira! (${tripulantes(souId()).length + 1}/5)`, 4000);
   }
   if (sb) {
     sb.rpc("ids_banidos").then(r => { if (!r.error && Array.isArray(r.data)) banidos = new Set(r.data.map(x => x.ids_banidos || x)); });
@@ -882,6 +1080,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       .on("broadcast", { event: "voz-resposta" }, ({ payload: m }) => aoVozResposta(m))
       .on("broadcast", { event: "voz-ice" }, ({ payload: m }) => aoVozIce(m))
       .on("broadcast", { event: "voz-fim" }, ({ payload: m }) => aoVozFim(m))
+      .on("broadcast", { event: "bv-on" }, ({ payload: m }) => aoRadioOn(m))
+      .on("broadcast", { event: "bv-oferta" }, ({ payload: m }) => aoRadioOferta(m))
+      .on("broadcast", { event: "bv-resposta" }, ({ payload: m }) => aoRadioResposta(m))
+      .on("broadcast", { event: "bv-ice" }, ({ payload: m }) => aoRadioIce(m))
+      .on("broadcast", { event: "bv-fim" }, ({ payload: m }) => aoRadioFim(m))
       .on("broadcast", { event: "vela" }, ({ payload: m }) => { if (m && typeof m.s === "string" && Number.isInteger(m.i) && m.i >= 0 && m.i < 8 && (window.SALAS || {})[m.s]) velasAcesas[m.s + m.i] = performance.now() + 120000; })
       .on("broadcast", { event: "est" }, ({ payload: m }) => aoEstado(m))
       .on("broadcast", { event: "chute" }, ({ payload: m }) => aoChute(m))
@@ -895,7 +1098,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const id = souId(); if (!canal || !conectado || !id) return;
     const andando = !!(dir.x || dir.y);
     const est = [Math.round(dir.x * 4), Math.round(dir.y * 4), alvo ? Math.round(alvo.x) + "," + Math.round(alvo.y) : "",
-      barco, !!pesca, trab ? trab.info.emoji : "", vis.pele, vis.cabelo, vis.roupa, nome, cargo, dirigindo,
+      barco, embarcado ? embarcado.dono : equip.barco, !!pesca, trab ? trab.info.emoji : "", vis.pele, vis.cabelo, vis.roupa, nome, cargo, dirigindo,
       sala ? sala.id : "", !!sentado, minhaTattoo(), meuAcessorio(), trab ? minhaMateria : "", atividade && agora < atividade.ate ? atividade.e : ""].join("|");
     if (agora - ultimoEnvio < 300) return;                                    // no máximo ~3 por segundo
     if (!forcar && est === ultimoEstado && agora - ultimoEnvio < (andando ? 3000 : 20000)) return;
@@ -908,6 +1111,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (pesca) { m.bx = r1(pesca.bx); m.by = r1(pesca.by); }
     const vm = dirigindo ? meuVeiculo() : null; if (vm) { m.ve = vm.emoji; m.vm = VEIC[vm.item]; }
     if (trab && trab.patrulha && !sala) m.fa = trab.patrulha.k;
+    if (barco && !embarcado && equip.barco !== "barquinho") m.bt = equip.barco;
+    if (embarcado) { m.emb = embarcado.dono; m.lg = embarcado.lugar; }
     if (TESTE) { m.n = nome; m.c = cargo; }
     canal.send({ type: "broadcast", event: "pos", payload: m });
   }
@@ -923,6 +1128,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (vx || vy) { const vo = sd ? VEL * 0.6 : VEL * (o.ve ? o.vm || 1 : 1), nx = o.x + vx * vo * dt, ny = o.y + vy * vo * dt;
         if (pode(nx, ny)) { o.x = nx; o.y = ny; } else if (vx && pode(nx, o.y)) o.x = nx; else if (vy && pode(o.x, ny)) o.y = ny; else o.ax = null;
         if (vx) o.ol = vx > 0 ? 1 : -1; o.passo += dt * 7; } else o.passo = 0;
+      const cap = o.emb && (o.emb === souId() ? { rx: pos.x, ry: pos.y, id: o.emb, ol: olhando } : outros.get(o.emb));
+      if (cap && o.lg) { const p = posLugar(cap.rx, cap.ry, cap === outros.get(o.emb) ? rumoDe(cap) : (rumos.get(eu0Id()) ?? (olhando === -1 ? -Math.PI / 2 : Math.PI / 2)), o.lg); o.x = o.rx = p.x; o.y = o.ry = p.y; continue; }
       const k = Math.min(1, dt * 8); o.rx += (o.x - o.rx) * k; o.ry += (o.y - o.ry) * k;
       if (Math.hypot(o.x - o.rx, o.y - o.ry) > 30) { o.rx = o.x; o.ry = o.y; }
     }
@@ -948,7 +1155,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       const sx = Math.round((o.rx - camX) * F), sy = Math.round((o.ry - camY) * F);
       const est = { v: o.v, ol: o.ol, b: o.b, ps: o.passo, an: o.passo > 0, tt: o.tt, ac: o.ac, fa: o.fa };
       let topo = sy - 9 * c;
-      if (o.b) { const b = desenharBarco(sx, sy, agora / 1000 + 1.3); boneco(sx - 1.5 * F, sy - F + b, c, est); topo = sy - 9 * F + b; }
+      if (o.b && o.emb) { const b = Math.sin(agora / 1000 * 3) * F * 0.3; boneco(sx, sy - F + b, c, est); topo = sy - 9 * F + b; }
+      else if (o.b) { const b = desenharBarco(sx, sy, agora / 1000 + 1.3, o.bt), tr = o.bt === "traineira" ? 4.2 : 1.5; boneco(sx - tr * F, sy - F + b, c, est); topo = sy - 9 * F + b; }
       else { ctx.fillStyle = "#0006"; ctx.fillRect(sx - 2 * c, sy - c * 0.3, 4 * c, c * 0.6); boneco(sx, sy, c, est);
         if (o.ve) { ctx.font = `${Math.max(18, F * 4.5)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText(o.ve, sx, sy + c * 1.5); sirene2D(sx, sy, o.ve, agora); } }
       const hx = o.b ? Math.round(sx - 1.5 * F) : sx, hy = o.b ? sy - F : sy;
@@ -1096,7 +1304,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     let m = null; for (const it of itens) if (VEIC[it.item] && (!m || VEIC[it.item] > VEIC[m.item])) m = it; return m; };
   $("dirigir").onclick = () => { const v = meuVeiculo(); if (!v) return; dirigindo = !dirigindo;
     avisar(dirigindo ? `${v.emoji} Bora de ${v.item}! ${VEIC[v.item].toFixed(1).replace(".", ",")}x mais rápido` : "🚶 Andando a pé", 3000); forcar = true; };
-  const velAgora = () => { if (sala) return VEL * 0.6; const v = dirigindo && !barco ? meuVeiculo() : null; return v ? VEL * VEIC[v.item] : VEL; };
+  const velAgora = () => { if (sala) return VEL * 0.6; if (barco) return VEL * VEL_BARCO(); const v = dirigindo && !barco ? meuVeiculo() : null; return v ? VEL * VEIC[v.item] : VEL; };
 
   // ---------- Lixão: reciclar o lixo da pesca ----------
   const LIXOS = ["Bota velha", "Chinelo perdido", "Garrafa com bilhete"];
@@ -2576,7 +2784,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const vistos = new Set(), out = [];
     for (const l of lugares) {
       if (/^(Praia|Aeroporto|Sul Da Ilha)$|^Terreno/.test(l.nome) || vistos.has(l.nome)) continue;
-      vistos.add(l.nome); out.push({ nome: l.nome, x: (l.x0 + l.x1) / 2, y: (l.y0 + l.y1) / 2, e: iconeDe(l.nome) });
+      vistos.add(l.nome); out.push({ nome: l.nome, x: (l.x0 + l.x1) / 2, y: (l.y0 + l.y1) / 2, e: iconeDe(l.nome), box: [l.x0, l.y0, l.x1, l.y1] });
     }
     out.push({ nome: "Rede de Futevôlei", x: (REDE.x0 + REDE.x1) / 2, y: REDE.y + 6, e: "🏐" });
     const ev = lugares.find(l => l.nome === "Espaço de Eventos");
@@ -2628,7 +2836,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   function desenharSeta(sx, sy, agora, a3) {   // a3 = direção já calculada na tela (modo 3D)
     if (!destino || sala || fute) return;
     const dx = destino.x - pos.x, dy = destino.y - pos.y, d = Math.hypot(dx, dy);
-    if (d < 8 && destino.ronda) return proximoPontoRonda();
+    const b = destino.box, dr = b ? Math.hypot(Math.max(b[0] - pos.x, 0, pos.x - b[2]), Math.max(b[1] - pos.y, 0, pos.y - b[3])) : d;
+    if (dr < 8 && destino.ronda) return proximoPontoRonda();   // ronda: basta encostar no terreno (prédios grandes não têm como chegar no meio)
     if (d < 8) { if (destino.entrega) return; avisar(`📍 Você chegou: ${destino.e} ${destino.nome}!`, 3500); destino = null; return; }
     if (a3 === undefined) sy -= 5 * F;
     const a = a3 === undefined ? Math.atan2(dy, dx) : a3, rr = 44 + Math.sin(agora / 200) * 4, ax = sx + Math.cos(a) * rr, ay = sy + Math.sin(a) * rr;
@@ -3179,10 +3388,15 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       R3.boneco(x, y, z, ang, corBoneco(est.v, est.tt, est.ac, est.ps, est.an, !!est.st), souEu);
       return [x, y + 9.6 * U, z, ang, y];
     }
-    if (est.b) {                                         // no barquinho
+    if (est.b && est.emb) {                              // tripulante da traineira: sentado no barco do capitão
+      ang = virar(id, est.ang); y = R3.aguaEm() + 0.9 + Math.sin(performance.now() / 1000 * 3) * 0.25 - 2 * U;
+      R3.boneco(x, y, z, ang, corBoneco(est.v, est.tt, est.ac, 0, false, true), souEu);
+      return [x, y + 9.6 * U, z, ang, y];
+    }
+    if (est.b) {                                         // no barco (barquinho, bote, lancha ou traineira)
       ang = virar(id, est.ang);
-      const b = R3.barco(x, R3.aguaEm(), z, ang, performance.now() / 1000 + (souEu ? 0 : 1.3));
-      const sx = x - Math.sin(ang) * 1.6, sz = z - Math.cos(ang) * 1.6;
+      const tipo = est.bt || "barquinho", b = R3.barco(x, R3.aguaEm(), z, ang, performance.now() / 1000 + (souEu ? 0 : 1.3), tipo);
+      const tr = tipo === "traineira" ? 4.2 : tipo === "lancha" ? 2.4 : 1.6, sx = x - Math.sin(ang) * tr, sz = z - Math.cos(ang) * tr;
       y = R3.aguaEm() + 0.9 + b - 2 * U;
       R3.boneco(sx, y, sz, ang, corBoneco(est.v, est.tt, est.ac, 0, false, true), souEu);
       return [sx, y + 9.6 * U, sz, ang, y];
@@ -3195,11 +3409,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     return [x, y + 9.6 * U, z, ang, y];
   }
   // linha de pesca (vara, linha e boia) no 3D: desenhada por cima, ligando os pontos projetados
-  function pesca3D(cab, bx, bz, el, agora) {
+  function pesca3D(cab, bx, bz, el, agora, fis = 3000) {
     const [x, yTopo, z, ang] = cab, U = R3.U, cs = Math.cos(ang), sn = Math.sin(ang);
     const loc = (lx, ly, lz) => R3.proj(x + lx * cs + lz * sn, ly, z - lx * sn + lz * cs);
     const mao = loc(2 * U, yTopo - 5.6 * U, 0.4), ponta = loc(2.2 * U, yTopo - 5.6 * U + 3, 3.4);
-    const fisgou = el > 3000, puxa = Math.min(1, Math.max(0, (el - 3000) / 700));
+    const fisgou = el > fis, puxa = Math.min(1, Math.max(0, (el - fis) / 700));
     const bb = R3.proj(bx, R3.aguaEm() + Math.sin(agora / (fisgou ? 60 : 300)) * (fisgou ? 0.5 : 0.2), bz);
     if (!mao || !ponta || !bb) return;
     const G = R3.escala(bx, 0, bz), c = Math.max(3, Math.min(10, G * 0.8));
@@ -3765,7 +3979,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (pesca) angEu = Math.atan2(pesca.bx - pos.x, pesca.by - pos.y);
     const pula = sala && atividade && (atividade.e === "🥋" || atividade.e === "🏋️") && agora < atividade.ate ? Math.abs(Math.sin(agora / 110)) : 0;
     const mv = dirigindo && !barco && !sala ? meuVeiculo() : null;
-    const cabEu = boneco3D(eu0, pos.x, pos.y, { sa: !!sala, st: !!sentado, b: barco && !sala, v: [vis.pele, vis.cabelo, pelada ? TIMES[pelada.time].roupa : vis.roupa], tt: minhaTattoo(), ac: meuAcessorio(),
+    if (embarcado && !pesca && outros.get(embarcado.dono)) angEu = rumoDe(outros.get(embarcado.dono));
+    const cabEu = boneco3D(eu0, pos.x, pos.y, { sa: !!sala, st: !!sentado, b: barco && !sala, bt: equip.barco, emb: !!embarcado, v: [vis.pele, vis.cabelo, pelada ? TIMES[pelada.time].roupa : vis.roupa], tt: minhaTattoo(), ac: meuAcessorio(),
       ps: passo, an: andando, ang: angEu, pula: pula || (sentado && sentado.acao === "torcer" && performance.now() - olaT < 3600 ? Math.abs(Math.sin(agora / 140)) * 1.2 : 0), vm: mv ? VEIC[mv.item] : 0, fa: minhaFarda() }, true);
     if (alvo) { const ya = sala ? 0.02 : R3.chao(alvo.x, alvo.y) + 0.05; R3.caixa(alvo.x - 0.9, ya, alvo.y - 0.9, alvo.x + 0.9, ya + 0.12, alvo.y + 0.9, "#ffcd50"); }
     // outros jogadores
@@ -3778,7 +3993,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       let ang = rumos.has(o.id) ? rumos.get(o.id) : 0;
       if (Math.hypot(vx, vz) > 0.02) ang = Math.atan2(vx, vz);
       if (o.p && o.bx !== null && o.bx !== undefined) ang = Math.atan2(o.bx - o.rx, o.by - o.ry);
-      const cab = boneco3D(o.id, o.rx, o.ry, { sa: !!o.sa, st: !!o.st, b: !!o.b && !o.sa, v: vTime(o.v, timeDe(o)), tt: o.tt, ac: o.ac, ps: o.passo, an: o.passo > 0, ang,
+      else if (o.emb) { const cap = o.emb === souId() ? null : outros.get(o.emb); ang = cap ? rumoDe(cap) : rumos.get(eu0) ?? ang; }
+      const cab = boneco3D(o.id, o.rx, o.ry, { sa: !!o.sa, st: !!o.st, b: !!o.b && !o.sa, bt: o.bt, emb: !!o.emb, v: vTime(o.v, timeDe(o)), tt: o.tt, ac: o.ac, ps: o.passo, an: o.passo > 0, ang,
         pula: o.t === "🥋" || o.t === "🏋️" ? Math.abs(Math.sin(agora / 110)) : 0, vm: o.ve && !o.b && !o.sa ? o.vm || 1.3 : 0, fa: o.sa ? "" : o.fa }, false);
       lista.push({ o, nm, cab });
     }
@@ -3847,7 +4063,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         if (p) { ctx.font = "20px sans-serif"; ctx.textAlign = "center"; ctx.fillText("🐟", p.x, p.y); } }
       rotulos3D(cab, nm.nome + (o.tt ? " " + o.tt : ""), nm.cargo, o.emo && agora < o.emoAte ? o.emo : o.t, o.t === "🎤", agora);
     }
-    if (pesca) pesca3D(cabEu, pesca.bx, pesca.by, agora - pesca.t0, agora);
+    if (pesca) pesca3D(cabEu, pesca.bx, pesca.by, agora - pesca.t0, agora, fisgaMs());
     const ic = meuEmo && agora - meuEmo.t < 3500 ? meuEmo.e : trab ? trab.info.emoji : atividade && agora < atividade.ate ? atividade.e : "";
     rotulos3D(cabEu, nome + (minhaTattoo() ? " " + minhaTattoo() : ""), cargo, ic, !!(atividade && atividade.e === "🎤" && agora < atividade.ate), agora);
     const mc3 = !sala && casaMinha();
@@ -3871,6 +4087,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (d < 1) alvo = null; else { vx = dx / d; vy = dy / d; }
     }
     if (pesca || fute || penal) { vx = vy = 0; alvo = null; }
+    if (embarcado) { vx = vy = 0; alvo = null; seguirCapitao(); }
     if (sentado && (vx || vy)) levantar();
     if (trab && trab.patrulha && (barco || pesca || (sala && sala.lugar !== "Delegacia") || (sala && trab.patrulha.saiu))) { encerrarTrab(); avisar("🚨 Patrulha encerrada (entrou num lugar): farda guardada e viatura devolvida.", 4500); }
     if (trab && trab.patrulha && !sala) trab.patrulha.saiu = true;
@@ -3891,15 +4108,15 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     } else passo = 0;
 
     // destrava: se o boneco ficou num lugar impossível (barco em terra ou a pé dentro de parede), leva para o lugar certo mais perto
-    if (!sentado && !anda(pos.x, pos.y)) {          // também dentro das salas: ao levantar do sofá/banco, sai de cima do móvel
+    if (!sentado && !embarcado && !anda(pos.x, pos.y)) {          // também dentro das salas: ao levantar do sofá/banco, sai de cima do móvel
       const p = acharLugar(pos, barco, 14);
       if (p) pos = p; else if (!sala) { const q = acharLugar(pos, !barco, 14); if (q) { barco = !barco; pos = q; } }
       alvo = null; forcar = true;
     }
     // botão do barco
     destinoAcao = sala || fute ? null : barco ? pertoDe(1, 8) : pertoDe(2, 14);
-    $("acao").hidden = !destinoAcao || !!pesca;
-    if (destinoAcao) $("acao").textContent = barco ? "🏝️ Descer em terra" : "⛵ Entrar no barquinho";
+    $("acao").hidden = !destinoAcao || !!pesca || !!embarcado;
+    if (destinoAcao) $("acao").textContent = barco ? "🏝️ Descer em terra" : `${(catP(equip.barco) || PADRAO_P.barquinho).e} Entrar ${equip.barco === "barquinho" ? "no barquinho" : equip.barco === "traineira" ? "na traineira" : equip.barco === "lancha" ? "na lancha" : "no bote"}`;
     moverBichos(dt); moverOutros(dt, agora); enviarPosicao(agora);
     if (sala || est) estadioTick(dt, agora);
     pertoBicho = null; let dB = Infinity;
@@ -3914,7 +4131,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const lj = lojaAqui(); $("loja").hidden = !lj;
     if ($("atm")) $("atm").hidden = !atmAqui();
     if ($("urna")) $("urna").hidden = !naPrefeitura();
-    $("vender").hidden = !naBarraca();
+    $("vender").hidden = !naBarraca(); $("lojapesca").hidden = !naBarraca(); botoesTraineira();
     $("reciclar").hidden = !(noLixao() && qtdLixo() > 0);
     if (!$("reciclar").hidden) $("reciclar").textContent = `♻️ Reciclar ${qtdLixo()} lixo${qtdLixo() > 1 ? "s" : ""}`;
     const pc = pertoDeCasa() && (logado() && vinc && vinc.status === "aprovado" || modoDemo()) && nivelMeu() < 3;
@@ -3957,7 +4174,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     desenharCasas(); desenharObra(agora); desenharRede(); desenharFrutas(); desenharPombos(agora);
     desenharOutros(agora, c, o => !o.sa);
     let topo = sy - 9 * c;
-    if (barco) { const b = desenharBarco(sx, sy, agora / 1000); boneco(sx - 1.5 * F, sy - F + b, c); topo = sy - 9 * F + b; }
+    if (barco && embarcado) { const b = Math.sin(agora / 1000 * 3) * F * 0.3; boneco(sx, sy - F + b, c); topo = sy - 9 * F + b; }
+    else if (barco) { const b = desenharBarco(sx, sy, agora / 1000, equip.barco), tr = equip.barco === "traineira" ? 4.2 : 1.5; boneco(sx - tr * F, sy - F + b, c); topo = sy - 9 * F + b; }
     else { ctx.fillStyle = "#0006"; ctx.fillRect(sx - 2 * c, sy - c * 0.3, 4 * c, c * 0.6); boneco(sx, sy, c);
       const mv2 = dirigindo ? meuVeiculo() : null;
       if (mv2) { ctx.font = `${Math.max(18, F * 4.5)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText(mv2.emoji, sx, sy + c * 1.5); sirene2D(sx, sy, mv2.emoji, agora); } }
