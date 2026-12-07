@@ -151,7 +151,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       const li = el("li", null, `${nomes[x.user_id] || "sem apelido"} · ${x.motivo || ""} · ${new Date(x.em).toLocaleDateString("pt-BR")} `);
       const bt = el("button", "btn-sec", "desbanir"); bt.onclick = () => acao(() => sb.from("banidos").delete().eq("user_id", x.user_id), "Tirar o banimento?");
       li.append(bt); return li; }) : [el("li", "fraco", "Ninguém banido.")]));
-    $("p-palavras").textContent = (p.data || []).map(x => x.palavra).join(" · ");
+    $("p-palavras").replaceChildren(...(p.data || []).flatMap((x, k) => {      // tocar numa palavra = remover da lista
+      const b = el("button", "btn-sec", x.palavra + " ✕"); b.title = "Remover da lista";
+      b.onclick = () => acao(() => sb.from("palavras_proibidas").delete().eq("palavra", x.palavra), `Tirar "${x.palavra}" da lista de palavras proibidas?`);
+      return k ? [" ", b] : [b]; }));
     $("apagar-senha").onclick = async () => { let i = (prompt("Apagar a senha de qual @? (ex.: @leandro_4q)", "") || "").trim().toLowerCase(); if (!i) return;
       if (!i.startsWith("@")) i = "@" + i; const { error } = await sb.rpc("apagar_senha", { p_insta: i });
       alert(error ? "Não deu certo: " + error.message : `Senha de ${i} apagada. A pessoa já pode criar outra (estando com o boneco).`); };
