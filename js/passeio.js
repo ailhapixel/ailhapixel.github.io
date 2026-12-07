@@ -589,7 +589,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   let pesca = null;
   function lugarPesca() {
     if (trab || sala || fute) return null;
-    if (barco) return { tipo: pos.y < 124 ? "mar" : "altomar", bx: pos.x + 9 * olhando, by: pos.y + 1 };
+    if (barco) { const L = linhaBarco(); return { tipo: pos.y < 124 ? "mar" : "altomar", bx: L.x, by: L.y }; }   // pesca pela LATERAL do barco
     const tp = lugares.find(l => l.nome === "Trapiche");
     if (tp && pos.x >= tp.x0 - 1 && pos.x <= tp.x1 + 1 && pos.y >= tp.y0 - 3 && pos.y <= tp.y1 + 3)
       return { tipo: "altomar", bx: Math.min(W - 10, pos.x + 9), by: pos.y + 3 };
@@ -744,7 +744,13 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // ---------- 🚢 TRAINEIRA: até 5 pessoas no mesmo barco + 📻 rádio de voz (só pescando) ----------
   // O dono navega; quem está na areia perto pode embarcar (o capitão precisa estar na beira). Quem embarca vai junto e pesca de lá.
   // =====================================================================
-  const LUGARES_TRAINEIRA = [[0, -4.2], [-1.7, -0.8], [1.7, -0.8], [-1.7, 2.6], [1.7, 2.6]];   // [lado, frente] em relação ao barco; 0 = capitão
+  const LUGARES_TRAINEIRA = [[1.8, -3.0], [-1.8, 3.2], [-1.8, -3.0], [1.8, 3.2], [-1.8, 0.1]];   // [lado, frente] em relação ao barco; 0 = capitão (cada um na sua borda)
+  function linhaBarco() {                                  // onde cai a boia: para fora da borda em que a pessoa está sentada
+    const cap = embarcado && outros.get(embarcado.dono), ang = cap ? rumoDe(cap) : rumos.has(eu0Id()) ? rumos.get(eu0Id()) : (olhando === -1 ? -Math.PI / 2 : Math.PI / 2);
+    const tr = !embarcado && equip.barco === "traineira", k = embarcado ? embarcado.lugar : 0;
+    const lado = embarcado || tr ? Math.sign(LUGARES_TRAINEIRA[k][0]) : 1, base = tr ? posLugar(pos.x, pos.y, ang, 0) : pos;
+    return { x: base.x + Math.cos(ang) * lado * 9, y: base.y - Math.sin(ang) * lado * 9 };
+  }
   let embarcado = null;                                    // { dono, lugar, volta }
   const eu0Id = () => souId() || "eu";
   const rumoDe = o => rumos.has(o.id) ? rumos.get(o.id) : (o.ol === -1 ? -Math.PI / 2 : Math.PI / 2);
@@ -1156,10 +1162,12 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       const est = { v: o.v, ol: o.ol, b: o.b, ps: o.passo, an: o.passo > 0, tt: o.tt, ac: o.ac, fa: o.fa };
       let topo = sy - 9 * c;
       if (o.b && o.emb) { const b = Math.sin(agora / 1000 * 3) * F * 0.3; boneco(sx, sy - F + b, c, est); topo = sy - 9 * F + b; }
-      else if (o.b) { const b = desenharBarco(sx, sy, agora / 1000 + 1.3, o.bt), tr = o.bt === "traineira" ? 4.2 : 1.5; boneco(sx - tr * F, sy - F + b, c, est); topo = sy - 9 * F + b; }
+      else if (o.b) { const b = desenharBarco(sx, sy, agora / 1000 + 1.3, o.bt), pl = o.bt === "traineira" ? posLugar(0, 0, o.ol === -1 ? -Math.PI / 2 : Math.PI / 2, 0) : { x: -1.5, y: 0 };
+        boneco(sx + pl.x * F, sy - F + b + pl.y * F, c, est); topo = sy - 9 * F + b; }
       else { ctx.fillStyle = "#0006"; ctx.fillRect(sx - 2 * c, sy - c * 0.3, 4 * c, c * 0.6); boneco(sx, sy, c, est);
         if (o.ve) { ctx.font = `${Math.max(18, F * 4.5)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText(o.ve, sx, sy + c * 1.5); sirene2D(sx, sy, o.ve, agora); } }
-      const hx = o.b ? Math.round(sx - 1.5 * F) : sx, hy = o.b ? sy - F : sy;
+      const plo = o.b && !o.emb && o.bt === "traineira" ? posLugar(0, 0, o.ol === -1 ? -Math.PI / 2 : Math.PI / 2, 0) : null;
+      const hx = o.b && !o.emb ? Math.round(sx + (plo ? plo.x : -1.5) * F) : sx, hy = o.b ? sy - F + (plo ? plo.y * F : 0) : sy;
       if (o.p && o.bx !== null) desenharPescaOutro(o, hx, hy, c, agora);
       if (o.pegouEm && agora - o.pegouEm < 900) { const t = (agora - o.pegouEm) / 900;
         ctx.font = `${Math.max(16, F * 3.5)}px sans-serif`; ctx.textAlign = "center";
@@ -3396,7 +3404,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (est.b) {                                         // no barco (barquinho, bote, lancha ou traineira)
       ang = virar(id, est.ang);
       const tipo = est.bt || "barquinho", b = R3.barco(x, R3.aguaEm(), z, ang, performance.now() / 1000 + (souEu ? 0 : 1.3), tipo);
-      const tr = tipo === "traineira" ? 4.2 : tipo === "lancha" ? 2.4 : 1.6, sx = x - Math.sin(ang) * tr, sz = z - Math.cos(ang) * tr;
+      const tr = tipo === "lancha" ? 2.4 : 1.6, pl = tipo === "traineira" ? posLugar(x, z, ang, 0) : null;
+      const sx = pl ? pl.x : x - Math.sin(ang) * tr, sz = pl ? pl.y : z - Math.cos(ang) * tr;
       y = R3.aguaEm() + 0.9 + b - 2 * U;
       R3.boneco(sx, y, sz, ang, corBoneco(est.v, est.tt, est.ac, 0, false, true), souEu);
       return [sx, y + 9.6 * U, sz, ang, y];
@@ -4175,12 +4184,14 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     desenharOutros(agora, c, o => !o.sa);
     let topo = sy - 9 * c;
     if (barco && embarcado) { const b = Math.sin(agora / 1000 * 3) * F * 0.3; boneco(sx, sy - F + b, c); topo = sy - 9 * F + b; }
-    else if (barco) { const b = desenharBarco(sx, sy, agora / 1000, equip.barco), tr = equip.barco === "traineira" ? 4.2 : 1.5; boneco(sx - tr * F, sy - F + b, c); topo = sy - 9 * F + b; }
+    else if (barco) { const b = desenharBarco(sx, sy, agora / 1000, equip.barco), pl = equip.barco === "traineira" ? posLugar(0, 0, olhando === -1 ? -Math.PI / 2 : Math.PI / 2, 0) : { x: -1.5, y: 0 };
+      boneco(sx + pl.x * F, sy - F + b + pl.y * F, c); topo = sy - 9 * F + b; }
     else { ctx.fillStyle = "#0006"; ctx.fillRect(sx - 2 * c, sy - c * 0.3, 4 * c, c * 0.6); boneco(sx, sy, c);
       const mv2 = dirigindo ? meuVeiculo() : null;
       if (mv2) { ctx.font = `${Math.max(18, F * 4.5)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText(mv2.emoji, sx, sy + c * 1.5); sirene2D(sx, sy, mv2.emoji, agora); } }
     naTela.filter(b => b.y > pos.y).forEach(b => desenharBicho(b, agora));
-    if (pesca) barco ? desenharPesca(Math.round(sx - 1.5 * F), sy - F, c, agora) : desenharPesca(sx, sy, c, agora);
+    if (pesca) { const plm = barco && !embarcado && equip.barco === "traineira" ? posLugar(0, 0, olhando === -1 ? -Math.PI / 2 : Math.PI / 2, 0) : null;
+      barco ? desenharPesca(Math.round(sx + (embarcado ? 0 : plm ? plm.x : -1.5) * F), sy - F + (plm ? plm.y * F : 0), c, agora) : desenharPesca(sx, sy, c, agora); }
     if (trab) { ctx.font = `${Math.max(16, F * 3.5)}px sans-serif`; ctx.textAlign = "center";
       ctx.fillText(trab.info.emoji, sx, topo - 26 - Math.abs(Math.sin(agora / 250)) * F * 2 - (cargo ? 18 : 0)); }
     if (meuEmo && agora - meuEmo.t < 3500) { ctx.font = `${Math.max(16, F * 3.5)}px sans-serif`; ctx.textAlign = "center";
