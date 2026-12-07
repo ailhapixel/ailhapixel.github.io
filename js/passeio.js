@@ -1291,7 +1291,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
   $("b-missoes").onclick = abrirMissoes;
   // =====================================================================
-  // ---------- 🗳️ URNA DA PREFEITURA: eleição de prefeito (3 candidatos, 3 dias) ----------
+  // ---------- 🗳️ URNA DA PREFEITURA: eleição de prefeito (candidatos mais curtidos) ----------
   // =====================================================================
   let eleicaoAt = null;
   const demoEleicao = () => { const d = JSON.parse(localStorage.getItem("ilha_eleicao_demo") || "null"); if (d) return d;
@@ -1318,7 +1318,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
   async function abrirUrna() {
     refazerJanela = abrirUrna; await lerEleicao(); const e = eleicaoAt || { status: "em_breve" };
-    j2("🗳️ Urna da Prefeitura", "Regra: os 3 comentários mais curtidos no reel do Dia 7 viram candidatos. A votação dura 3 dias e cada morador com boneco ativado vota UMA vez. Quem tiver mais votos vira Prefeito(a)!");
+    j2("🗳️ Urna da Prefeitura", "Regra: os comentários mais curtidos no reel do Dia 7 viraram candidatos. A votação dura até terça (08/12) às 19h e cada morador com boneco ativado vota UMA vez. Quem tiver mais votos vira Prefeito(a)!");
     const ul = $("j2-lista"); ul.replaceChildren();
     if (e.status === "em_breve" || !e.candidatos) {
       ul.append(linha("🏛️ A ilha chegou a 100 moradores: vem aí a ELEIÇÃO DE PREFEITO!", []));
