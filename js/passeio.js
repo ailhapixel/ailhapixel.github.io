@@ -33,6 +33,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
   // ---------- nome: apelido do fórum ou, com boneco aprovado, o nome do morador ----------
   let profChave2 = "", profissao2 = "";
+  let meuBairro = "";
   let nome = "Visitante", cargo = "", profissao = "", profChave = "", minhaCasa = null, sb = null, eu = null, apelido = null, vinc = null;
   // moradores que se cadastraram sozinhos (cadastro.sql): ganham o próximo terreno vago do bairro, até entrarem no moradores.json
   try {
@@ -63,7 +64,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (apelido) nome = apelido;
     }
     const mor = vinc && vinc.status === "aprovado" && porInsta[vinc.insta];
-    if (mor) { nome = mor.nome; cargo = mor.cargo || mor.profissao || ""; profissao = mor.profissao || ""; profChave = mor.prof || ""; profChave2 = mor.prof2 || ""; profissao2 = mor.profissao2 || "";
+    if (mor) { nome = mor.nome; cargo = mor.cargo || mor.profissao || ""; profissao = mor.profissao || ""; profChave = mor.prof || ""; profChave2 = mor.prof2 || ""; profissao2 = mor.profissao2 || ""; meuBairro = mor.bairro || "";
       if (mor.x != null) minhaCasa = { x: mor.x / ESC, y: mor.y / ESC }; }
     $("eu").textContent = mor ? "✅ " + nome : apelido ? "🚶 " + apelido : "🚶 Visitante";
     if (!eu || !apelido) mostrar("b-entrar");
@@ -857,6 +858,77 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   $("radio").onclick = ligarRadio;
   $("lojapesca").onclick = () => { if (naBarraca()) abrirLojaPesca(); };
 
+  // =====================================================================
+  // ---------- 👮 ENQUADRO: o Policial e a GCM abordam alguém e pedem o documento (só na tela de quem participa) ----------
+  // Polícia chega perto (até 8 passos) → "👮 Enquadro" → a pessoa fica de mãos na cabeça e mostra o documento (RG da ilha) →
+  // o policial vê o documento e a revista da mochila, e libera. Brincadeira de faz de conta: ninguém perde nada.
+  // =====================================================================
+  const souPolicia = () => ["policial", "gcm"].includes(chaveProf()) || ["policial", "gcm"].includes(profChave2) || souModerador();
+  const enqFeitos = new Map();                              // id -> quando abordei (1 vez por minuto por pessoa)
+  let abordado = null, enqRecebidos = [];                    // abordado = { de, nome, ate }
+  function suspeitoPerto() {
+    if (!souPolicia() || sala || barco || fute || pesca || !souId()) return null;
+    let melhor = null, dm = 8;
+    for (const o of outros.values()) {
+      if (o.sa || o.emb || !nomesOn[o.id] || performance.now() - o.ts > 15000) continue;
+      const d = Math.hypot(o.rx - pos.x, o.ry - pos.y); if (d < dm) { dm = d; melhor = o; }
+    }
+    return melhor;
+  }
+  function darEnquadro() {
+    const o = suspeitoPerto(); if (!o) return;
+    const t = enqFeitos.get(o.id); if (t && Date.now() - t < 60000) return avisar(`👮 Você já abordou ${nomeDe(o.id)} agora há pouco. Espere 1 minuto.`, 3500);
+    enqFeitos.set(o.id, Date.now());
+    mandarVoz("enq", { de: souId(), para: o.id, n: nome });
+    atividade = { e: "👮", ate: performance.now() + 8000 }; forcar = true;
+    avisar(`👮 ENQUADRO! Você abordou ${nomeDe(o.id)} e pediu o documento. Aguarde ele mostrar 🪪`, 4500);
+  }
+  function aoEnquadro(m) {
+    if (!m || m.para !== souId() || !idValido(m.de) || banidos.has(m.de)) return;
+    const agora = Date.now(); enqRecebidos = enqRecebidos.filter(t => agora - t < 60000);
+    if (enqRecebidos.length >= 3) return; enqRecebidos.push(agora);                       // contra abuso: no máximo 3 por minuto
+    const nm = (nomesOn[m.de] && nomesOn[m.de].nome) || (typeof m.n === "string" ? m.n.slice(0, 20) : "Policial");
+    abordado = { de: m.de, nome: nm, ate: agora + 45000 };
+    atividade = { e: "🙌", ate: performance.now() + 12000 }; alvo = null; forcar = true;
+    avisar(`🚨 ENQUADRO! ${nm} está te abordando: mãos na cabeça 🙌 Toque em 🪪 Mostrar documento`, 7000);
+  }
+  function mostrarDocumento() {
+    if (!abordado) return;
+    const peixes = itens.filter(it => precoPeixe(it.item) > 0).reduce((a, it) => a + it.qtd, 0);
+    const outrosItens = itens.filter(it => precoPeixe(it.item) <= 0).slice(0, 6).map(it => `${it.emoji} ${it.item}${it.qtd > 1 ? " ×" + it.qtd : ""}`);
+    const doc = { nome, insta: meuInsta() || "", prof: profissao || "", prof2: profissao2 || "", cargo: cargo || "", bairro: meuBairro || "",
+      peixes, itens: outrosItens, veic: dirigindo && meuVeiculo() ? meuVeiculo().item : "" };
+    mandarVoz("doc", { de: souId(), para: abordado.de, doc });
+    avisar(`🪪 Você mostrou o documento para ${abordado.nome}. Aguarde ser liberado 👮`, 4000);
+    abordado.mostrou = true;
+  }
+  function aoDocumento(m) {
+    if (!m || m.para !== souId() || !idValido(m.de) || !m.doc || typeof m.doc !== "object" || !enqFeitos.has(m.de)) return;
+    const d = m.doc, tx = v => typeof v === "string" ? v.slice(0, 40) : "", nm = nomeDe(m.de);
+    const lista = Array.isArray(d.itens) ? d.itens.slice(0, 6).map(tx) : [];
+    j2(`🪪 Documento de ${tx(d.nome) || nm}`, "RG da Ilha Pixel · documento de brincadeira, só você está vendo");
+    const ul = $("j2-lista"); ul.replaceChildren();
+    ul.append(linha(`👤 Nome: ${tx(d.nome) || nm}${d.insta ? ` · ${tx(d.insta)}` : " · sem @ (visitante)"}`, []));
+    ul.append(linha(`💼 Profissão: ${tx(d.prof) || "não informada"}${d.prof2 ? ` e ${tx(d.prof2)}` : ""}${d.cargo && d.cargo !== d.prof ? ` · cargo: ${tx(d.cargo)}` : ""}`, []));
+    ul.append(linha(`🏘️ Bairro: ${tx(d.bairro) || "não mora na ilha"}`, []));
+    if (d.veic) ul.append(linha(`🚗 Veículo: ${tx(d.veic)}`, []));
+    ul.append(linha(`🔍 Revista: ${(d.peixes | 0) ? `${d.peixes | 0} peixe(s)` : "nenhum peixe"}${lista.length ? ` · ${lista.join(", ")}` : ""} · nada de errado 👍`, []));
+    ul.append(linha("Tudo certo?", [["✅ Liberar", () => { mandarVoz("lib", { de: souId(), para: m.de }); $("janela2").hidden = true; avisar(`✅ ${nm} foi liberado(a). Bom trabalho, policial! 👮`, 3500); }]]));
+  }
+  function aoLiberado(m) {
+    if (!m || m.para !== souId() || !abordado || abordado.de !== m.de) return;
+    avisar(`✅ ${abordado.nome} te liberou! Documento em ordem. Bom passeio 🏝️`, 4000);
+    abordado = null; if (atividade && atividade.e === "🙌") atividade = null; forcar = true;
+  }
+  function botoesPolicia() {
+    const sp = suspeitoPerto(), b = $("abordar"), md = $("mostrardoc");
+    b.hidden = !sp; if (sp) b.textContent = `👮 Enquadro: pedir documento de ${nomeDe(sp.id)}`;
+    if (abordado && Date.now() > abordado.ate) abordado = null;
+    md.hidden = !abordado || !!abordado.mostrou; if (abordado) md.textContent = `🪪 Mostrar documento para ${abordado.nome}`;
+  }
+  $("abordar").onclick = darEnquadro;
+  $("mostrardoc").onclick = mostrarDocumento;
+
   // ---------- mochila e lojas (no servidor; em localhost com ?demo= guarda só no aparelho, para testes) ----------
   const logado = () => !!(sb && eu && apelido);
   const modoDemo = () => !!demo && ["localhost", "127.0.0.1"].includes(location.hostname);
@@ -1091,6 +1163,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       .on("broadcast", { event: "bv-resposta" }, ({ payload: m }) => aoRadioResposta(m))
       .on("broadcast", { event: "bv-ice" }, ({ payload: m }) => aoRadioIce(m))
       .on("broadcast", { event: "bv-fim" }, ({ payload: m }) => aoRadioFim(m))
+      .on("broadcast", { event: "enq" }, ({ payload: m }) => aoEnquadro(m))
+      .on("broadcast", { event: "doc" }, ({ payload: m }) => aoDocumento(m))
+      .on("broadcast", { event: "lib" }, ({ payload: m }) => aoLiberado(m))
       .on("broadcast", { event: "vela" }, ({ payload: m }) => { if (m && typeof m.s === "string" && Number.isInteger(m.i) && m.i >= 0 && m.i < 8 && (window.SALAS || {})[m.s]) velasAcesas[m.s + m.i] = performance.now() + 120000; })
       .on("broadcast", { event: "est" }, ({ payload: m }) => aoEstado(m))
       .on("broadcast", { event: "chute" }, ({ payload: m }) => aoChute(m))
@@ -4140,7 +4215,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const lj = lojaAqui(); $("loja").hidden = !lj;
     if ($("atm")) $("atm").hidden = !atmAqui();
     if ($("urna")) $("urna").hidden = !naPrefeitura();
-    $("vender").hidden = !naBarraca(); $("lojapesca").hidden = !naBarraca(); botoesTraineira();
+    $("vender").hidden = !naBarraca(); $("lojapesca").hidden = !naBarraca(); botoesTraineira(); botoesPolicia();
     $("reciclar").hidden = !(noLixao() && qtdLixo() > 0);
     if (!$("reciclar").hidden) $("reciclar").textContent = `♻️ Reciclar ${qtdLixo()} lixo${qtdLixo() > 1 ? "s" : ""}`;
     const pc = pertoDeCasa() && (logado() && vinc && vinc.status === "aprovado" || modoDemo()) && nivelMeu() < 3;
