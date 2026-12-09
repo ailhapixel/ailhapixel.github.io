@@ -232,23 +232,30 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     b.addEventListener("pointerdown", liga); b.addEventListener("pointerup", desliga);
     b.addEventListener("pointerleave", desliga); b.addEventListener("pointercancel", desliga);
   });
-  // ANALÓGICO no celular (toque): no lugar das setas; quanto mais longe puxa, mais rápido anda
-  const joy = { x: 0, y: 0, id: null };
+  // ANALÓGICO no celular (toque): encostou o dedo na metade de baixo/esquerda da tela, o analógico aparece ali (longe das bordas,
+  // que no iPhone são do sistema). Quanto mais longe puxa, mais rápido anda. Enquanto segura, a câmera 3D não gira sozinha.
+  const joy = { x: 0, y: 0, id: null, bx: 0, by: 0 };
   (() => {
-    const J = $("joy"), P = $("joy-p"); if (!J) return;
-    if (matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0) { document.body.classList.add("toque"); J.hidden = false; }
+    const Z = $("joyz"), J = $("joy"), P = $("joy-p"); if (!Z || !J) return;
+    if (matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0) { document.body.classList.add("toque"); Z.hidden = J.hidden = false; }
+    const MAX = 52, MORTA = 0.2;
     const mover = e => {
-      const r = J.getBoundingClientRect(), R = r.width / 2, cx = r.left + R, cy = r.top + R;
-      let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy), max = R * 0.62;
-      if (d > max) { dx *= max / d; dy *= max / d; }
-      P.style.transform = `translate(${dx / (r.width / J.offsetWidth)}px, ${dy / (r.width / J.offsetWidth)}px)`;
-      const f = Math.min(1, d / max);
-      if (f < 0.18) { joy.x = joy.y = 0; } else { joy.x = dx / (Math.hypot(dx, dy) || 1) * f; joy.y = dy / (Math.hypot(dx, dy) || 1) * f; alvo = null; }
+      let dx = e.clientX - joy.bx, dy = e.clientY - joy.by; const d = Math.hypot(dx, dy);
+      if (d > MAX) { dx *= MAX / d; dy *= MAX / d; }
+      P.style.transform = `translate(${dx}px, ${dy}px)`;
+      const f = Math.min(1, d / MAX);
+      if (f < MORTA) joy.x = joy.y = 0;
+      else { const k = (f - MORTA) / (1 - MORTA), n = Math.hypot(dx, dy) || 1; joy.x = dx / n * k; joy.y = dy / n * k; alvo = null; }
     };
-    const solta = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; P.style.transform = ""; J.classList.remove("on"); };
-    J.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); joy.id = e.pointerId; J.setPointerCapture(e.pointerId); J.classList.add("on"); mover(e); });
-    J.addEventListener("pointermove", e => { if (e.pointerId === joy.id) { e.preventDefault(); mover(e); } });
-    J.addEventListener("pointerup", solta); J.addEventListener("pointercancel", solta); J.addEventListener("lostpointercapture", solta);
+    const solta = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0;
+      P.style.transform = ""; J.style.left = J.style.top = J.style.bottom = ""; J.classList.remove("on"); };
+    Z.addEventListener("pointerdown", e => {
+      if (joy.id !== null) return; e.preventDefault(); joy.id = e.pointerId; try { Z.setPointerCapture(e.pointerId); } catch (x) { }
+      const R = J.offsetWidth / 2, m = R + 14;                       // o analógico nasce onde o dedo encostou, sem sair da tela
+      joy.bx = Math.max(m, Math.min(innerWidth - m, e.clientX)); joy.by = Math.max(m, Math.min(innerHeight - m - 10, e.clientY));
+      J.style.left = (joy.bx - R) + "px"; J.style.top = (joy.by - R) + "px"; J.style.bottom = "auto"; J.classList.add("on"); mover(e); });
+    Z.addEventListener("pointermove", e => { if (e.pointerId === joy.id) { e.preventDefault(); mover(e); } });
+    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) Z.addEventListener(ev, solta);
   })();
 
   // câmera e escala
@@ -4140,7 +4147,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (sala) fx3D(agora);
     const yw3 = window.Ilha3D.yaw, emPe = innerHeight > innerWidth * 1.15, desl = emPe ? (sala ? 6 : 9) : 0;   // em pé: o boneco fica mais pra cima (os botões ficam embaixo)
     R3.render({ alvo: sala ? [pos.x + Math.sin(yw3) * desl, cabEu[4] + 4, pos.y + Math.cos(yw3) * desl] : [pos.x + Math.sin(yw3) * desl, cabEu[4] + 3, pos.y + Math.cos(yw3) * desl], sala: sala ? sala.def : null, t: agora / 1000, eu: barco ? null : [pos.x, cabEu[4], pos.y],
-      atras: cabEu[3], seguir: andando && !alvo, clima, hora: horaBR() });
+      atras: cabEu[3], seguir: andando && !alvo && joy.id === null, clima, hora: horaBR() });
 
     // ----- por cima do 3D: decoração das salas, nomes, emojis, linha de pesca, seta -----
     if (sala) {
