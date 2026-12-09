@@ -470,7 +470,7 @@ window.Ilha3D = (function () {
     caixa(g, cx - 2.7, 0.7, zf + 1.15, cx + 2.7, 3.9, zf + 1.22, [70, 80, 96]); caixa(g, cx - 2.5, 0.7, zf + 1.2, cx + 2.5, 3.7, zf + 1.28, [150, 214, 236], ACESO);
     caixa(g, cx - 0.06, 0.7, zf + 1.28, cx + 0.06, 3.7, zf + 1.32, [70, 80, 96]);
     caixa(g, cx - 7.2, 4.9, zf + 6.55, cx + 7.2, 7.1, zf + 7.0, VERDE); caixa(g, cx - 7.4, 7.1, zf + 6.5, cx + 7.4, 7.3, zf + 7.05, WB);
-    placas.push({ txt: "HOSPITAL", x: cx, y: 5.3, z: zf + 7.2 });
+    placas.push({ txt: "HOSPITAL", x: cx, y: 5.3, z: zf + 7.2, larg: 14.4, cor: "#ffffff" });
     ambulancia(g, cx - 12, zf + 7.5, Math.PI / 2, [250, 250, 250], VERM);
     // jardim: arbustos na frente das alas, canteiros, bancos, postes e arvorezinhas
     for (const [a, b] of [[bx0 + 1, cx - 8], [cx + 8, bx1 - 1]]) for (let x = a + 1.5; x < b - 1; x += 3.2) arbustoF(g, x, zf + 1.4, 1.05, x);
@@ -518,7 +518,7 @@ window.Ilha3D = (function () {
     caixa(g, cx - 7.2, ly + 1.0, lz - 0.25, cx + 7.2, ly + 3.6, lz + 0.05, [214, 170, 70]); caixa(g, cx - 6.9, ly + 1.25, lz - 0.2, cx + 6.9, ly + 3.35, lz + 0.12, [126, 62, 32]);
     elip(g, cx, ly + 4.7, lz - 0.1, 3.4, 1.15, 1.5, 0, [212, 146, 66]);
     for (let k = -1; k <= 1; k++) elip(g, cx + k * 1.5, ly + 5.6, lz - 0.1, 0.75, 0.2, 0.42, 0.5, [242, 204, 136]);
-    placas.push({ txt: "PADARIA", x: cx, y: ly + 1.6, z: lz + 0.4 });
+    placas.push({ txt: "PADARIA", x: cx, y: ly + 1.6, z: lz + 0.4, larg: 13.8 });
     // calçada com mesinhas e guarda-sóis, floreiras e um quadro de cardápio
     let k = 0; for (const mz of [zf + 6.2, zf + 11.5]) for (const mx of [x0 + 4, x0 + 11, x1 - 11, x1 - 4]) mesaGuardaSol(g, mx, mz, k++ % 2 ? [44, 124, 86] : [214, 52, 48]);
     for (const a of [x0 - 1, cx - 3.5, x1 - 6]) if (Math.abs(a + 2.5 - cx) > 3) canteiroF(g, a, bz1 - 1.6, a + 5, bz1 - 0.6, a);
@@ -553,7 +553,7 @@ window.Ilha3D = (function () {
     // letreiro vermelho no alto
     const gx = (x0 + xt) / 2;
     caixa(g, gx - 8.5, Ht + 0.7, zf - 0.3, gx + 8.5, Ht + 3.2, zf + 0.05, BR); caixa(g, gx - 8.2, Ht + 0.95, zf - 0.25, gx + 8.2, Ht + 2.95, zf + 0.12, VERM, ACESO);
-    placas.push({ txt: "BOMBEIROS", x: gx, y: Ht + 1.3, z: zf + 0.5 });
+    placas.push({ txt: "BOMBEIROS", x: gx, y: Ht + 1.3, z: zf + 0.5, larg: 16.4, cor: "#ffffff" });
     // torre de treino com mirante e sirene
     const tx0 = xt + 0.8, tx1 = x1 - 0.6, tz0 = z0 + 0.6, tz1 = z0 + 7.2, tcx = (tx0 + tx1) / 2, tcz = (tz0 + tz1) / 2, TH = 21;
     caixa(g, tx0, Ht, tz0, tx1, TH, tz1, TIJ);
@@ -642,7 +642,7 @@ window.Ilha3D = (function () {
   function letreiro(g, placas, cx, y, z, larg, fundo, borda, txt, aceso) {     // placa colorida com o nome por cima
     caixa(g, cx - larg / 2 - 0.25, y - 0.25, z - 0.3, cx + larg / 2 + 0.25, y + 2.35, z + 0.02, borda);
     caixa(g, cx - larg / 2, y, z - 0.25, cx + larg / 2, y + 2.1, z + 0.1, fundo, aceso ? ACESO : undefined);
-    placas.push({ txt, x: cx, y: y + 0.45, z: z + 0.35 });
+    placas.push({ txt, x: cx, y: y + 0.45, z: z + 0.35, larg, nx: 0, nz: 1 });
   }
   function janelasFrente(g, x0, x1, z, ys, passo, larg, alt, moldura) {
     for (const y of ys) for (let x = x0; x + larg <= x1; x += passo) { if (moldura) caixa(g, x - 0.2, y - 0.2, z, x + larg + 0.2, y + alt + 0.2, z + 0.12, moldura); caixa(g, x, y, z, x + larg, y + alt, z + 0.17, VIDRO, ACESO); } }
@@ -917,11 +917,16 @@ window.Ilha3D = (function () {
     caixa(g, x0 - 0.2, 0, z0 - 0.2, x1 + 0.2, 0.5, zf + 0.2, cfg.base || [178, 98, 66]); caixa(g, x0, 0.5, z0, x1, H, zf, cfg.parede);
     for (const [a, b] of [[x0, zf], [x1, zf], [x0, z0], [x1, z0]]) caixa(g, a - 0.25, 0.5, b - 0.25, a + 0.25, H, b + 0.25, cfg.canto || BR);
     caixa(g, x0 - 0.35, H, z0 - 0.35, x1 + 0.35, H + 0.6, zf + 0.35, cfg.canto || BR);
-    caixa(g, x0 + 0.8, 1.0, zf, cx - 1.6, 3.9, zf + 0.14, cfg.luz || [255, 224, 156], ACESO); caixa(g, cx + 1.6, 1.0, zf, x1 - 0.8, 3.9, zf + 0.14, cfg.luz || [255, 224, 156], ACESO);
-    caixa(g, cx - 1.3, 0.5, zf, cx + 1.3, 3.8, zf + 0.12, cfg.canto || BR); caixa(g, cx - 1.05, 0.5, zf + 0.12, cx + 1.05, 3.6, zf + 0.2, cfg.porta || [120, 70, 40]);
-    toldo(g, x0 + 0.4, x1 - 0.4, 4.8, zf + 0.12, 1.9, 0.9, cfg.toldo[0], cfg.toldo[1]);
-    letreiro(g, placas, cx, H + 0.75, zf + 0.3, x1 - x0 - 0.8, cfg.placa, cfg.borda || BR, cfg.txt, cfg.neon);
-    for (const s of [-1, 1]) lampadaParede(g, cx + s * 1.9, 2.9, zf);
+    const fac = (g, placas) => {                                           // fachada: vitrines, porta, toldo, letreiro e luminárias
+      caixa(g, x0 + 0.8, 1.0, zf, cx - 1.6, 3.9, zf + 0.14, cfg.luz || [255, 224, 156], ACESO); caixa(g, cx + 1.6, 1.0, zf, x1 - 0.8, 3.9, zf + 0.14, cfg.luz || [255, 224, 156], ACESO);
+      caixa(g, cx - 1.3, 0.5, zf, cx + 1.3, 3.8, zf + 0.12, cfg.canto || BR); caixa(g, cx - 1.05, 0.5, zf + 0.12, cx + 1.05, 3.6, zf + 0.2, cfg.porta || [120, 70, 40]);
+      toldo(g, x0 + 0.4, x1 - 0.4, 4.8, zf + 0.12, 1.9, 0.9, cfg.toldo[0], cfg.toldo[1]);
+      letreiro(g, placas, cx, H + 0.75, zf + 0.3, x1 - x0 - 0.8, cfg.placa, cfg.borda || BR, cfg.txt, cfg.neon);
+      for (const s of [-1, 1]) lampadaParede(g, cx + s * 1.9, 2.9, zf); };
+    fac(g, placas);
+    { const tg = new Geo(4096), pl = [], zz = z0 + zf; fac(tg, pl);        // a mesma fachada nos fundos (loja no meio das casas aparece de qualquer lado)
+      for (let i = 0; i < tg.n; i++) g.v(tg.p[i * 3], tg.p[i * 3 + 1], zz - tg.p[i * 3 + 2], tg.c[i * 4], tg.c[i * 4 + 1], tg.c[i * 4 + 2], tg.c[i * 4 + 3]);
+      for (const p of pl) placas.push({ ...p, z: zz - p.z, nz: -(p.nz || 1) }); }
     janelasLado(g, x0, z0 + 1.5, zf - 1, [2.2], 3.5, 1.6, 1.8); janelasLado(g, x1, z0 + 1.5, zf - 1, [2.2], 3.5, 1.6, 1.8);
     if (cfg.extra) cfg.extra(g, x0, z0, x1, zf, cx, H);
   }; }
@@ -1004,7 +1009,7 @@ window.Ilha3D = (function () {
     for (let x = x0 + 2; x < x1 - 1; x += 2.2) { const c = LED[Math.floor(x) % LED.length];                                   // refletores na treliça da frente
       caixa(g, x - 0.35, TH - 1.2, tz1 - 0.35, x + 0.35, TH - 0.4, tz1 + 0.35, [40, 40, 48]); caixa(g, x - 0.25, TH - 1.35, tz1 - 0.25, x + 0.25, TH - 1.2, tz1 + 0.25, c, PISCA); }
     caixa(g, cx - 8, TH + 0.4, tz1 + 0.3, cx + 8, TH + 2.8, tz1 + 0.6, ROXO);
-    placas.push({ txt: "ESPAÇO DE EVENTOS", x: cx, y: TH + 1.1, z: tz1 + 0.9 });
+    placas.push({ txt: "ESPAÇO DE EVENTOS", x: cx, y: TH + 1.1, z: tz1 + 0.9, larg: 16, cor: "#ff9cf0" });
     // caixas de som (PA) dos dois lados e no palco: bateria e microfone
     for (const s of [-1, 1]) { const px = s < 0 ? x0 - 2.2 : x1 + 2.2, pz = zf - 2;
       for (let k = 0; k < 3; k++) { caixa(g, px - 1.5, k * 2.2, pz - 1.3, px + 1.5, k * 2.2 + 2.1, pz + 1.3, PR); disco(g, px, k * 2.2 + 1.05, pz + 1.31, 0.75, 10, [[80, 80, 92]]); }
@@ -1064,7 +1069,8 @@ window.Ilha3D = (function () {
     alvoB = []; m.f(tg, cx - lw / 2, cz - ld / 2, cx + lw / 2, cz + ld / 2, pl, m.R); const bl = alvoB; alvoB = null;
     const rot = (x, z) => { const dx = x - cx, dz = z - cz; return m.dir === 1 ? [cx + dz, cz - dx] : m.dir === 2 ? [cx - dx, cz - dz] : [cx - dz, cz + dx]; };
     for (let i = 0; i < tg.n; i++) { const [x, z] = rot(tg.p[i * 3], tg.p[i * 3 + 2]); g.v(x, tg.p[i * 3 + 1], z, tg.c[i * 4], tg.c[i * 4 + 1], tg.c[i * 4 + 2], tg.c[i * 4 + 3]); }
-    for (const p of pl) { const [x, z] = rot(p.x, p.z); placasM.push({ ...p, x, z }); }
+    const rv = (vx, vz) => m.dir === 1 ? [vz, -vx] : m.dir === 2 ? [-vx, -vz] : [-vz, vx];
+    for (const p of pl) { const [x, z] = rot(p.x, p.z), [ax, az] = rv(p.ax === undefined ? 1 : p.ax, p.az || 0); const nn = p.nz === undefined ? null : rv(p.nx || 0, p.nz); placasM.push({ ...p, x, z, ax, az, ...(nn ? { nx: nn[0], nz: nn[1] } : {}) }); }
     for (const [a, b, c, d] of bl) { const q = [rot(a, b), rot(c, d)]; bloqA(q[0][0], q[0][1], q[1][0], q[1][1]); }
   }
   let placasM = [];

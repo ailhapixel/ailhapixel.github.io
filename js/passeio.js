@@ -3587,6 +3587,20 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     etiqueta(p.x, p.y - 4, nm); if (cg) etiqueta(p.x, p.y - 22, cg);
     return p;
   }
+  // letreiro de LED: o nome do lugar desliza indo e voltando dentro da placa (r.larg = largura da placa; r.ax/az = direção dela)
+  function letreiroLED(r, agora) {
+    if (r.nz !== undefined && Math.sin(R3.yaw) * (r.nx || 0) + Math.cos(R3.yaw) * r.nz < -0.15) return;   // placa de costas para a câmera: não mostra
+    const ax = r.ax === undefined ? 1 : r.ax, az = r.az || 0, h = r.larg / 2 - 0.3, yc = r.y + 0.62;
+    const a = R3.proj(r.x - ax * h, yc, r.z - az * h), b = R3.proj(r.x + ax * h, yc, r.z + az * h), c = R3.proj(r.x, yc, r.z), d = R3.proj(r.x, yc + 1, r.z);
+    if (!a || !b || !c || !d) return;
+    const um = Math.abs(d.y - c.y), fs = Math.max(8, Math.min(46, um * 1.35)), x0 = Math.min(a.x, b.x), bw = Math.max(a.x, b.x) - x0;
+    if (bw < 14) return texto3D(r.txt, r.x, r.y, r.z, 2.2, r.cor || "#ffd84a");
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, c.y - fs * 0.8, bw, fs * 1.6); ctx.clip();
+    ctx.font = `bold ${Math.round(fs)}px monospace`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    const tw = ctx.measureText(r.txt).width, k = (Math.sin(agora / 1000 * 0.9 + r.x * 0.3) + 1) / 2;
+    ctx.shadowColor = r.cor || "#ffb020"; ctx.shadowBlur = fs * 0.45; ctx.fillStyle = r.cor || "#ffd84a";
+    ctx.fillText(r.txt, x0 + 3 + k * (bw - tw - 6), c.y); ctx.restore();
+  }
   function texto3D(txt, x, y, z, tam, cor, emoji) {      // escrita/emoji presos num ponto do 3D (placas, decoração)
     const p = R3.proj(x, y, z); if (!p) return; const G = Math.min(5, R3.escala(x, y, z));
     ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
@@ -4225,6 +4239,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     } else for (const r of rot) {
       if (r.etiqueta) { const p = R3.proj(r.x, r.y, r.z); if (p) etiqueta(p.x, p.y, r.txt); }
       else if (r.emoji) texto3D(r.txt, r.x, r.y, r.z, r.emoji, "", true);
+      else if (r.larg) letreiroLED(r, agora);
       else texto3D(r.txt, r.x, r.y, r.z, r.tam || 2.6, "#ffffff");
       if (r.placa) { const [tx, px, py, pz] = r.placa; texto3D(tx, px, py, pz, 0.9, "#ffffff"); }
     }
