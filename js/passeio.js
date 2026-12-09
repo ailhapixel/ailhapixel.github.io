@@ -3589,7 +3589,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
   // letreiro de LED: o nome do lugar desliza indo e voltando dentro da placa (r.larg = largura da placa; r.ax/az = direção dela)
   function letreiroLED(r, agora) {
-    if (r.nz !== undefined && Math.sin(R3.yaw) * (r.nx || 0) + Math.cos(R3.yaw) * r.nz < -0.15) return;   // placa de costas para a câmera: não mostra
+    if (r.nz !== undefined) { const v = Math.sin(R3.yaw) * (r.nx || 0) + Math.cos(R3.yaw) * r.nz;
+      if (v < 0.4) { if (!r.costas && v > -0.4) texto3D(r.txt, r.x, r.y + 0.9, r.z, 2.0, r.cor || "#ffd84a"); return; } }   // de costas: some; de perfil: só o nome inteiro (sem o LED cortado)
     const ax = r.ax === undefined ? 1 : r.ax, az = r.az || 0, h = r.larg / 2 - 0.3, yc = r.y + 0.62;
     const a = R3.proj(r.x - ax * h, yc, r.z - az * h), b = R3.proj(r.x + ax * h, yc, r.z + az * h), c = R3.proj(r.x, yc, r.z), d = R3.proj(r.x, yc + 1, r.z);
     if (!a || !b || !c || !d) return;

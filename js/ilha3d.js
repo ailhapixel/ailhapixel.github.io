@@ -926,7 +926,7 @@ window.Ilha3D = (function () {
     fac(g, placas);
     { const tg = new Geo(4096), pl = [], zz = z0 + zf; fac(tg, pl);        // a mesma fachada nos fundos (loja no meio das casas aparece de qualquer lado)
       for (let i = 0; i < tg.n; i++) g.v(tg.p[i * 3], tg.p[i * 3 + 1], zz - tg.p[i * 3 + 2], tg.c[i * 4], tg.c[i * 4 + 1], tg.c[i * 4 + 2], tg.c[i * 4 + 3]);
-      for (const p of pl) placas.push({ ...p, z: zz - p.z, nz: -(p.nz || 1) }); }
+      for (const p of pl) placas.push({ ...p, z: zz - p.z, nz: -(p.nz || 1), costas: true }); }
     janelasLado(g, x0, z0 + 1.5, zf - 1, [2.2], 3.5, 1.6, 1.8); janelasLado(g, x1, z0 + 1.5, zf - 1, [2.2], 3.5, 1.6, 1.8);
     if (cfg.extra) cfg.extra(g, x0, z0, x1, zf, cx, H);
   }; }
