@@ -232,6 +232,24 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     b.addEventListener("pointerdown", liga); b.addEventListener("pointerup", desliga);
     b.addEventListener("pointerleave", desliga); b.addEventListener("pointercancel", desliga);
   });
+  // ANALÓGICO no celular (toque): no lugar das setas; quanto mais longe puxa, mais rápido anda
+  const joy = { x: 0, y: 0, id: null };
+  (() => {
+    const J = $("joy"), P = $("joy-p"); if (!J) return;
+    if (matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0) { document.body.classList.add("toque"); J.hidden = false; }
+    const mover = e => {
+      const r = J.getBoundingClientRect(), R = r.width / 2, cx = r.left + R, cy = r.top + R;
+      let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy), max = R * 0.62;
+      if (d > max) { dx *= max / d; dy *= max / d; }
+      P.style.transform = `translate(${dx / (r.width / J.offsetWidth)}px, ${dy / (r.width / J.offsetWidth)}px)`;
+      const f = Math.min(1, d / max);
+      if (f < 0.18) { joy.x = joy.y = 0; } else { joy.x = dx / (Math.hypot(dx, dy) || 1) * f; joy.y = dy / (Math.hypot(dx, dy) || 1) * f; alvo = null; }
+    };
+    const solta = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; P.style.transform = ""; J.classList.remove("on"); };
+    J.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); joy.id = e.pointerId; J.setPointerCapture(e.pointerId); J.classList.add("on"); mover(e); });
+    J.addEventListener("pointermove", e => { if (e.pointerId === joy.id) { e.preventDefault(); mover(e); } });
+    J.addEventListener("pointerup", solta); J.addEventListener("pointercancel", solta); J.addEventListener("lostpointercapture", solta);
+  })();
 
   // câmera e escala
   let F = 5, camX = 0, camY = 0;
@@ -4170,6 +4188,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     let vx = 0, vy = 0;
     for (const k in teclas) { vx += T[k][0]; vy += T[k][1]; }
     for (const k in botoes) { const [a, b] = k.split(",").map(Number); vx += a; vy += b; }
+    vx += joy.x; vy += joy.y;
     if (modo3d && (vx || vy)) { const yw = window.Ilha3D.yaw, c = Math.cos(yw), s = Math.sin(yw); [vx, vy] = [vx * c + vy * s, -vx * s + vy * c]; }
     if (!vx && !vy && alvo) {
       const dx = alvo.x - pos.x, dy = alvo.y - pos.y, d = Math.hypot(dx, dy);

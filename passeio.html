@@ -48,6 +48,12 @@
   #pescar { border-color: #6ec8ff; color: #9ad8ff; } #trabalhar { border-color: #78dc78; color: #a0f0a0; }
   #hud { position: fixed; left: 14px; bottom: 176px; z-index: 2; background: var(--painel); border: 2px solid var(--borda); padding: 4px 8px; font-size: 13px; }
   .dpad { position: fixed; left: 14px; bottom: 18px; width: 150px; height: 150px; z-index: 2; }
+  .joy { position: fixed; left: 18px; bottom: 22px; width: 136px; height: 136px; border-radius: 50%; z-index: 2; touch-action: none;
+    background: radial-gradient(circle, #14182e99 0 55%, #14182ecc 56%); border: 3px solid #ffcd5099; box-sizing: border-box; }
+  .joy-p { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #ffe08a, #ffcd50 55%, #c9962a); border: 2px solid #14182e; box-shadow: 0 3px 8px #0008; pointer-events: none; }
+  .joy.on { border-color: #ffcd50; }
+  body.toque .dpad { display: none; }
   .dpad button { position: absolute; width: 50px; height: 50px; background: var(--painel); color: var(--texto); border: 2px solid var(--borda);
     font-size: 20px; touch-action: none; }
   .dpad button:active, .dpad button.on { border-color: var(--ouro); color: var(--ouro); }
@@ -78,7 +84,7 @@
   .emos { position: fixed; right: 8px; bottom: 215px; z-index: 2; display: flex; flex-direction: column; gap: 4px; }
   .emos[hidden] { display: none; }
   .emos .emo { font-size: 16px; padding: 3px 6px; border-color: var(--borda); }
-  body.jogando .dpad, body.jogando .cores, body.jogando #hud, body.jogando .emos, body.jogando #info { display: none !important; }
+  body.jogando .dpad, body.jogando .joy, body.jogando .cores, body.jogando #hud, body.jogando .emos, body.jogando #info { display: none !important; }
   body.jogando .acoes { bottom: 16px; }
   @media (orientation: landscape) {     /* no estádio (tela deitada/PC): botões numa linha fina no rodapé, longe do campo */
     body.no-estadio .acoes { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 6px; bottom: 10px !important; max-width: 70vw; }
@@ -103,6 +109,7 @@
     .acoes .bt { font-size: 12px; padding: 6px 10px; border-width: 1px; }
     #hud { left: max(8px, env(safe-area-inset-left)); bottom: 124px; font-size: 11px; padding: 2px 6px; border-width: 1px; }
     .dpad { left: max(10px, env(safe-area-inset-left)); bottom: 8px; transform: scale(0.72); transform-origin: left bottom; }
+    .joy { left: max(12px, env(safe-area-inset-left)); bottom: 10px; transform: scale(0.8); transform-origin: left bottom; }
     .cores { right: max(6px, env(safe-area-inset-right)); bottom: 8px; }
     .cores .fraco, .cores .linha, .cores .rotulo-roupa, .cores.aberta .linha { display: none !important; }   /* as cores de roupa ficam só no celular em pé (o 🎲 continua) */
     #visual { font-size: 0 !important; padding: 4px 7px !important; } #visual::before { content: "🎲"; font-size: 15px; }
@@ -244,6 +251,7 @@
   <button data-d="1,0" style="left:100px;top:50px">▶</button>
   <button data-d="0,1" style="left:50px;top:100px">▼</button>
 </div>
+<div class="joy" id="joy" hidden><div class="joy-p" id="joy-p"></div></div>
 <div class="dica">Toque no mapa para andar · ⛵ barco na praia · 🎣 pesca em toda beira d'água e de barco</div>
 <div class="cores">
   <div class="fraco" style="font-size:11px;color:var(--fraco)">roupa</div>
@@ -253,7 +261,7 @@
 <script src="js/supabase-2.119.2.js"></script>
 <script src="js/salas.js?v=15"></script>
 <script src="js/ilha3d.js?v=15"></script>
-<script src="js/passeio.js?v=94"></script>
+<script src="js/passeio.js?v=95"></script>
 <script src="js/app.js?v=1"></script>
 </body>
 </html>
