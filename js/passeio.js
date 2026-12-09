@@ -4208,6 +4208,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       for (const a of ARV) { const n = frutasN[a.id] || 0; if (!n || Math.abs(a.x - pos.x) > 140 || Math.abs(a.y - pos.y) > 180) continue;
         [[-2, -2], [2, -1], [0, 2]].slice(0, n).forEach(([dx, dy]) => R3.caixa(a.x + dx * 1.3 - 0.5, 3.0, a.y + dy * 1.3 - 0.5, a.x + dx * 1.3 + 0.5, 4.0, a.y + dy * 1.3 + 0.5, FRUTA_COR[a.fruta] || "#e04040")); }   // frutas penduradas embaixo da copa
       casas3D(); mar3D(agora);
+      { const lc = lugares.find(l => l.nome === "Catedral");                                   // pombinhos ciscando na frente da Catedral
+        if (lc && Math.abs((lc.x0 + lc.x1) / 2 - pos.x) < 120 && Math.abs(lc.y1 - pos.y) < 150) { const t = agora / 1000, cx = (lc.x0 + lc.x1) / 2;
+          [[-7, -1.5], [-4.5, 0.2], [5, -0.8], [8, 0.6], [-11, -4]].forEach(([dx, dz], k) => {
+            const u = t * 0.35 + k * 1.7, x = cx + dx + Math.sin(u) * 1.6, z = lc.y1 - 2.2 + dz + Math.sin(u * 0.7 + k) * 0.6;
+            bicho3D("pombo", x, Math.abs(Math.sin(t * 6 + k)) * 0.12, z, Math.cos(u) > 0 ? Math.PI / 2 : -Math.PI / 2, t, true, 0, 0, 1.3); }); } }
       for (const ob of obra3D()) rot.push(ob);
       if (Math.abs(REDE.x0 - pos.x) < 150 && Math.abs(REDE.y - pos.y) < 200) {
         R3.caixa(REDE.x0, 0, REDE.y - 0.3, REDE.x0 + 0.6, 6, REDE.y + 0.3, "#6e4a2a"); R3.caixa(REDE.x1, 0, REDE.y - 0.3, REDE.x1 + 0.6, 6, REDE.y + 0.3, "#6e4a2a");

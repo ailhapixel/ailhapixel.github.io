@@ -686,7 +686,7 @@ window.Ilha3D = (function () {
   }
 
   // ⛪ CATEDRAL: nave com telhado de duas águas, vitrais coloridos, fachada com frontão, rosácea, torre com relógio e cruz dourada
-  function catedralM(g, bx0, bz0, bx1, bz1, placas) {
+  function catedralM(g, bx0, bz0, bx1, bz1, placas, R) {
     const CR = [246, 234, 204], BR = [252, 250, 244], x0 = bx0 + 1.5, x1 = bx1 - 1.5, z0 = bz0 + 1, zf = bz1 - 5, cx = (x0 + x1) / 2, H = 11, TE = [150, 74, 58];
     caixa(g, x0 - 0.4, 0, z0 - 0.4, x1 + 0.4, 0.8, zf, [214, 206, 190]);
     caixa(g, x0, 0.8, z0, x1, H, zf, CR); caixa(g, x0 - 0.3, H, z0 - 0.3, x1 + 0.3, H + 0.5, zf, BR);
@@ -721,6 +721,12 @@ window.Ilha3D = (function () {
     // escadaria, postes e jardim
     for (let k = 0; k < 3; k++) caixa(g, x0 - 1.5 + k * 0.4, 0, zF1 + k * 0.9, x1 + 1.5 - k * 0.4, 0.8 - k * 0.27, zF1 + 0.9 + k * 0.9, k % 2 ? [232, 226, 214] : [222, 216, 204]);
     for (const s of [-1, 1]) { posteJardim(g, cx + s * 9.5, bz1 - 1); canteiroF(g, cx + s * 9.5 - 2.5, z0 + 2, cx + s * 9.5 + 2.5, z0 + 3.2, s + 5); }
+    // jardim da igreja: árvores nos gramados dos lados, bancos de praça e postes
+    if (R) { const [rx0, rz0, rx1, rz1] = R, xe = rx0 + 6, xd = rx1 - 6;
+      for (const [x, z, t] of [[xe, rz0 + 8, 6], [xe, rz0 + 27, 5.5], [xd, rz0 + 8, 6], [xd, rz0 + 27, 5.5], [xe + 1, rz1 - 6, 4.5], [xd - 1, rz1 - 6, 4.5]]) {
+        arvoreBloco(g, x, z, t, x * 3 + z); bloqA(x - 0.6, z - 0.6, x + 0.6, z + 0.6); }
+      for (const [x, z] of [[xe, rz0 + 17.5], [xd, rz0 + 17.5], [xe, rz0 + 36], [xd, rz0 + 36]]) banco(g, x, z);
+      for (const [x, z] of [[xe + 3.5, rz0 + 13], [xd - 3.5, rz0 + 13], [xe + 3.5, rz0 + 31], [xd - 3.5, rz0 + 31]]) posteJardim(g, x, z); }
   }
 
   // 🏫 ESCOLAS: prédio de 2 andares com faixa azul, entrada com relógio, bandeira do Brasil, quadra com alambrado e ônibus escolar
