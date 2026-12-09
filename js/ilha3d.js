@@ -1060,7 +1060,7 @@ window.Ilha3D = (function () {
     delegacia: { f: delegaciaM, chao: ESTAC, patio: true }, avai: { f: avaiM, chao: PISO, patio: true }, concessionaria: { f: concessionariaM, chao: ESTAC, patio: true },
     fazenda: { f: fazendaM, chao: GRAMA_M, lote: true }, academia: { f: academiaM, chao: PISO, patio: true }, central: { f: centralM, chao: ESTAC, patio: true },
     entregas: { f: entregasM, chao: ESTAC, patio: true }, barraca: { f: barracaM, chao: [238, 216, 166], auto: true }, praca: { f: pracaNatalM, semPredio: true }, eventos: { f: eventosM, chao: [186, 182, 196], lote: true } };
-  for (const k in LOJINHAS) MODELOS[k] = { f: LOJINHAS[k], chao: CALC, auto: true };
+  for (const k in LOJINHAS) MODELOS[k] = { f: LOJINHAS[k], chao: CALC };   // lojinhas sempre de frente para o sul (a câmera olha para o norte); os fundos têm a mesma fachada
   // monta o modelo; se a frente não é para o sul, monta virado e gira (a casa olha para a rua mais perto)
   function construirModelo(g, m) {
     const [bx0, bz0, bx1, bz1] = m.b;
