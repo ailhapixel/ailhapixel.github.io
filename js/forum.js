@@ -7,6 +7,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const qs = new URLSearchParams(location.search), hs = new URLSearchParams(location.hash.slice(1));
   const erroUrl = qs.get("error_description") || hs.get("error_description") || qs.get("error") || hs.get("error");
   const sb = window.supabase.createClient(URL_SB, CHAVE, { auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true } });
+  window.__sb = sb;
   const $ = id => document.getElementById(id);
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   const POR_PAGINA = 60;
@@ -155,6 +156,25 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       const b = el("button", "btn-sec", x.palavra + " ✕"); b.title = "Remover da lista";
       b.onclick = () => acao(() => sb.from("palavras_proibidas").delete().eq("palavra", x.palavra), `Tirar "${x.palavra}" da lista de palavras proibidas?`);
       return k ? [" ", b] : [b]; }));
+    // ---------- 📣 avisos no celular (avisos_push.sql + Edge Function enviar-aviso) ----------
+    const av = await sb.rpc("avisos_resumo");
+    if (av.error) $("av-info").textContent = "Ainda não ligado (rodar avisos_push.sql).";
+    else { $("av-info").textContent = `📱 ${av.data.inscritos} celular(es) com os avisos ligados.`;
+      $("av-ultimos").replaceChildren(...(av.data.envios || []).map(x => el("li", "fraco", `${new Date(x.quando).toLocaleString("pt-BR")} · ${x.titulo} · ✅ ${x.enviados}${x.falhas ? " · ❌ " + x.falhas : ""}`))); }
+    const mandarAviso = async teste => {
+      const titulo = $("av-titulo").value.trim(), corpo = $("av-corpo").value.trim();
+      if (titulo.length < 2 || corpo.length < 2) return alert("Escreva o título e o texto do aviso.");
+      if (!teste && !confirm(`Mandar para TODOS os celulares?
+
+${titulo}
+${corpo}`)) return;
+      const { data, error } = await sb.functions.invoke("enviar-aviso", { body: { titulo, corpo, url: $("av-url").value, teste } });
+      if (error) { let m = error.message; try { m = (await error.context.json()).erro || m; } catch (e) { } return alert("Não deu certo: " + m); }
+      alert(`Aviso enviado para ${data.enviados} celular(es)${data.falhas ? ` · ${data.falhas} não receberam` : ""}.`);
+      if (!teste) carregarPainel(den, msgs);
+    };
+    $("av-teste").onclick = () => mandarAviso(true);
+    $("av-enviar").onclick = () => mandarAviso(false);
     $("apagar-senha").onclick = async () => { let i = (prompt("Apagar a senha de qual @? (ex.: @leandro_4q)", "") || "").trim().toLowerCase(); if (!i) return;
       if (!i.startsWith("@")) i = "@" + i; const { error } = await sb.rpc("apagar_senha", { p_insta: i });
       alert(error ? "Não deu certo: " + error.message : `Senha de ${i} apagada. A pessoa já pode criar outra (estando com o boneco).`); };

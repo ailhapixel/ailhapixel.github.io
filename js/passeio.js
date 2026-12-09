@@ -50,6 +50,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   try {
     sb = window.supabase.createClient("https://jzejikkxjgrjzijqvycg.supabase.co", "sb_publishable_6tbWZtiXOW5ENWrURkn2WQ_40z2LzJ1",
       { auth: { flowType: "pkce", detectSessionInUrl: false, persistSession: true } });
+    window.__sb = sb;
     const s = (await sb.auth.getSession()).data.session;
     if (s) eu = s.user;
   } catch (e) { /* sem login: segue como visitante */ }

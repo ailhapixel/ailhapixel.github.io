@@ -10,6 +10,11 @@
 <meta property="og:title" content="Fórum da Ilha Pixel">
 <meta property="og:image" content="logo.png">
 <meta name="theme-color" content="#0e122c">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Ilha Pixel">
 <link rel="icon" href="icone.png">
 <style>
   :root { --fundo:#0b0d1c; --painel:#14182e; --borda:#2a3058; --texto:#eef0ff; --fraco:#9aa0c8; --ouro:#ffcd50; --verde:#78dc78; --verm:#ff6b6b; }
@@ -62,6 +67,7 @@
   </div>
   <a class="voltar" href="./">🗺️ MAPA</a> <a class="voltar" href="https://chat.whatsapp.com/HRYWUnSzxkO5TVKkVlkvO3" target="_blank" rel="noopener" style="border-color:#25d366;color:#5ee88e">💬 WHATSAPP</a>
   <a class="voltar" href="https://docs.google.com/forms/d/e/1FAIpQLSfxFLkMwgvqAb3BQZqD4GaMS6HicBHBYbwc55ydf0VSCYIlYQ/viewform" target="_blank" rel="noopener">💡 SUGESTÕES</a>
+  <a class="voltar" href="#" data-app="1" title="Instalar o app da ilha">📲</a>
 </header>
 
 <main>
@@ -107,6 +113,13 @@
   <!-- painel do moderador -->
   <div class="cartao admin" id="painel" hidden>
     <h3>🛡️ PAINEL DO MODERADOR</h3>
+    <h3 style="margin-top:14px">📣 Enviar aviso para o celular (app da ilha)</h3>
+    <p class="fraco" style="margin:0 0 6px" id="av-info">Chega em quem tocou em 🔔 Ligar os avisos.</p>
+    <input type="text" id="av-titulo" maxlength="80" placeholder="Título (ex.: 🗳️ Temos prefeito!)" style="width:100%;margin-bottom:6px">
+    <textarea id="av-corpo" maxlength="240" rows="2" placeholder="Texto (ex.: O Leandro venceu! Vem ver a posse na Prefeitura.)" style="width:100%"></textarea>
+    <div class="linha" style="margin-top:6px"><select id="av-url"><option value="/passeio.html?app=1">abrir o Passeio</option><option value="/forum.html">abrir o Fórum</option><option value="/">abrir o Mapa</option></select>
+      <button class="btn-sec" id="av-teste">🧪 testar só no meu celular</button> <button class="btn-sec" id="av-enviar">📣 enviar para todos</button></div>
+    <ul class="lista" id="av-ultimos"></ul>
     <div id="p-denuncias"></div>
     <h3 style="margin-top:14px">🆘 Pedidos para recuperar boneco</h3>
     <p class="fraco" style="margin:0 0 6px">A pessoa abriu a ilha em outro navegador e o boneco ficou no antigo. Confira com ela (WhatsApp ou direct) antes de aprovar: tudo da conta antiga (moedas, banco, casa, mochila) passa para a nova.</p>
@@ -139,6 +152,7 @@
 </footer>
 
 <script src="js/supabase-2.119.2.js"></script>
-<script src="js/forum.js?v=10"></script>
+<script src="js/forum.js?v=11"></script>
+<script src="js/app.js?v=1"></script>
 </body>
 </html>

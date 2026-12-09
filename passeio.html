@@ -5,6 +5,13 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://jzejikkxjgrjzijqvycg.supabase.co wss://jzejikkxjgrjzijqvycg.supabase.co; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://video.blender.org; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e122c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Ilha Pixel">
+<link rel="apple-touch-icon" href="app-192.png">
 <title>Ilha Pixel · Passeio pela ilha</title>
 <link rel="icon" href="icone.png">
 <style>
@@ -106,7 +113,7 @@
 <canvas id="tela"></canvas>
 <div class="cam3d" id="cam3d" hidden><button class="bt" id="c-esq" title="Girar a câmera">⟲</button><button class="bt" id="c-dir" title="Girar a câmera">⟳</button><button class="bt" id="c-mais" title="Aproximar">＋</button><button class="bt" id="c-menos" title="Afastar">－</button></div>
 <div class="barra">
-  <a href="./">🗺️ MAPA</a><a href="forum.html">💬 FÓRUM</a><a href="https://docs.google.com/forms/d/e/1FAIpQLSfxFLkMwgvqAb3BQZqD4GaMS6HicBHBYbwc55ydf0VSCYIlYQ/viewform" target="_blank" rel="noopener" title="Mande sua sugestão para a ilha">💡</a><button class="bt" id="b-mochila" title="Mochila">🎒</button><button class="bt" id="b-ranking" title="Ranking">🏆</button><button class="bt" id="b-missoes" title="Missões do dia">📋</button><button class="bt" id="b-lugares" title="Mapa dos lugares">🧭</button><button class="bt" id="b-3d" title="Ver a ilha em 3D (ou voltar ao 2D)" hidden>🧊3D</button>
+  <a href="./">🗺️ MAPA</a><a href="forum.html">💬 FÓRUM</a><a href="https://docs.google.com/forms/d/e/1FAIpQLSfxFLkMwgvqAb3BQZqD4GaMS6HicBHBYbwc55ydf0VSCYIlYQ/viewform" target="_blank" rel="noopener" title="Mande sua sugestão para a ilha">💡</a><button class="bt" data-app="1" title="Instalar o app da ilha">📲</button><button class="bt" id="b-mochila" title="Mochila">🎒</button><button class="bt" id="b-ranking" title="Ranking">🏆</button><button class="bt" id="b-missoes" title="Missões do dia">📋</button><button class="bt" id="b-lugares" title="Mapa dos lugares">🧭</button><button class="bt" id="b-3d" title="Ver a ilha em 3D (ou voltar ao 2D)" hidden>🧊3D</button>
   <button class="eu" id="meu"><span id="eu">🚶 Visitante</span> · 🔗</button>
 </div>
 <div id="info"></div>
@@ -239,6 +246,7 @@
 <script src="js/supabase-2.119.2.js"></script>
 <script src="js/salas.js?v=15"></script>
 <script src="js/ilha3d.js?v=15"></script>
-<script src="js/passeio.js?v=93"></script>
+<script src="js/passeio.js?v=94"></script>
+<script src="js/app.js?v=1"></script>
 </body>
 </html>
