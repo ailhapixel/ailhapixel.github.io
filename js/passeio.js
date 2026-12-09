@@ -3476,7 +3476,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; a += d * 0.25; rumos.set(id, a); return a; };
   const lerPixels = im => { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
     const x = c.getContext("2d"); x.drawImage(im, 0, 0); return x.getImageData(0, 0, im.width, im.height).data; };
-  const MODELOS3D = { "Hospital": "hospital", "Padaria": "padaria", "Quartel dos Bombeiros": "bombeiros" };   // prédios com modelo 3D próprio (ilha3d.js)
+  const MODELOS3D = { "Hospital": "hospital", "Padaria": "padaria", "Quartel dos Bombeiros": "bombeiros", "Mercado Público": "mercado", "Catedral": "catedral",
+    "Escola da Ilha": "escola", "Escola Central": "escola2", "Delegacia": "delegacia", "Bar do Avaí": "avai", "Concessionária": "concessionaria", "Fazenda da Ilha": "fazenda",
+    "Academia de Lutas": "academia", "Central de Segurança": "central", "Escritório de Entregas": "entregas", "Barraca do Peixe": "barraca", "Bella Pizza": "pizzaria",
+    "Confeitaria da Caroline": "confeitaria", "Livraria Café da Bruna": "livraria", "Pub de Rock do Marcos": "pub", "Estúdio de Tattoo da Tokyo": "tattoo" };   // prédios com modelo 3D próprio (ilha3d.js)
   async function ligar3D(liga) {
     if (liga && !pronto3d) {
       if (montando3d) return; montando3d = true;
@@ -3589,7 +3592,23 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     R3.caixa(x0 - 0.4, 22, z0 - 0.4, x1 + 0.4, 23.4, z1 + 0.4, "#9a5ad8");
     R3.caixa(cx - 3, 0, z1, cx + 3, 4, z1 + 0.15, "#3a3050"); R3.caixa(cx - 0.2, 0, z1 + 0.15, cx + 0.2, 4, z1 + 0.2, "#8ccaf2");
     ["#e04848", "#f0c840", "#48b060", "#4880e0"].forEach((c, k) => { const a = x0 + 2 + k * (w - 4) / 4; R3.caixa(a, 23.4, z1 - 1, a + 0.3, 27, z1 - 0.7, "#eeeeee"); R3.caixa(a + 0.3, 25.6, z1 - 1, a + 2.3, 27, z1 - 0.8, c); });
-    return { txt: "SHOPPING", x: cx, y: 23.6, z: z1 + 0.5, grande: true };
+    // átrio de vidro na entrada, marquise e jardineiras
+    const C = R3.caixa; C(cx - 7, 0, z1, cx + 7, 17, z1 + 3, "#9ad4f4");
+    for (let a = cx - 7; a <= cx + 7.01; a += 2.8) C(a - 0.12, 0, z1 + 2.9, a + 0.12, 17, z1 + 3.1, "#eeeaf4");
+    for (let b = 4.5; b < 17; b += 4.2) C(cx - 7, b, z1 + 2.9, cx + 7, b + 0.2, z1 + 3.1, "#eeeaf4");
+    C(cx - 7.5, 17, z1 - 0.5, cx + 7.5, 17.8, z1 + 3.5, "#9a5ad8");
+    C(cx - 10, 4.6, z1 + 3, cx + 10, 5.2, z1 + 8, "#eeeaf4"); C(cx - 10.05, 4.6, z1 + 7.9, cx + 10.05, 5.2, z1 + 8.06, "#9a5ad8");
+    for (const s of [-1, 1]) { R3.cil(cx + s * 9.3, z1 + 7.3, 0, 4.6, 0.3, 8, "#eeeaf4");
+      C(cx + s * 13 - 2.5, 0, z1 + 4, cx + s * 13 + 2.5, 0.9, z1 + 5.4, "#c8bca4"); R3.bola(cx + s * 13, 1.5, z1 + 4.7, 1.1, 0.8, "#4aa04a", 3); }
+    // rampa do estacionamento no subsolo (com um carro entrando)
+    const rx0 = x1 - 10, rx1 = x1 - 2, rc = (rx0 + rx1) / 2;
+    C(rx0, 0, z1, rx1, 3.4, z1 + 0.2, "#14141a"); C(rx0 - 0.6, 3.4, z1, rx1 + 0.6, 4.6, z1 + 0.4, "#2a64d0");
+    C(rx0, 0.02, z1 + 0.2, rx1, 0.06, z1 + 9, "#3a3a44");
+    for (let b = z1 + 1.5; b < z1 + 9; b += 2.2) { C(rc - 0.15, 0.06, b, rc + 0.15, 0.09, b + 1.1, "#f0c030"); }
+    C(rx0 - 0.5, 0, z1, rx0, 1.1, z1 + 9, "#c8c8d0"); C(rx1, 0, z1, rx1 + 0.5, 1.1, z1 + 9, "#c8c8d0");
+    R3.cil(rx1 + 1.6, z1 + 8.4, 0, 5.4, 0.12, 6, "#d8d8dc"); C(rx1 + 0.8, 4.2, z1 + 8.35, rx1 + 2.4, 5.8, z1 + 8.45, "#2a64d0");
+    carro3D(rc - 1.6, z1 + 3.6, Math.PI, "#e04848");
+    return [{ txt: "SHOPPING", x: cx, y: 23.6, z: z1 + 0.5, grande: true }, { txt: "ESTACIONAMENTO", x: rc, y: 3.75, z: z1 + 0.6, tam: 1.1 }, { txt: "P", x: rx1 + 1.6, y: 4.5, z: z1 + 8.6 }];
   }
   const OPERARIO = { pele: "#e8b890", cab: "#3a2a1e", roupa: "#f08a20", calca: "#3a4a6a", ac: "capacete" };
   // canteiro de obras da Prefeitura: tapume azul e branco, placa, contêiner, guindaste girando, betoneira, tijolos, cones e operários
@@ -3737,7 +3756,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   function obra3D() {
     const t = performance.now() / 1000, out = [];
     concessionaria3D(); nuvens3D(t);
-    const sh = shopping3D(); if (sh) out.push(sh);
+    const sh = shopping3D(); if (sh) out.push(...sh);
     const es = estadio3D(t); if (es) out.push(es);
     const bc = banco3D(); if (bc) out.push(bc);
     const pf = prefeitura3D(); if (pf) out.push(...pf);
@@ -4193,7 +4212,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     } else for (const r of rot) {
       if (r.etiqueta) { const p = R3.proj(r.x, r.y, r.z); if (p) etiqueta(p.x, p.y, r.txt); }
       else if (r.emoji) texto3D(r.txt, r.x, r.y, r.z, r.emoji, "", true);
-      else texto3D(r.txt, r.x, r.y, r.z, 2.6, "#ffffff");
+      else texto3D(r.txt, r.x, r.y, r.z, r.tam || 2.6, "#ffffff");
       if (r.placa) { const [tx, px, py, pz] = r.placa; texto3D(tx, px, py, pz, 0.9, "#ffffff"); }
     }
     for (const { o, nm, cab } of lista) {

@@ -536,7 +536,391 @@ window.Ilha3D = (function () {
       caixa(g, a - 0.62, 0.55, b - 0.13, a + 0.62, 0.8, b + 0.13, [236, 236, 236]); }                  // hidrantes
     for (const a of [portas[0] - 1.5, portas[0], portas[0] + 1.5]) { cil(g, a, zf + 9, 0, 1.0, 0.42, 6, [244, 112, 32], 0.07); caixa(g, a - 0.45, 0, zf + 8.55, a + 0.45, 0.12, zf + 9.45, [244, 112, 32]); }   // cones
   }
-  const MODELOS = { hospital: { f: hospitalM, chao: [128, 202, 98] }, padaria: { f: padariaM, chao: [236, 226, 206] }, bombeiros: { f: bombeirosM, chao: [206, 204, 198], patio: true } };
+  // ---------- peças extras dos prédios ----------
+  // telhado de 4 águas em qualquer direção (cumeeira no lado mais comprido)
+  function telhado4(g, x0, z0, x1, z1, y, cor, k, o) {
+    cor = rgb(cor || TELHA_BARRO); k = k || 0.55; o = o === undefined ? 0.6 : o; const esc = escurece(cor, 0.82);
+    const xa = x0 - o, xb = x1 + o, za = z0 - o, zb = z1 + o, A = [xa, y, za], B = [xb, y, za], C = [xb, y, zb], D = [xa, y, zb];
+    if (xb - xa >= zb - za) { const r = (zb - za) / 2, yr = y + r * k, mz = (za + zb) / 2, E = [xa + r, yr, mz], F = [xb - r, yr, mz];
+      quad(g, A, B, F, E, cor, 1); quad(g, D, C, F, E, cor, 1); tri(g, A, D, E, esc); tri(g, B, C, F, esc);
+      if (F[0] > E[0]) caixa(g, E[0], yr - 0.1, mz - 0.2, F[0], yr + 0.15, mz + 0.2, esc); }
+    else { const r = (xb - xa) / 2, yr = y + r * k, mx = (xa + xb) / 2, E = [mx, yr, za + r], F = [mx, yr, zb - r];
+      quad(g, A, D, F, E, cor, 1); quad(g, B, C, F, E, cor, 1); tri(g, A, B, E, esc); tri(g, D, C, F, esc);
+      if (F[2] > E[2]) caixa(g, mx - 0.2, yr - 0.1, E[2], mx + 0.2, yr + 0.15, F[2], esc); }
+  }
+  // disco em pé virado para +Z (relógio, rosácea); cores = lista (fatias alternadas)
+  function disco(g, cx, cy, z, r, n, cores, al) { cores = cores.map(rgb);
+    for (let k = 0; k < n; k++) { const a = k / n * 6.2832, b = (k + 1) / n * 6.2832;
+      tri(g, [cx, cy, z], [cx + Math.cos(a) * r, cy + Math.sin(a) * r, z], [cx + Math.cos(b) * r, cy + Math.sin(b) * r, z], cores[k % cores.length], al); } }
+  // meia-lua (topo de arco) virada para +Z
+  function arcoZ(g, cx, y, z, r, cor, al) { cor = rgb(cor); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI, b = (k + 1) / 8 * Math.PI;
+    tri(g, [cx, y, z], [cx + Math.cos(a) * r, y + Math.sin(a) * r, z], [cx + Math.cos(b) * r, y + Math.sin(b) * r, z], cor, al); } }
+  function relogio(g, cx, cy, z, r) { disco(g, cx, cy, z, r + 0.25, 16, [[200, 160, 60]]); disco(g, cx, cy, z + 0.03, r, 16, [[252, 250, 240]]);
+    caixa(g, cx - 0.06, cy, z + 0.05, cx + 0.06, cy + r * 0.75, z + 0.1, [40, 40, 46]); caixa(g, cx, cy - 0.06, z + 0.05, cx + r * 0.55, cy + 0.06, z + 0.1, [40, 40, 46]); }
+  function bandeira(g, x, z, h, cores) {                         // mastro com bandeira (cores: [fundo, meio])
+    cil(g, x, z, 0, h, 0.13, 6, [216, 216, 220]); caixa(g, x + 0.15, h - 2.4, z - 0.05, x + 3.7, h - 0.2, z + 0.05, cores[0]);
+    if (cores[1]) caixa(g, x + 1.1, h - 1.8, z - 0.08, x + 2.75, h - 0.8, z + 0.08, cores[1]); if (cores[2]) caixa(g, x + 1.6, h - 1.55, z - 0.1, x + 2.25, h - 1.05, z + 0.1, cores[2]); }
+  const BRASIL = [[0, 150, 60], [250, 214, 30], [30, 60, 160]], AVAI = [[30, 90, 200], [250, 250, 250]];
+  // carro simples (frente para +Z); giro = cores do giroflex (viatura)
+  function carroF(g, x, z, ang, cor, faixa, giro) {
+    const B = (a, b, c, d, e, f, k, al) => caixaR(g, x, 0, z, ang, a, b, c, d, e, f, k, al);
+    for (const [a, b] of [[-1.5, -2.2], [1.5, -2.2], [-1.5, 2.2], [1.5, 2.2]]) B(a - 0.32, 0, b - 0.62, a + 0.32, 1.24, b + 0.62, [30, 30, 36]);
+    B(-1.65, 0.45, -3.4, 1.65, 1.6, 3.4, cor); B(-1.45, 1.6, -1.9, 1.45, 2.75, 1.3, cor);
+    B(-1.3, 1.7, 1.28, 1.3, 2.65, 1.36, VIDRO, ACESO); B(-1.3, 1.7, -1.98, 1.3, 2.65, -1.9, VIDRO); B(-1.48, 1.75, -1.6, 1.48, 2.6, 1.0, VIDRO);
+    if (faixa) B(-1.68, 0.9, -3.42, 1.68, 1.25, 3.42, faixa);
+    B(-1.5, 0.9, 3.38, -0.8, 1.3, 3.45, [255, 246, 200], ACESO); B(0.8, 0.9, 3.38, 1.5, 1.3, 3.45, [255, 246, 200], ACESO);
+    B(-1.5, 0.9, -3.45, -0.8, 1.3, -3.38, [220, 40, 40]); B(0.8, 0.9, -3.45, 1.5, 1.3, -3.38, [220, 40, 40]);
+    if (giro) { B(-1.1, 2.75, -0.5, -0.05, 3.1, 0.1, giro[0], ACESO); B(0.05, 2.75, -0.5, 1.1, 3.1, 0.1, giro[1], ACESO); }
+  }
+  function onibusEscolar(g, x, z, ang) {
+    const B = (a, b, c, d, e, f, k, al) => caixaR(g, x, 0, z, ang, a, b, c, d, e, f, k, al), AM = [250, 196, 30];
+    for (const zz of [-3.8, 3.6]) for (const s of [-1, 1]) B(s * 1.6 - 0.4, 0, zz - 0.75, s * 1.6 + 0.4, 1.5, zz + 0.75, [30, 30, 34]);
+    B(-1.9, 0.6, -5.8, 1.9, 4.3, 4.6, AM); B(-1.8, 0.6, 4.6, 1.8, 2.4, 6.2, AM); B(-1.92, 1.5, -5.8, 1.92, 1.8, 6.2, [30, 30, 34]);
+    for (let zz = -5.2; zz < 4.2; zz += 1.6) B(-1.93, 2.4, zz, 1.93, 3.6, zz + 1.25, VIDRO, ACESO);
+    B(-1.6, 2.5, 4.58, 1.6, 4.0, 4.65, VIDRO, ACESO); B(-1.5, 1.1, 6.18, -0.9, 1.6, 6.25, [255, 246, 200], ACESO); B(0.9, 1.1, 6.18, 1.5, 1.6, 6.25, [255, 246, 200], ACESO);
+    B(-0.9, 4.3, -1.0, 0.9, 4.7, 1.0, [250, 250, 250]);
+  }
+  function moto(g, x, z, ang, cor) { const B = (a, b, c, d, e, f, k) => caixaR(g, x, 0, z, ang, a, b, c, d, e, f, k);
+    B(-0.15, 0, -1.3, 0.15, 0.9, -0.5, [30, 30, 34]); B(-0.15, 0, 0.6, 0.15, 0.9, 1.4, [30, 30, 34]); B(-0.35, 0.7, -1.1, 0.35, 1.35, 1.0, cor);
+    B(-0.3, 1.35, -0.9, 0.3, 1.55, 0.1, [40, 40, 46]); B(-0.7, 1.6, 0.9, 0.7, 1.7, 1.0, [60, 60, 66]); B(-0.6, 1.3, -1.6, 0.6, 2.2, -0.8, [240, 120, 30]); }   // baú de entrega
+  function alambrado(g, x0, z0, x1, z1, h) {                     // cerca de tela em volta de uma quadra
+    const P = [120, 126, 136], T = [168, 176, 186];
+    for (const [a, b, c, d] of [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]]) {
+      const n = Math.max(1, Math.round(Math.hypot(c - a, d - b) / 3));
+      for (let k = 0; k <= n; k++) { const px = a + (c - a) * k / n, pz = b + (d - b) * k / n; caixa(g, px - 0.1, 0, pz - 0.1, px + 0.1, h, pz + 0.1, P); }
+      caixa(g, Math.min(a, c) - 0.06, h - 0.12, Math.min(b, d) - 0.06, Math.max(a, c) + 0.06, h, Math.max(b, d) + 0.06, P);
+      for (let y = 0.6; y < h - 0.2; y += 0.6) caixa(g, Math.min(a, c) - 0.02, y, Math.min(b, d) - 0.02, Math.max(a, c) + 0.02, y + 0.04, Math.max(b, d) + 0.02, T); }
+  }
+  function cesta(g, x, z, s) {                                    // tabela de basquete (s = lado que olha: +1/-1 em Z)
+    caixa(g, x - 0.15, 0, z - 0.15, x + 0.15, 5.4, z + 0.15, [80, 84, 92]); caixa(g, x - 1.4, 4.4, z + s * 0.6, x + 1.4, 6.2, z + s * 0.75, [250, 250, 250]);
+    caixa(g, x - 0.6, 4.7, z + s * 0.62, x + 0.6, 5.5, z + s * 0.78, [220, 60, 50]); caixa(g, x - 0.45, 4.55, z + s * 0.8, x + 0.45, 4.62, z + s * 1.6, [240, 110, 30]); }
+  function linhasQuadra(g, x0, z0, x1, z1, cor) { const L = (a, b, c, d) => caixa(g, a, 0.07, b, c, 0.1, d, cor);
+    L(x0, z0, x1, z0 + 0.15); L(x0, z1 - 0.15, x1, z1); L(x0, z0, x0 + 0.15, z1); L(x1 - 0.15, z0, x1, z1); L(x0, (z0 + z1) / 2 - 0.08, x1, (z0 + z1) / 2 + 0.08);
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283; L(cx + Math.cos(a) * 2.2 - 0.12, cz + Math.sin(a) * 2.2 - 0.12, cx + Math.cos(a) * 2.2 + 0.12, cz + Math.sin(a) * 2.2 + 0.12); } }
+  function letreiro(g, placas, cx, y, z, larg, fundo, borda, txt, aceso) {     // placa colorida com o nome por cima
+    caixa(g, cx - larg / 2 - 0.25, y - 0.25, z - 0.3, cx + larg / 2 + 0.25, y + 2.35, z + 0.02, borda);
+    caixa(g, cx - larg / 2, y, z - 0.25, cx + larg / 2, y + 2.1, z + 0.1, fundo, aceso ? ACESO : undefined);
+    placas.push({ txt, x: cx, y: y + 0.45, z: z + 0.35 });
+  }
+  function janelasFrente(g, x0, x1, z, ys, passo, larg, alt, moldura) {
+    for (const y of ys) for (let x = x0; x + larg <= x1; x += passo) { if (moldura) caixa(g, x - 0.2, y - 0.2, z, x + larg + 0.2, y + alt + 0.2, z + 0.12, moldura); caixa(g, x, y, z, x + larg, y + alt, z + 0.17, VIDRO, ACESO); } }
+  function janelasLado(g, xs, z0, z1, ys, passo, larg, alt) { for (const y of ys) for (let z = z0; z + larg <= z1; z += passo) caixa(g, xs - 0.12, y, z, xs + 0.12, y + alt, z + larg, VIDRO, ACESO); }
+
+  // 🏛️ MERCADO PÚBLICO: prédio amarelo em volta de um pátio, torreões nos cantos com telhado de pirâmide, arcos no térreo e portal na frente
+  function mercadoM(g, bx0, bz0, bx1, bz1, placas) {
+    const OC = [240, 192, 92], BR = [252, 248, 236], x0 = bx0 + 0.5, x1 = bx1 - 0.5, z0 = bz0 + 0.5, z1 = bz1 - 0.5, A = 7, H = 7.6, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    caixa(g, x0 + A, 0, z0 + A, x1 - A, 0.06, z1 - A, [204, 198, 186]);
+    for (const [a, b, c, d] of [[x0, z0, x1, z0 + A], [x0, z1 - A, x1, z1], [x0, z0 + A, x0 + A, z1 - A], [x1 - A, z0 + A, x1, z1 - A]]) {
+      caixa(g, a, 0, b, c, 0.6, d, [178, 98, 66]); caixa(g, a, 0.6, b, c, H, d, OC);
+      caixa(g, a - 0.15, 3.8, b - 0.15, c + 0.15, 4.2, d + 0.15, BR); caixa(g, a - 0.3, H, b - 0.3, c + 0.3, H + 0.5, d + 0.3, BR);
+      telhado4(g, a, b, c, d, H + 0.45, TELHA_BARRO, 0.5); }
+    // arcos no térreo e janelas em cima (frente e fundos)
+    for (let x = x0 + 12; x < x1 - 11; x += 4.4) { if (Math.abs(x - cx) < 5) continue;
+      for (const [z, s] of [[z1, 1], [z0, -1]]) { const zz = s > 0 ? z + 0.02 : z - 0.14;
+        caixa(g, x - 1.15, 0.6, zz, x + 1.15, 2.6, zz + 0.12, [96, 62, 40]); arcoZ(g, x, 2.6, s > 0 ? zz + 0.12 : zz, 1.15, [96, 62, 40]);
+        caixa(g, x - 0.75, 4.8, zz, x + 0.75, 6.6, zz + 0.12, BR); caixa(g, x - 0.55, 5.0, zz, x + 0.55, 6.4, zz + 0.16, VIDRO, ACESO); } }
+    janelasLado(g, x0, z0 + 11, z1 - 11, [4.8], 4.4, 1.2, 1.8); janelasLado(g, x1, z0 + 11, z1 - 11, [4.8], 4.4, 1.2, 1.8);
+    // torreões
+    for (const [a, b] of [[x0 - 1, z0 - 1], [x1 - 9, z0 - 1], [x0 - 1, z1 - 9], [x1 - 9, z1 - 9]]) {
+      caixa(g, a, 0, b, a + 10, 0.6, b + 10, [178, 98, 66]); caixa(g, a + 0.2, 0.6, b + 0.2, a + 9.8, 11, b + 9.8, OC);
+      for (const y of [3.8, 7.6]) caixa(g, a, y, b, a + 10, y + 0.45, b + 10, BR); caixa(g, a - 0.3, 11, b - 0.3, a + 10.3, 11.6, b + 10.3, BR);
+      for (const y of [4.8, 8.4]) { caixa(g, a + 3.6, y, b + 9.8, a + 6.4, y + 2.2, b + 9.95, VIDRO, ACESO); caixa(g, a + 9.8, y, b + 3.6, a + 9.95, y + 2.2, b + 6.4, VIDRO, ACESO); caixa(g, a + 0.05, y, b + 3.6, a + 0.2, y + 2.2, b + 6.4, VIDRO, ACESO); }
+      telhado4(g, a + 0.2, b + 0.2, a + 9.8, b + 9.8, 11.55, [196, 92, 60], 0.95, 0.5); cil(g, a + 5, b + 5, 16, 17.4, 0.12, 4, [200, 160, 60]); }
+    // portal da frente
+    caixa(g, cx - 5, 0, z1 - 0.4, cx + 5, H + 3, z1 + 0.6, BR); caixa(g, cx - 4.5, 0.6, z1 - 0.3, cx + 4.5, H + 2.6, z1 + 0.65, OC);
+    caixa(g, cx - 2.2, 0.02, z1 + 0.6, cx + 2.2, 3.6, z1 + 0.72, [70, 46, 30]); arcoZ(g, cx, 3.6, z1 + 0.72, 2.2, [70, 46, 30]);
+    tri(g, [cx - 5.4, H + 3, z1 + 0.62], [cx + 5.4, H + 3, z1 + 0.62], [cx, H + 5.6, z1 + 0.62], BR); tri(g, [cx - 5.4, H + 3, z1 - 0.4], [cx + 5.4, H + 3, z1 - 0.4], [cx, H + 5.6, z1 - 0.4], BR);
+    quad(g, [cx - 5.4, H + 3, z1 - 0.4], [cx - 5.4, H + 3, z1 + 0.62], [cx, H + 5.6, z1 + 0.62], [cx, H + 5.6, z1 - 0.4], rgb([196, 92, 60]), 1);
+    quad(g, [cx + 5.4, H + 3, z1 - 0.4], [cx + 5.4, H + 3, z1 + 0.62], [cx, H + 5.6, z1 + 0.62], [cx, H + 5.6, z1 - 0.4], rgb([196, 92, 60]), 1);
+    relogio(g, cx, H + 3.9, z1 + 0.68, 0.9);
+    letreiro(g, placas, cx, 5.0, z1 + 0.95, 9.6, [120, 62, 32], [214, 170, 70], "MERCADO PÚBLICO");
+    // bancas no pátio
+    const cores = [[214, 52, 48], [44, 124, 86], [40, 110, 200], [240, 150, 40]];
+    [[cx - 7, cz - 5], [cx + 7, cz - 5], [cx - 7, cz + 5], [cx + 7, cz + 5]].forEach(([a, b], k) => {
+      caixa(g, a - 2.4, 0, b - 1, a + 2.4, 1.3, b + 1, [150, 96, 56]); for (let q = 0; q < 4; q++) bola(g, a - 1.8 + q * 1.2, 1.5, b, 0.45, 0.7, [[230, 80, 60], [250, 200, 60], [120, 190, 70], [240, 140, 40]][(q + k) % 4], q + k);
+      for (const s of [-1, 1]) caixa(g, a + s * 2.2 - 0.08, 0, b - 0.9, a + s * 2.2 + 0.08, 3.4, b - 0.75, FERRO);
+      toldo(g, a - 2.6, a + 2.6, 3.6, b - 1.2, 2.6, 0.6, cores[k], [250, 246, 238]); });
+    for (const s of [-1, 1]) for (const zz of [z1 + 2.2]) { posteJardim(g, cx + s * 8, zz); }
+  }
+
+  // ⛪ CATEDRAL: nave com telhado de duas águas, vitrais coloridos, fachada com frontão, rosácea, torre com relógio e cruz dourada
+  function catedralM(g, bx0, bz0, bx1, bz1, placas) {
+    const CR = [246, 234, 204], BR = [252, 250, 244], x0 = bx0 + 1.5, x1 = bx1 - 1.5, z0 = bz0 + 1, zf = bz1 - 5, cx = (x0 + x1) / 2, H = 11, TE = [150, 74, 58];
+    caixa(g, x0 - 0.4, 0, z0 - 0.4, x1 + 0.4, 0.8, zf, [214, 206, 190]);
+    caixa(g, x0, 0.8, z0, x1, H, zf, CR); caixa(g, x0 - 0.3, H, z0 - 0.3, x1 + 0.3, H + 0.5, zf, BR);
+    const ya = H + 0.45, yr = H + 6;
+    quad(g, [x0 - 0.8, ya, z0 - 0.8], [x0 - 0.8, ya, zf], [cx, yr, zf], [cx, yr, z0 - 0.8], rgb(TE), 1); quad(g, [x1 + 0.8, ya, z0 - 0.8], [x1 + 0.8, ya, zf], [cx, yr, zf], [cx, yr, z0 - 0.8], rgb(TE), 1);
+    tri(g, [x0, ya, z0 - 0.05], [x1, ya, z0 - 0.05], [cx, yr - 0.3, z0 - 0.05], CR);
+    const VIT = [[220, 60, 60], [60, 110, 220], [240, 196, 50], [70, 170, 90]];
+    for (let z = z0 + 2.5, k = 0; z < zf - 3; z += 4.4, k++) {
+      for (const [xs, s] of [[x0, -1], [x1, 1]]) { caixa(g, xs + (s < 0 ? -0.9 : 0), 0.8, z - 0.5, xs + (s > 0 ? 0.9 : 0), 7.5, z + 0.5, BR);   // contraforte
+        caixa(g, xs + (s < 0 ? -0.14 : 0), 3, z + 1.1, xs + (s > 0 ? 0.14 : 0), 8.6, z + 3.1, [60, 56, 80]);
+        for (let q = 0; q < 3; q++) caixa(g, xs + (s < 0 ? -0.2 : 0), 3.3 + q * 1.8, z + 1.3, xs + (s > 0 ? 0.2 : 0), 4.9 + q * 1.8, z + 2.9, VIT[(k + q) % 4], ACESO); } }
+    // fachada
+    const zF = zf, zF1 = zf + 1.3;
+    caixa(g, x0 - 1.2, 0.8, zF, x1 + 1.2, H + 2.5, zF1, BR); caixa(g, x0 - 0.7, 0.8, zF + 0.2, x1 + 0.7, H + 2.2, zF1 + 0.05, CR);
+    for (const x of [x0 - 0.7, x0 + 3, x1 - 3.6, x1 + 0.1]) caixa(g, x, 0.8, zF1, x + 0.6, H + 2.2, zF1 + 0.2, BR);   // pilastras
+    tri(g, [x0 - 1.6, H + 2.5, zF1 + 0.1], [x1 + 1.6, H + 2.5, zF1 + 0.1], [cx, H + 6.3, zF1 + 0.1], BR); tri(g, [x0 - 1.6, H + 2.5, zF], [x1 + 1.6, H + 2.5, zF], [cx, H + 6.3, zF], BR);
+    quad(g, [x0 - 1.6, H + 2.5, zF], [x0 - 1.6, H + 2.5, zF1 + 0.1], [cx, H + 6.3, zF1 + 0.1], [cx, H + 6.3, zF], rgb(TE), 1);
+    quad(g, [x1 + 1.6, H + 2.5, zF], [x1 + 1.6, H + 2.5, zF1 + 0.1], [cx, H + 6.3, zF1 + 0.1], [cx, H + 6.3, zF], rgb(TE), 1);
+    caixa(g, cx - 2.1, 0.8, zF1 + 0.05, cx + 2.1, 5.2, zF1 + 0.15, [110, 64, 36]); arcoZ(g, cx, 5.2, zF1 + 0.15, 2.1, [110, 64, 36]);
+    caixa(g, cx - 0.05, 0.8, zF1 + 0.15, cx + 0.05, 5.2, zF1 + 0.2, [70, 40, 24]);
+    for (const s of [-1, 1]) { const a = cx + s * 5.2; caixa(g, a - 1.1, 0.8, zF1 + 0.05, a + 1.1, 3.8, zF1 + 0.15, [110, 64, 36]); arcoZ(g, a, 3.8, zF1 + 0.15, 1.1, [110, 64, 36]);
+      caixa(g, a - 0.7, 6.0, zF1 + 0.05, a + 0.7, 8.6, zF1 + 0.15, VIT[s > 0 ? 1 : 2], ACESO); arcoZ(g, a, 8.6, zF1 + 0.15, 0.7, VIT[s > 0 ? 1 : 2], ACESO); }
+    disco(g, cx, 9.0, zF1 + 0.12, 2.0, 16, [[200, 160, 60]]); disco(g, cx, 9.0, zF1 + 0.16, 1.7, 12, VIT, ACESO); disco(g, cx, 9.0, zF1 + 0.2, 0.45, 8, [[250, 230, 150]], ACESO);
+    // torre central com sino, relógio e cruz
+    const tz0 = zF - 4.5, tz1 = zF1, tx0 = cx - 3, tx1 = cx + 3, Tt = H + 13;
+    caixa(g, tx0, H + 2.5, tz0, tx1, Tt, tz1, CR); for (const [a, b] of [[tx0, tz0], [tx1, tz0], [tx0, tz1], [tx1, tz1]]) caixa(g, a - 0.25, H + 2.5, b - 0.25, a + 0.25, Tt, b + 0.25, BR);
+    relogio(g, cx, H + 8.2, tz1 + 0.05, 1.5);
+    caixa(g, cx - 1.1, H + 10.3, tz1 - 0.02, cx + 1.1, Tt - 1.2, tz1 + 0.08, [50, 44, 50]); arcoZ(g, cx, Tt - 1.2, tz1 + 0.08, 1.1, [50, 44, 50]);
+    caixa(g, tx0 - 0.4, Tt, tz0 - 0.4, tx1 + 0.4, Tt + 0.5, tz1 + 0.4, BR);
+    cil(g, cx, (tz0 + tz1) / 2, Tt + 0.5, Tt + 6.5, 3.0, 8, [92, 116, 138], 0.12);
+    caixa(g, cx - 0.12, Tt + 6.3, (tz0 + tz1) / 2 - 0.12, cx + 0.12, Tt + 9.2, (tz0 + tz1) / 2 + 0.12, [224, 180, 60]); caixa(g, cx - 0.9, Tt + 7.9, (tz0 + tz1) / 2 - 0.12, cx + 0.9, Tt + 8.2, (tz0 + tz1) / 2 + 0.12, [224, 180, 60]);
+    // escadaria, postes e jardim
+    for (let k = 0; k < 3; k++) caixa(g, x0 - 1.5 + k * 0.4, 0, zF1 + k * 0.9, x1 + 1.5 - k * 0.4, 0.8 - k * 0.27, zF1 + 0.9 + k * 0.9, k % 2 ? [232, 226, 214] : [222, 216, 204]);
+    for (const s of [-1, 1]) { posteJardim(g, cx + s * 9.5, bz1 - 1); canteiroF(g, cx + s * 9.5 - 2.5, z0 + 2, cx + s * 9.5 + 2.5, z0 + 3.2, s + 5); }
+  }
+
+  // 🏫 ESCOLAS: prédio de 2 andares com faixa azul, entrada com relógio, bandeira do Brasil, quadra com alambrado e ônibus escolar
+  function escolaF(nome) { return function (g, bx0, bz0, bx1, bz1, placas, R) {
+    const AM = [248, 224, 150], AZ = [56, 104, 200], BR = [252, 250, 242], x0 = bx0 + 0.5, x1 = bx1 - 0.5, z0 = bz0 + 0.5, zf = bz1 - 0.5, cx = (x0 + x1) / 2, Ht = 8;
+    caixa(g, x0 - 0.2, 0, z0 - 0.2, x1 + 0.2, 1.2, zf + 0.2, AZ); caixa(g, x0, 1.2, z0, x1, Ht, zf, AM);
+    caixa(g, x0 - 0.15, 4.2, z0 - 0.15, x1 + 0.15, 4.6, zf + 0.15, AZ); caixa(g, x0 - 0.3, Ht, z0 - 0.3, x1 + 0.3, Ht + 0.45, zf + 0.3, BR);
+    telhado4(g, x0, z0, x1, zf, Ht + 0.4, TELHA_BARRO, 0.5);
+    janelasFrente(g, x0 + 1.5, cx - 4, zf, [1.9, 5.3], 3.2, 2.0, 1.9, BR); janelasFrente(g, cx + 4.5, x1 - 1, zf, [1.9, 5.3], 3.2, 2.0, 1.9, BR);
+    janelasFrente(g, x0 + 1.5, x1 - 1, z0 - 0.17, [1.9, 5.3], 3.2, 2.0, 1.9, null);
+    janelasLado(g, x0, z0 + 2, zf - 1, [1.9, 5.3], 3.4, 2.0, 1.9); janelasLado(g, x1, z0 + 2, zf - 1, [1.9, 5.3], 3.4, 2.0, 1.9);
+    // bloco da entrada com frontão e relógio
+    caixa(g, cx - 4, 0, zf, cx + 4, Ht + 2.4, zf + 1.6, BR); caixa(g, cx - 3.6, 1.2, zf + 0.2, cx + 3.6, Ht + 2.1, zf + 1.7, AM);
+    tri(g, [cx - 4.4, Ht + 2.4, zf + 1.7], [cx + 4.4, Ht + 2.4, zf + 1.7], [cx, Ht + 4.6, zf + 1.7], BR); tri(g, [cx - 4.4, Ht + 2.4, zf], [cx + 4.4, Ht + 2.4, zf], [cx, Ht + 4.6, zf], BR);
+    quad(g, [cx - 4.4, Ht + 2.4, zf], [cx - 4.4, Ht + 2.4, zf + 1.7], [cx, Ht + 4.6, zf + 1.7], [cx, Ht + 4.6, zf], rgb(TELHA_BARRO), 1); quad(g, [cx + 4.4, Ht + 2.4, zf], [cx + 4.4, Ht + 2.4, zf + 1.7], [cx, Ht + 4.6, zf + 1.7], [cx, Ht + 4.6, zf], rgb(TELHA_BARRO), 1);
+    relogio(g, cx, Ht + 0.9, zf + 1.75, 1.1);
+    caixa(g, cx - 1.8, 1.2, zf + 1.7, cx + 1.8, 4.0, zf + 1.8, [70, 90, 150]); caixa(g, cx - 1.5, 1.2, zf + 1.8, cx + 1.5, 3.8, zf + 1.86, VIDRO, ACESO);
+    caixa(g, cx - 3, 4.2, zf + 1.7, cx + 3, 4.5, zf + 3.4, AZ);
+    letreiro(g, placas, cx, 4.8, zf + 1.75 + 0.3, 7.6, AZ, BR, nome);
+    for (const s of [-1, 1]) lampadaParede(g, cx + s * 2.6, 2.8, zf + 1.7);
+    // pátio: quadra, alambrado, cestas, ônibus, bandeira
+    const zq0 = bz1 + 3, zq1 = Math.min(R[3] - 3, zq0 + 22), qx0 = x0 + 10, qx1 = x1 - 0.5, qcx = (qx0 + qx1) / 2;
+    caixa(g, qx0, 0, zq0, qx1, 0.06, zq1, [62, 120, 200]); caixa(g, qx0 + 1.5, 0.02, zq0 + 1.5, qx1 - 1.5, 0.07, zq1 - 1.5, [74, 140, 214]);
+    linhasQuadra(g, qx0 + 1.5, zq0 + 1.5, qx1 - 1.5, zq1 - 1.5, [250, 250, 250]);
+    cesta(g, qcx, zq0 + 0.6, 1); cesta(g, qcx, zq1 - 0.6, -1); alambrado(g, qx0 - 0.3, zq0 - 0.3, qx1 + 0.3, zq1 + 0.3, 3.2);
+    onibusEscolar(g, x0 + 4, zq0 + 8, 0);
+    bandeira(g, x0 + 1.5, zf + 3, 11, BRASIL);
+  }; }
+
+  // 🚔 DELEGACIA: prédio branco com faixa azul, letreiro, entrada de vidro, antena, bandeira e viaturas no estacionamento
+  function delegaciaM(g, bx0, bz0, bx1, bz1, placas, R) {
+    const BR = [246, 248, 252], AZ = [36, 74, 160], x0 = bx0 + 0.5, x1 = bx1 - 0.5, z0 = bz0 + 0.5, zf = bz1 - 0.5, cx = (x0 + x1) / 2, Ht = 8.4;
+    caixa(g, x0 - 0.2, 0, z0 - 0.2, x1 + 0.2, 0.6, zf + 0.2, [150, 156, 168]); caixa(g, x0, 0.6, z0, x1, Ht, zf, BR);
+    caixa(g, x0 - 0.12, 3.9, z0 - 0.12, x1 + 0.12, 4.6, zf + 0.12, AZ); caixa(g, x0 - 0.35, Ht, z0 - 0.35, x1 + 0.35, Ht + 1.0, zf + 0.35, AZ);
+    janelasFrente(g, x0 + 1.5, cx - 5, zf, [1.6, 5.2], 3.0, 2.0, 1.9, [200, 206, 218]); janelasFrente(g, cx + 5.5, x1 - 1, zf, [1.6, 5.2], 3.0, 2.0, 1.9, [200, 206, 218]);
+    janelasFrente(g, x0 + 1.5, x1 - 1, z0 - 0.17, [1.6, 5.2], 3.0, 2.0, 1.9, null); janelasLado(g, x0, z0 + 2, zf - 1, [1.6, 5.2], 3.4, 2, 1.9); janelasLado(g, x1, z0 + 2, zf - 1, [1.6, 5.2], 3.4, 2, 1.9);
+    caixa(g, cx - 4.5, 0.6, zf, cx + 4.5, Ht, zf + 0.1, [100, 160, 210], ACESO); for (let x = cx - 4.5; x <= cx + 4.6; x += 2.25) caixa(g, x - 0.1, 0.6, zf, x + 0.1, Ht, zf + 0.18, AZ);
+    caixa(g, cx - 5.5, 3.6, zf, cx + 5.5, 4.1, zf + 3.2, AZ); for (const s of [-1, 1]) cil(g, cx + s * 5, zf + 2.8, 0.06, 3.6, 0.2, 6, BR);
+    letreiro(g, placas, cx, Ht + 1.3, zf + 0.2, 10, AZ, BR, "DELEGACIA");
+    caixa(g, x1 - 6, Ht + 1, z0 + 2, x1 - 2, Ht + 2.4, z0 + 5, [190, 194, 200]);                                   // máquina do ar
+    for (let y = Ht + 1; y < Ht + 12; y += 1.5) caixa(g, x0 + 3 - 0.06, y, z0 + 3 - 0.06, x0 + 3 + 0.06, y + 1.5, z0 + 3 + 0.06, [170, 174, 182]);   // antena
+    caixa(g, x0 + 2.7, Ht + 11, z0 + 2.7, x0 + 3.3, Ht + 11.6, z0 + 3.3, [230, 40, 40], ACESO);
+    bandeira(g, x1 - 1, zf + 3, 11, BRASIL); bandeira(g, x1 - 4.5, zf + 3, 11, [[250, 250, 250], [200, 40, 40], [40, 140, 70]]);
+    // estacionamento
+    const zp = bz1 + 3; for (let k = 0; k < 5; k++) { const a = x0 + 2 + k * 6.5; caixa(g, a, 0.06, zp, a + 0.2, 0.1, zp + 8.5, [250, 250, 250]); }
+    carroF(g, x0 + 5.3, zp + 4.4, Math.PI, [250, 250, 250], AZ, [[255, 40, 40], [40, 90, 255]]); carroF(g, x0 + 11.8, zp + 4.4, Math.PI, [30, 32, 40], [250, 250, 250], [[255, 40, 40], [40, 90, 255]]);
+    carroF(g, x0 + 24.8, zp + 4.4, Math.PI, [250, 250, 250], AZ, [[255, 40, 40], [40, 90, 255]]);
+    for (const s of [-1, 1]) posteJardim(g, cx + s * 7, zf + 6);
+    caixa(g, cx + 6, 0, zf + 9, cx + 6.4, 1.2, zf + 9.4, [60, 60, 66]); caixa(g, cx + 6.2, 1.0, zf + 9.05, cx + 13, 1.25, zf + 9.35, [230, 40, 40]);   // cancela
+  }
+
+  // ⚽ BAR DO AVAÍ: bar azul e branco com toldo listrado, letreiro, bandeiras e mesas na frente
+  function avaiM(g, bx0, bz0, bx1, bz1, placas, R) {
+    const BR = [250, 250, 250], AZ = [34, 96, 204], x0 = bx0 + 0.5, x1 = bx1 - 0.5, z0 = bz0 + 0.5, zf = bz1 - 0.5, cx = (x0 + x1) / 2, Ht = 6.4;
+    caixa(g, x0 - 0.2, 0, z0 - 0.2, x1 + 0.2, 0.6, zf + 0.2, AZ); caixa(g, x0, 0.6, z0, x1, Ht, zf, BR);
+    for (let x = x0 + 1; x < x1; x += 3) caixa(g, x, 0.6, zf, x + 1.2, Ht, zf + 0.06, [226, 236, 252]);
+    caixa(g, x0 - 0.3, Ht, z0 - 0.3, x1 + 0.3, Ht + 0.6, zf + 0.3, AZ); telhado4(g, x0, z0, x1, zf, Ht + 0.55, [92, 100, 120], 0.35);
+    caixa(g, x0 + 2, 1.1, zf, x1 - 2, 3.8, zf + 0.14, [255, 224, 156], ACESO); for (let x = x0 + 2; x <= x1 - 1.9; x += 3) caixa(g, x - 0.1, 0.6, zf, x + 0.1, 3.8, zf + 0.2, AZ);
+    caixa(g, x0 + 2.2, 0.6, zf + 0.14, x1 - 2.2, 1.3, zf + 0.9, [140, 90, 50]);                                     // balcão pra rua
+    toldo(g, x0 + 0.5, x1 - 0.5, 5.2, zf + 0.12, 3.4, 1.4, AZ, BR);
+    letreiro(g, placas, cx, Ht + 1.0, zf + 0.3, 12, AZ, BR, "BAR DO AVAÍ");
+    caixa(g, x1 - 5, 4.0, zf + 0.12, x1 - 1.5, 5.2, zf + 0.3, [20, 22, 28]); caixa(g, x1 - 4.8, 4.1, zf + 0.3, x1 - 1.7, 5.1, zf + 0.34, [80, 200, 110], ACESO);   // TV com jogo
+    let k = 0; for (const mz of [bz1 + 5, bz1 + 12]) for (const mx of [x0 + 5, x0 + 13, x1 - 9]) mesaGuardaSol(g, mx, mz, k++ % 2 ? BR : AZ);
+    bandeira(g, x1 - 1, bz1 + 18, 9, AVAI); bandeira(g, x0 + 1, bz1 + 18, 9, AVAI);
+    caixa(g, x0 + 1, 0, bz1 + 1.5, x0 + 3.4, 1.6, bz1 + 3, [30, 96, 204]); caixa(g, x0 + 1.05, 1.6, bz1 + 1.55, x0 + 3.35, 1.75, bz1 + 2.95, BR);   // freezer
+  }
+
+  // 🚗 CONCESSIONÁRIA: vitrine de vidro, faixa cinza, letreiro, carros dentro e bandeirolas
+  function concessionariaM(g, bx0, bz0, bx1, bz1, placas, R) {
+    const CZ = [170, 176, 186], x0 = bx0 + 0.5, x1 = bx1 - 0.5, z0 = bz0 + 0.5, zf = bz1 - 0.5, cx = (x0 + x1) / 2, Ht = 7.6;
+    caixa(g, x0, 0, z0, x1, 0.4, zf, [226, 228, 232]); caixa(g, x0, 0.4, z0, x1, Ht, z0 + 1, CZ);
+    caixa(g, x0 - 0.3, Ht, z0 - 0.3, x1 + 0.3, Ht + 1.6, zf + 0.6, [44, 50, 62]); caixa(g, x0 - 0.35, Ht + 0.5, zf + 0.6, x1 + 0.35, Ht + 1.1, zf + 0.66, [40, 120, 220], ACESO);
+    for (const [a, b, c, d] of [[x0, z0, x0 + 0.15, zf], [x1 - 0.15, z0, x1, zf], [x0, zf - 0.15, x1, zf]]) caixa(g, a, 0.4, b, c, Ht, d, [150, 205, 236], ACESO);
+    for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 6) caixa(g, x - 0.15, 0.4, zf - 0.25, x + 0.15, Ht, zf + 0.05, [60, 66, 78]);
+    for (let z = z0; z <= zf; z += 4) for (const xs of [x0, x1]) caixa(g, xs - 0.15, 0.4, z - 0.15, xs + 0.15, Ht, z + 0.15, [60, 66, 78]);
+    carroF(g, x0 + 7, (z0 + zf) / 2 + 1, 0.5, [220, 40, 40]); carroF(g, cx, (z0 + zf) / 2 + 1, -0.3, [250, 250, 250]); carroF(g, x1 - 7, (z0 + zf) / 2 + 1, 0.4, [30, 34, 44]);
+    letreiro(g, placas, cx, Ht + 1.9, zf + 0.3, 14, [40, 120, 220], [250, 250, 250], "CONCESSIONÁRIA", true);
+    const zp = bz1 + 3; for (let x = x0 + 1; x < x1; x += 11) { cil(g, x, zp - 1.5, 0, 7, 0.1, 6, [220, 220, 224]); caixa(g, x + 0.1, 4.2, zp - 1.55, x + 1.0, 6.8, zp - 1.45, [40, 120, 220]); }
+    for (let x = x0 + 1.5; x < x1 - 1; x += 1.4) caixa(g, x, 6.2 - Math.abs(((x - x0) % 11) - 5.5) * 0.12, zp - 1.52, x + 0.6, 6.7 - Math.abs(((x - x0) % 11) - 5.5) * 0.12, zp - 1.48, [[240, 60, 60], [250, 210, 40], [60, 140, 240]][Math.floor(x) % 3]);
+  }
+
+  // 🚜 FAZENDA: celeiro vermelho, silo, moinho, cerca de madeira, plantação, fardos de feno e trator
+  function fazendaM(g, bx0, bz0, bx1, bz1, placas, R) {
+    const VE = [196, 54, 44], BR = [250, 248, 240], x0 = bx0 + 0.5, x1 = bx1 - 0.5, z0 = bz0 + 0.5, zf = bz1 - 0.5, cx = (x0 + x1) / 2, H = 6.5, MA = [170, 120, 72];
+    caixa(g, x0, 0, z0, x1, H, zf, VE); for (const [a, b] of [[x0, z0], [x1, z0], [x0, zf], [x1, zf]]) caixa(g, a - 0.2, 0, b - 0.2, a + 0.2, H, b + 0.2, BR);
+    const w = (x1 - x0) / 2, m1 = [x0 - 0.6, H, 0], m2 = [x0 + w * 0.35, H + 3.2, 0], m3 = [cx, H + 4.6, 0], P = (p, z) => [p[0], p[1], z], Q = (p, z) => [2 * cx - p[0], p[1], z];
+    const T = [[120, 60, 50], [140, 70, 58]];
+    for (const [a, b, k] of [[m1, m2, 0], [m2, m3, 1]]) { quad(g, P(a, z0 - 0.6), P(a, zf + 0.6), P(b, zf + 0.6), P(b, z0 - 0.6), rgb(T[k]), 1); quad(g, Q(a, z0 - 0.6), Q(a, zf + 0.6), Q(b, zf + 0.6), Q(b, z0 - 0.6), rgb(T[k]), 1); }
+    for (const z of [zf + 0.02, z0 - 0.02]) { tri(g, [x0, H, z], [x0 + w * 0.35, H + 3.0, z], [x1, H, z], VE); tri(g, [x0 + w * 0.35, H + 3.0, z], [2 * cx - x0 - w * 0.35, H + 3.0, z], [x1, H, z], VE);
+      tri(g, [x0 + w * 0.35, H + 3.0, z], [cx, H + 4.4, z], [2 * cx - x0 - w * 0.35, H + 3.0, z], VE); }
+    caixa(g, cx - 2.6, 0, zf, cx + 2.6, 4.8, zf + 0.12, BR); caixa(g, cx - 2.3, 0, zf + 0.12, cx + 2.3, 4.5, zf + 0.18, [150, 40, 34]);
+    for (const s of [-1, 1]) quad(g, [cx - s * 2.3, 0, zf + 0.22], [cx - s * 1.7, 0, zf + 0.22], [cx + s * 2.3, 4.5, zf + 0.22], [cx + s * 1.7, 4.5, zf + 0.22], rgb(BR), 1);
+    caixa(g, cx - 1.2, 6.6, zf, cx + 1.2, 8.4, zf + 0.14, BR); caixa(g, cx - 0.95, 6.8, zf + 0.14, cx + 0.95, 8.2, zf + 0.2, [60, 40, 30]);
+    // silo e moinho
+    const sx = x1 + 3.5, sz = z0 + 4; cil(g, sx, sz, 0, 12, 2.4, 12, [206, 210, 214]); bola(g, sx, 12, sz, 2.45, 0.6, [170, 176, 184], 2);
+    for (let y = 2; y < 12; y += 2.5) cil(g, sx, sz, y, y + 0.2, 2.5, 12, [160, 166, 174]);
+    const mx = R[2] - 6, mz = R[1] + 7; for (const [a, b] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]]) caixaR(g, mx + a, 0, mz + b, 0, -0.12, 0, -0.12, 0.12, 13, 0.12, [200, 200, 206]);
+    for (let y = 2; y < 13; y += 2.6) caixa(g, mx - 1.2, y, mz - 1.2, mx + 1.2, y + 0.12, mz + 1.2, [200, 200, 206]);
+    caixa(g, mx - 0.6, 13, mz - 0.6, mx + 0.6, 14, mz + 0.8, [180, 60, 50]);
+    for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283 + 0.3, ca = Math.cos(a), sa = Math.sin(a), P2 = (r, w) => [mx + ca * r - sa * w, 13.5 + sa * r + ca * w, mz + 0.95];
+      quad(g, P2(0.3, -0.25), P2(3.4, -0.35), P2(3.4, 0.35), P2(0.3, 0.25), rgb([236, 236, 236]), 1); }
+    // cerca em volta do lote
+    const [rx0, rz0, rx1, rz1] = R, X0 = rx0 + 1, X1 = rx1 - 1, Z0 = rz0 + 1, Z1 = rz1 - 1;
+    for (const [a, b, c, d] of [[X0, Z0, X1, Z0], [X0, Z1, X1, Z1], [X0, Z0, X0, Z1], [X1, Z0, X1, Z1]]) { const n = Math.round(Math.hypot(c - a, d - b) / 2.5);
+      for (let k = 0; k <= n; k++) { const px = a + (c - a) * k / n, pz = b + (d - b) * k / n; if (d === Z1 && b === Z1 && Math.abs(px - (X0 + X1) / 2) < 3) continue; caixa(g, px - 0.2, 0, pz - 0.2, px + 0.2, 1.9, pz + 0.2, [140, 98, 58]); }
+      for (const y of [0.7, 1.4]) caixa(g, Math.min(a, c) - 0.08, y, Math.min(b, d) - 0.08, Math.max(a, c) + 0.08, y + 0.25, Math.max(b, d) + 0.08, MA); }
+    // plantação: canteiros de terra com pés de milho e alface
+    for (let r = 0; r < 4; r++) { const zz = zf + 5 + r * 4.2; if (zz > Z1 - 10) break; caixa(g, X0 + 3, 0, zz, X1 - 14, 0.35, zz + 2.4, [120, 84, 52]);
+      for (let x = X0 + 4; x < X1 - 14.5; x += 1.6) { if (r % 2) bola(g, x, 0.75, zz + 1.2, 0.55, 0.6, [110, 190, 80], x + r);
+        else { cil(g, x, zz + 1.2, 0.35, 2.6, 0.12, 4, [90, 160, 60]); bola(g, x, 2.6, zz + 1.2, 0.5, 1.3, [100, 170, 66], x); caixa(g, x + 0.1, 1.6, zz + 1.0, x + 0.4, 2.1, zz + 1.4, [240, 200, 60]); } } }
+    for (const [a, b] of [[X1 - 10, Z1 - 6], [X1 - 7, Z1 - 4.5], [X1 - 4.5, Z1 - 7]]) { cil(g, a, b, 0, 1.6, 1.1, 10, [230, 196, 100]); cil(g, a, b, 1.6, 1.7, 1.0, 10, [214, 180, 86]); }
+    // trator
+    const tx = X1 - 8, tz = zf + 8, B = (a, b, c, d, e, f, k, al) => caixaR(g, tx, 0, tz, 0, a, b, c, d, e, f, k, al), VD = [60, 150, 60];
+    for (const s of [-1, 1]) { B(s * 1.4 - 0.4, 0, -2.2, s * 1.4 + 0.4, 2.6, -0.2, [30, 30, 34]); B(s * 1.2 - 0.3, 0, 1.0, s * 1.2 + 0.3, 1.3, 2.2, [30, 30, 34]); }
+    B(-0.9, 0.9, -1.2, 0.9, 2.2, 2.6, VD); B(-1.1, 2.2, -2.2, 1.1, 2.5, -0.2, VD); B(-0.9, 2.5, -2.0, 0.9, 4.4, -0.4, VIDRO, ACESO); B(-1.0, 4.4, -2.1, 1.0, 4.6, -0.3, VD);
+    B(0.4, 2.2, 1.6, 0.6, 3.6, 1.8, [60, 60, 64]); B(-0.5, 1.5, 2.6, 0.5, 2.0, 2.7, [255, 246, 200], ACESO);
+    placas.push({ txt: "FAZENDA DA ILHA", x: cx, y: H + 5.4, z: zf + 0.4 });
+  }
+
+  // 🥋 ACADEMIA DE LUTAS: galpão com telhado curvo, janelões acesos, letreiro e tatame ao ar livre com sacos de pancada
+  function academiaM(g, bx0, bz0, bx1, bz1, placas, R) {
+    const PA = [52, 62, 112], VM = [206, 40, 40], x0 = bx0 + 0.5, x1 = bx1 - 0.5, z0 = bz0 + 0.5, zf = bz1 - 0.5, cx = (x0 + x1) / 2, H = 6.5;
+    caixa(g, x0 - 0.2, 0, z0 - 0.2, x1 + 0.2, 0.6, zf + 0.2, [40, 42, 52]); caixa(g, x0, 0.6, z0, x1, H, zf, PA);
+    const n = 8, rr = (zf - z0) / 2 + 0.4, mz = (z0 + zf) / 2, arc = k => { const a = Math.PI * k / n; return [mz - Math.cos(a) * rr, H + Math.sin(a) * rr * 0.55]; };
+    for (let k = 0; k < n; k++) { const [za, ya] = arc(k), [zb, yb] = arc(k + 1);
+      quad(g, [x0 - 0.5, ya, za], [x1 + 0.5, ya, za], [x1 + 0.5, yb, zb], [x0 - 0.5, yb, zb], rgb(k % 2 ? [188, 194, 204] : [170, 178, 190]), 1);
+      for (const xs of [x0, x1]) tri(g, [xs, H, mz], [xs, ya, za], [xs, yb, zb], PA); }
+    janelasFrente(g, x0 + 1.5, x1 - 1, zf, [1.6], 3.2, 2.6, 3.2, [30, 32, 40]);
+    caixa(g, cx - 2, 0.6, zf, cx + 2, 4.6, zf + 0.12, [30, 32, 40]); caixa(g, cx - 1.7, 0.6, zf + 0.12, cx + 1.7, 4.3, zf + 0.2, VM);
+    letreiro(g, placas, cx, H + 1.2, zf + 0.6, 14, VM, [30, 32, 40], "ACADEMIA DE LUTAS");
+    janelasLado(g, x0, z0 + 2, zf - 1, [2], 3.4, 2.2, 3); janelasLado(g, x1, z0 + 2, zf - 1, [2], 3.4, 2.2, 3);
+    const tz0 = bz1 + 5, tz1 = Math.min(R[3] - 4, tz0 + 16), tx0 = x0 + 5, tx1 = x1 - 5;
+    caixa(g, tx0, 0, tz0, tx1, 0.35, tz1, [44, 96, 200]); caixa(g, tx0 + 2, 0.02, tz0 + 2, tx1 - 2, 0.4, tz1 - 2, [246, 210, 60]);
+    for (const [a, b] of [[tx0 - 3, tz0 + 3], [tx1 + 3, tz0 + 3]]) { caixa(g, a - 1.6, 0, b - 0.2, a - 1.4, 5, b + 0.2, [60, 60, 66]); caixa(g, a + 1.4, 0, b - 0.2, a + 1.6, 5, b + 0.2, [60, 60, 66]);
+      caixa(g, a - 1.6, 4.8, b - 0.2, a + 1.6, 5.1, b + 0.2, [60, 60, 66]); caixa(g, a - 0.04, 3.9, b - 0.04, a + 0.04, 4.8, b + 0.04, [60, 60, 66]); cil(g, a, b, 1.0, 3.9, 0.7, 10, VM); }
+  }
+
+  // 🛡️ CENTRAL DE SEGURANÇA: prédio de vidro escuro, radar, antenas, câmeras, heliponto e carros pretos
+  function centralM(g, bx0, bz0, bx1, bz1, placas, R) {
+    const PR = [36, 40, 52], x0 = bx0 + 0.5, x1 = bx1 - 0.5, z0 = bz0 + 0.5, zf = bz1 - 0.5, cx = (x0 + x1) / 2, Ht = 11;
+    caixa(g, x0 - 0.2, 0, z0 - 0.2, x1 + 0.2, 0.6, zf + 0.2, [90, 96, 110]); caixa(g, x0, 0.6, z0, x1, Ht, zf, PR);
+    for (let y = 1.2; y < Ht - 0.5; y += 3.3) { caixa(g, x0 + 0.8, y, zf, x1 - 0.8, y + 2.4, zf + 0.12, [70, 150, 220], ACESO); caixa(g, x0 + 0.8, y, z0 - 0.12, x1 - 0.8, y + 2.4, z0, [70, 150, 220], ACESO);
+      caixa(g, x0 - 0.12, y, z0 + 0.8, x0, y + 2.4, zf - 0.8, [70, 150, 220], ACESO); caixa(g, x1, y, z0 + 0.8, x1 + 0.12, y + 2.4, zf - 0.8, [70, 150, 220], ACESO); }
+    for (let x = x0 + 0.8; x <= x1 - 0.7; x += 3) caixa(g, x - 0.08, 0.6, zf, x + 0.08, Ht, zf + 0.18, [20, 22, 30]);
+    caixa(g, x0 - 0.3, Ht, z0 - 0.3, x1 + 0.3, Ht + 0.7, zf + 0.3, [24, 26, 34]);
+    letreiro(g, placas, cx, Ht + 1.0, zf + 0.2, 16, [30, 34, 46], [60, 200, 255], "CENTRAL DE SEGURANÇA");
+    const rx = x1 - 6, rz = z0 + 6; cil(g, rx, rz, Ht + 0.7, Ht + 3.5, 0.4, 6, [200, 204, 210]); caixaR(g, rx, Ht + 3.5, rz, 0.6, -2.6, 0, -0.2, 2.6, 2.6, 0.2, [236, 238, 242]);
+    for (const [a, b, h] of [[x0 + 3, z0 + 3, 7], [x0 + 6, z0 + 4, 5]]) { cil(g, a, b, Ht + 0.7, Ht + 0.7 + h, 0.1, 4, [200, 200, 206]); caixa(g, a - 0.2, Ht + 0.6 + h, b - 0.2, a + 0.2, Ht + 1 + h, b + 0.2, [255, 50, 40], ACESO); }
+    const hz = (z0 + zf) / 2; cil(g, cx - 4, hz, Ht + 0.7, Ht + 0.85, 4.5, 16, [70, 74, 84]); for (const s of [-1, 1]) caixa(g, cx - 4 + s * 1.2 - 0.3, Ht + 0.85, hz - 1.8, cx - 4 + s * 1.2 + 0.3, Ht + 0.9, hz + 1.8, [250, 250, 250]); caixa(g, cx - 5.2, Ht + 0.85, hz - 0.3, cx - 2.8, Ht + 0.9, hz + 0.3, [250, 250, 250]);
+    const zp = bz1 + 3; for (let k = 0; k < 6; k++) caixa(g, x0 + 2 + k * 6, 0.06, zp, x0 + 2.2 + k * 6, 0.1, zp + 8.5, [244, 200, 40]);
+    carroF(g, x0 + 5, zp + 4.4, Math.PI, [24, 26, 32]); carroF(g, x0 + 11, zp + 4.4, Math.PI, [24, 26, 32], null, [[255, 40, 40], [40, 90, 255]]); carroF(g, x0 + 23, zp + 4.4, Math.PI, [24, 26, 32]);
+    for (const [a, b] of [[x0 - 0.5, zf + 2], [x1 + 0.5, zf + 2], [x1 + 0.5, R[3] - 3]]) { cil(g, a, b, 0, 6, 0.12, 6, [60, 64, 74]); caixa(g, a - 0.3, 5.6, b - 0.2, a + 0.3, 6.1, b + 0.8, [230, 232, 236]); caixa(g, a - 0.15, 5.7, b + 0.8, a + 0.15, 6.0, b + 0.9, [255, 40, 40], ACESO); }
+  }
+
+  // 📦 ESCRITÓRIO DE ENTREGAS: galpão laranja com docas de carga, letreiro, motos de entrega, van e paletes de caixas
+  function entregasM(g, bx0, bz0, bx1, bz1, placas, R) {
+    const LA = [242, 140, 40], x0 = bx0 + 0.5, x1 = bx1 - 0.5, z0 = bz0 + 0.5, zf = bz1 - 0.5, cx = (x0 + x1) / 2, H = 7;
+    caixa(g, x0, 0, z0, x1, H, zf, LA); caixa(g, x0 - 0.2, 0, z0 - 0.2, x1 + 0.2, 1.2, zf + 0.2, [110, 80, 50]);
+    telhado4(g, x0, z0, x1, zf, H, [200, 204, 210], 0.3, 0.4); caixa(g, x0 - 0.2, H - 1.1, zf, x1 + 0.2, H, zf + 0.15, [30, 50, 110]);
+    for (let k = 0; k < 3; k++) { const a = x0 + 6 + k * 9; caixa(g, a - 3, 0, zf, a + 3, 5, zf + 0.12, [250, 250, 250]);
+      for (let y = 0.1, r = 0; y < 4.7; y += 0.55, r++) caixa(g, a - 2.7, y, zf + 0.12, a + 2.7, y + 0.52, zf + 0.18, r % 2 ? [200, 204, 212] : [226, 228, 234]);
+      caixa(g, a - 3.2, 0, zf + 0.18, a + 3.2, 1.2, zf + 2, [140, 144, 150]); caixa(g, a - 3.2, 0.9, zf + 1.95, a + 3.2, 1.2, zf + 2.1, [244, 200, 40]); }
+    caixa(g, x1 - 6, 0, zf, x1 - 3, 3.8, zf + 0.12, [250, 250, 250]); caixa(g, x1 - 5.7, 0, zf + 0.12, x1 - 3.3, 3.5, zf + 0.18, VIDRO, ACESO);
+    placas.push({ txt: "ENTREGAS DA ILHA", x: cx, y: H - 0.85, z: zf + 0.4 });
+    const zp = bz1 + 4; for (let k = 0; k < 5; k++) moto(g, x0 + 4 + k * 3, zp + 2, Math.PI, [220, 50, 40]);
+    const vx = x1 - 6, vz = zp + 6, B = (a, b, c, d, e, f, k, al) => caixaR(g, vx, 0, vz, Math.PI, a, b, c, d, e, f, k, al);
+    for (const [a, b] of [[-1.5, -2.4], [1.5, -2.4], [-1.5, 2.5], [1.5, 2.5]]) B(a - 0.32, 0, b - 0.62, a + 0.32, 1.24, b + 0.62, [30, 30, 36]);
+    B(-1.6, 0.55, -3.7, 1.6, 4.0, 2.4, [250, 250, 250]); B(-1.5, 0.55, 2.4, 1.5, 2.4, 3.9, [250, 250, 250]); B(-1.3, 2.0, 2.38, 1.3, 3.4, 2.45, VIDRO, ACESO); B(-1.62, 1.4, -3.72, 1.62, 2.0, 3.92, LA);
+    for (const [a, b] of [[x0 + 20, zp + 3], [x0 + 23, zp + 3], [x0 + 20, zp + 6]]) { caixa(g, a - 1.2, 0, b - 1.2, a + 1.2, 0.35, b + 1.2, [176, 136, 86]);
+      for (let k = 0; k < 3; k++) caixa(g, a - 1 + (k % 2) * 0.1, 0.35 + k * 0.8, b - 1, a + 1, 1.1 + k * 0.8, b + 1, k % 2 ? [204, 160, 104] : [190, 146, 92]); }
+  }
+
+  // 🐟 BARRACA DO PEIXE: quiosque de madeira com telhado de palha, balcão com peixes, caixa de gelo, peixes pendurados e um barquinho
+  function barracaM(g, bx0, bz0, bx1, bz1, placas) {
+    const MA = [150, 104, 62], x0 = bx0 + 0.4, x1 = bx1 - 0.4, z0 = bz0 + 0.4, zf = bz1 - 0.4, cx = (x0 + x1) / 2;
+    caixa(g, x0, 0, z0, x1, 0.3, zf, [170, 126, 80]);
+    for (const [a, b] of [[x0, z0], [x1, z0], [x0, zf], [x1, zf]]) caixa(g, a - 0.25, 0, b - 0.25, a + 0.25, 4.4, b + 0.25, MA);
+    caixa(g, x0, 0.3, z0, x1, 4.2, z0 + 0.3, [180, 130, 80]); caixa(g, x0, 0.3, z0, x0 + 0.3, 2, zf, [180, 130, 80]); caixa(g, x1 - 0.3, 0.3, z0, x1, 2, zf, [180, 130, 80]);
+    caixa(g, x0 + 0.3, 0.3, zf - 1.6, x1 - 0.3, 1.6, zf, [120, 84, 50]); caixa(g, x0 + 0.2, 1.6, zf - 1.7, x1 - 0.2, 1.75, zf + 0.1, [236, 240, 244]);
+    for (let k = 0; k < 6; k++) elip(g, x0 + 1.2 + k * 1.3, 1.95, zf - 0.8, 0.55, 0.2, 0.22, 0, k % 2 ? [150, 170, 190] : [210, 120, 100]);
+    telhado4(g, x0, z0, x1, zf, 4.3, [214, 184, 110], 0.8, 0.9); telhado4(g, x0 + 0.2, z0 + 0.2, x1 - 0.2, zf - 0.2, 4.1, [190, 160, 90], 0.8, 0.9);
+    for (let k = 0; k < 4; k++) { const a = x0 + 1 + k * 1.9; caixa(g, a - 0.03, 2.9, zf + 0.6, a + 0.03, 3.9, zf + 0.66, [80, 80, 80]); elip(g, a, 2.5, zf + 0.63, 0.18, 0.55, 0.12, 0, [150, 170, 190]); }
+    caixa(g, x0 - 2.4, 0, zf - 3, x0 - 0.6, 1.3, zf - 0.8, [250, 250, 250]); caixa(g, x0 - 2.45, 1.3, zf - 3.05, x0 - 0.55, 1.45, zf - 0.75, [40, 120, 200]);
+    placas.push({ txt: "PEIXE FRESCO", x: cx, y: 4.9, z: zf + 0.95 });
+    const B = (a, b, c, d, e, f, k) => caixaR(g, x1 + 4.5, 0, (z0 + zf) / 2, 0.15, a, b, c, d, e, f, k);
+    B(-1.1, 0, -3, 1.1, 0.9, 3, [250, 250, 250]); B(-1.15, 0.6, -3.05, 1.15, 1.0, 3.05, [40, 120, 200]); B(-0.9, 0.9, -2.6, 0.9, 1.0, 2.6, [176, 128, 78]); B(-0.6, 0, 3, 0.6, 0.7, 3.6, [250, 250, 250]);
+  }
+
+  // lojinhas pequenas (pizzaria, confeitaria, livraria, pub, tattoo): fachada, vitrine, toldo, letreiro e um detalhe próprio
+  function lojinhaF(cfg) { return function (g, bx0, bz0, bx1, bz1, placas) {
+    const x0 = bx0 + 0.4, x1 = bx1 - 0.4, z0 = bz0 + 0.4, zf = bz1 - 0.4, cx = (x0 + x1) / 2, H = 6.4, BR = [250, 248, 240];
+    caixa(g, x0 - 0.2, 0, z0 - 0.2, x1 + 0.2, 0.5, zf + 0.2, cfg.base || [178, 98, 66]); caixa(g, x0, 0.5, z0, x1, H, zf, cfg.parede);
+    for (const [a, b] of [[x0, zf], [x1, zf], [x0, z0], [x1, z0]]) caixa(g, a - 0.25, 0.5, b - 0.25, a + 0.25, H, b + 0.25, cfg.canto || BR);
+    caixa(g, x0 - 0.35, H, z0 - 0.35, x1 + 0.35, H + 0.6, zf + 0.35, cfg.canto || BR);
+    caixa(g, x0 + 0.8, 1.0, zf, cx - 1.6, 3.9, zf + 0.14, cfg.luz || [255, 224, 156], ACESO); caixa(g, cx + 1.6, 1.0, zf, x1 - 0.8, 3.9, zf + 0.14, cfg.luz || [255, 224, 156], ACESO);
+    caixa(g, cx - 1.3, 0.5, zf, cx + 1.3, 3.8, zf + 0.12, cfg.canto || BR); caixa(g, cx - 1.05, 0.5, zf + 0.12, cx + 1.05, 3.6, zf + 0.2, cfg.porta || [120, 70, 40]);
+    toldo(g, x0 + 0.4, x1 - 0.4, 4.8, zf + 0.12, 1.9, 0.9, cfg.toldo[0], cfg.toldo[1]);
+    letreiro(g, placas, cx, H + 0.75, zf + 0.3, x1 - x0 - 0.8, cfg.placa, cfg.borda || BR, cfg.txt, cfg.neon);
+    for (const s of [-1, 1]) lampadaParede(g, cx + s * 1.9, 2.9, zf);
+    janelasLado(g, x0, z0 + 1.5, zf - 1, [2.2], 3.5, 1.6, 1.8); janelasLado(g, x1, z0 + 1.5, zf - 1, [2.2], 3.5, 1.6, 1.8);
+    if (cfg.extra) cfg.extra(g, x0, z0, x1, zf, cx, H);
+  }; }
+  const LOJINHAS = {
+    pizzaria: lojinhaF({ txt: "BELLA PIZZA", parede: [196, 92, 66], canto: [240, 230, 214], placa: [40, 130, 70], toldo: [[40, 140, 70], [250, 250, 250]], extra: (g, x0, z0, x1, zf, cx, H) => {
+      caixa(g, x1 - 2.8, H, z0 + 1, x1 - 1.2, H + 4, z0 + 2.6, [160, 76, 52]); caixa(g, x1 - 3, H + 4, z0 + 0.8, x1 - 1, H + 4.3, z0 + 2.8, [90, 90, 96]);
+      elip(g, cx, H + 4.2, zf - 0.6, 2.0, 0.35, 2.0, 0, [236, 184, 92]); elip(g, cx, H + 4.45, zf - 0.6, 1.7, 0.2, 1.7, 0, [214, 60, 44]);
+      for (let k = 0; k < 5; k++) caixa(g, cx - 1.1 + (k * 0.53) % 2.2, H + 4.6, zf - 1.5 + ((k * 0.79) % 1.8), cx - 0.8 + (k * 0.53) % 2.2, H + 4.75, zf - 1.2 + ((k * 0.79) % 1.8), [250, 240, 200]);
+      cil(g, cx, zf - 0.6, H + 0.6, H + 4.0, 0.1, 4, [70, 70, 76]); } }),
+    confeitaria: lojinhaF({ txt: "CONFEITARIA", parede: [250, 200, 216], canto: [255, 250, 252], placa: [230, 90, 140], toldo: [[240, 120, 160], [255, 250, 252]], luz: [255, 230, 240], extra: (g, x0, z0, x1, zf, cx, H) => {
+      cil(g, cx, (z0 + zf) / 2, H + 0.6, H + 2.4, 1.6, 10, [214, 160, 100], 1.9); bola(g, cx, H + 2.9, (z0 + zf) / 2, 2.0, 0.65, [255, 170, 200], 4); bola(g, cx, H + 4.1, (z0 + zf) / 2, 0.45, 1, [220, 30, 50], 1);
+      for (let k = 0; k < 6; k++) { const a = k * 1.05; caixa(g, cx + Math.cos(a) * 1.2 - 0.1, H + 3.4, (z0 + zf) / 2 + Math.sin(a) * 1.2 - 0.1, cx + Math.cos(a) * 1.2 + 0.1, H + 3.6, (z0 + zf) / 2 + Math.sin(a) * 1.2 + 0.1, [[120, 200, 255], [250, 220, 60], [140, 230, 140]][k % 3]); } } }),
+    livraria: lojinhaF({ txt: "LIVRARIA CAFÉ", parede: [64, 110, 84], canto: [236, 224, 196], placa: [110, 70, 40], toldo: [[110, 70, 40], [236, 224, 196]], extra: (g, x0, z0, x1, zf, cx, H) => {
+      for (let k = 0; k < 7; k++) caixa(g, x0 + 1 + k * 0.4, 1.05, zf + 0.15, x0 + 1.3 + k * 0.4, 2.0 + (k % 3) * 0.25, zf + 0.5, [[200, 60, 60], [60, 110, 200], [240, 190, 60], [80, 160, 90]][k % 4]);
+      for (let k = 0; k < 7; k++) caixa(g, x1 - 3.8 + k * 0.4, 1.05, zf + 0.15, x1 - 3.5 + k * 0.4, 2.0 + (k % 2) * 0.3, zf + 0.5, [[80, 160, 90], [200, 60, 60], [240, 190, 60]][k % 3]);
+      cil(g, x1 + 1.6, zf + 2.2, 0, 1.4, 0.1, 6, FERRO); cil(g, x1 + 1.6, zf + 2.2, 1.4, 1.5, 0.8, 10, [250, 250, 250]); cil(g, x1 + 1.6, zf + 2.2, 1.5, 1.9, 0.2, 8, [250, 250, 250]);
+      caixa(g, cx - 1.5, H + 2.9, zf - 0.5, cx + 1.5, H + 4.2, zf - 0.1, [240, 236, 220]); caixa(g, cx - 1.5, H + 2.9, zf - 0.5, cx - 1.3, H + 4.2, zf - 0.1, [110, 70, 40]); } }),
+    pub: lojinhaF({ txt: "PUB DE ROCK", parede: [34, 30, 38], canto: [60, 56, 64], placa: [200, 30, 40], borda: [20, 20, 24], toldo: [[20, 20, 24], [200, 30, 40]], luz: [255, 120, 90], neon: true, porta: [20, 20, 24], base: [20, 20, 24], extra: (g, x0, z0, x1, zf, cx, H) => {
+      caixaR(g, cx, H + 4.6, zf - 0.2, 0, -0.4, -1.6, -0.05, 0.4, 1.0, 0.05, [255, 60, 60], ACESO); caixaR(g, cx, H + 4.6, zf - 0.2, 0, -0.9, -2.8, -0.05, 0.9, -1.4, 0.05, [255, 60, 60], ACESO);
+      caixaR(g, cx, H + 4.6, zf - 0.2, 0, -0.12, 1.0, -0.05, 0.12, 2.6, 0.05, [255, 220, 80], ACESO); cil(g, cx, zf - 0.2, H + 0.6, H + 2.0, 0.1, 4, [60, 60, 66]);
+      for (const s of [-1, 1]) caixa(g, cx + s * 3 - 0.5, 0, zf + 1.2, cx + s * 3 + 0.5, 1.1, zf + 2.2, [60, 50, 40]); } }),
+    tattoo: lojinhaF({ txt: "TATTOO TOKYO", parede: [60, 40, 90], canto: [30, 24, 44], placa: [30, 24, 44], borda: [255, 80, 200], toldo: [[30, 24, 44], [200, 60, 180]], luz: [200, 120, 255], neon: true, porta: [30, 24, 44], base: [30, 24, 44], extra: (g, x0, z0, x1, zf, cx, H) => {
+      disco(g, cx, H + 4, zf - 0.2, 1.6, 12, [[255, 80, 200]], ACESO); disco(g, cx, H + 4, zf - 0.15, 1.2, 12, [[30, 24, 44]]); caixa(g, cx - 0.2, H + 3.2, zf - 0.12, cx + 0.2, H + 4.8, zf - 0.08, [80, 220, 255], ACESO);
+      cil(g, cx, zf - 0.2, H + 0.6, H + 2.4, 0.1, 4, [60, 60, 66]); } }),
+  };
+  const PISO = [214, 206, 192], ESTAC = [150, 154, 162], GRAMA_M = [128, 202, 98], CALC = [236, 226, 206];
+  const MODELOS = { hospital: { f: hospitalM, chao: GRAMA_M }, padaria: { f: padariaM, chao: CALC }, bombeiros: { f: bombeirosM, chao: [206, 204, 198], patio: true },
+    mercado: { f: mercadoM, chao: [204, 198, 186] }, catedral: { f: catedralM, chao: GRAMA_M },
+    escola: { f: escolaF("ESCOLA DA ILHA"), chao: PISO, patio: true }, escola2: { f: escolaF("ESCOLA CENTRAL"), chao: PISO, patio: true },
+    delegacia: { f: delegaciaM, chao: ESTAC, patio: true }, avai: { f: avaiM, chao: PISO, patio: true }, concessionaria: { f: concessionariaM, chao: ESTAC, patio: true },
+    fazenda: { f: fazendaM, chao: GRAMA_M, lote: true }, academia: { f: academiaM, chao: PISO, patio: true }, central: { f: centralM, chao: ESTAC, patio: true },
+    entregas: { f: entregasM, chao: ESTAC, patio: true }, barraca: { f: barracaM, chao: [238, 216, 166], auto: true } };
+  for (const k in LOJINHAS) MODELOS[k] = { f: LOJINHAS[k], chao: CALC, auto: true };
+  // monta o modelo; se a frente não é para o sul, monta virado e gira (a casa olha para a rua mais perto)
+  function construirModelo(g, m) {
+    const [bx0, bz0, bx1, bz1] = m.b;
+    if (!m.dir) return m.f(g, bx0, bz0, bx1, bz1, placasM, m.R);
+    const cx = (bx0 + bx1) / 2, cz = (bz0 + bz1) / 2, imp = m.dir % 2, lw = imp ? bz1 - bz0 : bx1 - bx0, ld = imp ? bx1 - bx0 : bz1 - bz0, tg = new Geo(8192), pl = [];
+    m.f(tg, cx - lw / 2, cz - ld / 2, cx + lw / 2, cz + ld / 2, pl, m.R);
+    const rot = (x, z) => { const dx = x - cx, dz = z - cz; return m.dir === 1 ? [cx + dz, cz - dx] : m.dir === 2 ? [cx - dx, cz - dz] : [cx - dz, cz + dx]; };
+    for (let i = 0; i < tg.n; i++) { const [x, z] = rot(tg.p[i * 3], tg.p[i * 3 + 2]); g.v(x, tg.p[i * 3 + 1], z, tg.c[i * 4], tg.c[i * 4 + 1], tg.c[i * 4 + 2], tg.c[i * 4 + 3]); }
+    for (const p of pl) { const [x, z] = rot(p.x, p.z); placasM.push({ ...p, x, z }); }
+  }
   let placasM = [];
 
   function montarIlha(alt, cor, w, h, troncos, casasL, modelos) {
@@ -581,10 +965,17 @@ window.Ilha3D = (function () {
       let bx0 = W, bx1 = -1, bz0 = H, bz1 = -1;
       for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) if (tipoA[z * W + x] === 1) { bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); bz0 = Math.min(bz0, z); bz1 = Math.max(bz1, z); }
       if (bx1 < bx0) continue; bx1++; bz1++;
-      const zFim = M.patio ? Z1 - 1 : bz1;
-      for (let z = bz0; z < zFim; z++) for (let x = bx0; x < bx1; x++) { const i = z * W + x; if (tipoA[i] !== 1 && (tipoA[i] !== 0 || topoA[i] > 0.1)) continue;
+      let xA = bx0, xB = bx1, zA = bz0, zB = M.patio ? Z1 - 1 : bz1;
+      if (M.lote) { xA = X0 + 1; xB = X1; zA = Z0 + 1; zB = Z1; }
+      const dentroLote = (x, z) => x > X0 + 1 && x < X1 - 1 && z > Z0 + 1 && z < Z1 - 1;   // no meio do lote, até o "piso de calçada" pintado no 2D vira chão
+      for (let z = zA; z < zB; z++) for (let x = xA; x < xB; x++) { const i = z * W + x; if (tipoA[i] !== 1 && (tipoA[i] !== 0 || (topoA[i] > 0.1 && !((M.patio || M.lote) && dentroLote(x, z) && topoA[i] < 0.5)))) continue;
         tipoA[i] = 0; topoA[i] = 0; deckA[i] = 0; corTopo[i] = M.chao; }
-      modelosB.push([M.f, bx0, bz0, bx1, bz1]); }
+      let dir = 0;
+      if (M.auto) { let melhor = 99; const mx = (bx0 + bx1) >> 1, mz = (bz0 + bz1) >> 1;
+        for (const [d, sx, sz, dx, dz] of [[0, mx, bz1, 0, 1], [1, bx1, mz, 1, 0], [2, mx, bz0 - 1, 0, -1], [3, bx0 - 1, mz, -1, 0]])
+          for (let k = 0; k < 18; k++) { const x = sx + dx * k, z = sz + dz * k; if (x < 0 || z < 0 || x >= W || z >= H) break; const i = z * W + x;
+            if ((corTopo[i][0] === 96 && corTopo[i][1] === 100) || Math.abs(topoA[i] - 0.3) < 0.01) { if (k < melhor) { melhor = k; dir = d; } break; } } }
+      modelosB.push({ f: M.f, b: [bx0, bz0, bx1, bz1], R: [rx0, rz0, rx1, rz1], dir }); }
     // árvores: cada mancha de copa vira árvores de cubos
     const arvB = [], visto = new Uint8Array(N);
     for (const [tx, tz, ts] of troncos) arvB.push([tx, tz, ts || 7]);
@@ -671,7 +1062,7 @@ window.Ilha3D = (function () {
       for (let k = 0; k < 15; k++) { const rz = 140 + 56 * k + 3; if (rz < z0 || rz >= z0 + PEDACO) continue;
         for (let x = 0; x < W; x += 6) if (asf(x, rz) && asf(x + 3, rz) && asf(x + 1, rz)) quad(g, [x, 0.03, rz - 0.15], [x + 3, 0.03, rz - 0.15], [x + 3, 0.03, rz + 0.15], [x, 0.03, rz + 0.15], [250, 250, 250], 1); }
       for (const [a, b, c, d, te] of casasB) if (b >= z0 && b < z0 + PEDACO) casaBloco(g, a, b, c, d, 1, te);
-      for (const [f, a, b, c, d] of modelosB) { const mz = (b + d) / 2; if (mz >= z0 && mz < z0 + PEDACO) f(g, a, b, c, d, placasM); }
+      for (const m of modelosB) { const mz = (m.b[1] + m.b[3]) / 2; if (mz >= z0 && mz < z0 + PEDACO) construirModelo(g, m); }
       subir(g, false); g.p = g.c = null;            // já está na placa de vídeo
       pedacos.push({ g, z0, z1: z0 + PEDACO });
     }
@@ -697,6 +1088,10 @@ window.Ilha3D = (function () {
     caixa(g, -0.8, -1.5, P - 0.8, w + 0.8, -0.03, h + 0.8, escurece(cor, 0.45));                     // base
     caixa(g, -0.8, 0, P - 0.8, w + 0.8, P, P, cor);                                             // parede do fundo
     caixa(g, 0, 0, P, w, 1, P + 0.06, faixa);                                                   // rodapé
+    const claro = mistura(cor, [255, 255, 255], 0.45);
+    caixa(g, 0, 1, P, w, 3.4, P + 0.04, escurece(cor, 0.93)); caixa(g, 0, 3.4, P, w, 3.65, P + 0.14, claro);   // lambri e guarda-cadeira
+    caixa(g, -0.8, P - 0.55, P - 0.8, w + 0.8, P, P + 0.4, claro);                                // roda-teto
+    for (const xs of [-0.9, w - 0.1]) caixa(g, xs, 4, P, xs + 1, 4.25, h + 0.8, claro);          // acabamento em cima das paredes dos lados
     caixa(g, -0.8, 0, P, 0, 4, h + 0.8, escurece(cor, 0.85)); caixa(g, w, 0, P, w + 0.8, 4, h + 0.8, escurece(cor, 0.85));   // paredes dos lados
     caixa(g, 0, 0, h, w / 2 - 4, 0.8, h + 0.8, escurece(cor, 0.85)); caixa(g, w / 2 + 4, 0, h, w, 0.8, h + 0.8, escurece(cor, 0.85)); // frente baixa
     caixa(g, w / 2 - 4, 0, h - 1, w / 2 + 4, 0.06, h + 0.4, [58, 42, 30]);                      // tapetinho da porta
@@ -720,13 +1115,41 @@ window.Ilha3D = (function () {
           caixa(g, xc - 0.15, 0.6, y0, xc + 0.15, 0.95, y1, cm); caixa(g, xc - 0.15, 1.3, y0, xc + 0.15, 1.65, y1, cm); }
         continue;
       }
-      const area = (x1 - x0) * (y1 - y0);
+      if (m.ban) { const cx = (x0 + x1) / 2, cz = (y0 + y1) / 2, hb = m.a || 6.5;                // mastro com bandeira (ban = [fundo, meio])
+        cil(g, cx, cz, 0, hb, 0.14, 6, [216, 216, 220]); bola(g, cx, hb + 0.1, cz, 0.25, 1, [216, 180, 60], 1);
+        caixa(g, cx + 0.15, hb - 2.3, cz - 0.04, cx + 3.4, hb - 0.3, cz + 0.04, m.ban[0]); if (m.ban[1]) caixa(g, cx + 1.0, hb - 1.8, cz - 0.07, cx + 2.55, hb - 0.8, cz + 0.07, m.ban[1]);
+        if (m.ban[2]) caixa(g, cx + 1.45, hb - 1.55, cz - 0.09, cx + 2.1, hb - 1.05, cz + 0.09, m.ban[2]);
+        solidos.push({ x0, x1, y0, y1, t: hb }); continue; }
+      const area = (x1 - x0) * (y1 - y0), menor = Math.min(x1 - x0, y1 - y0);
       let base = 0, alt;
       if (m.s) alt = m.a || (area <= 3 ? P : 2.5);       // pilares finos vão até o teto
       else { base = topoEm(x0, y0, x1, y1); alt = m.a || (base > 0 ? 0.08 : area <= 6 ? 1.2 : 0.08); }
-      caixa(g, x0, base, y0, x1, base + alt, y1, m.c);
+      if (m.s && alt >= 0.9 && alt <= 3 && menor >= 1.5 && area > 3) {          // móvel: tampo + corpo mais escuro e recuado + base (fica com cara de móvel, não de caixote)
+        const c = rgb(m.c), k = Math.min(0.3, alt * 0.14);
+        caixa(g, x0 + 0.22, base + 0.16, y0 + 0.22, x1 - 0.22, base + alt - k, y1 - 0.22, escurece(c, 0.8));
+        caixa(g, x0, base + alt - k, y0, x1, base + alt, y1, c); caixa(g, x0 + 0.12, base + alt - k - 0.06, y0 + 0.12, x1 - 0.12, base + alt - k, y1 - 0.12, escurece(c, 0.6));
+        caixa(g, x0 + 0.1, base, y0 + 0.1, x1 - 0.1, base + 0.16, y1 - 0.1, escurece(c, 0.55));
+      } else if (m.s && menor <= 1.2 && Math.max(x1 - x0, y1 - y0) >= 4 && alt >= 2) {   // parede/divisória: com rodapé e acabamento em cima
+        const c = rgb(m.c); caixa(g, x0, base, y0, x1, base + alt, y1, c);
+        caixa(g, x0 - 0.08, base + alt, y0 - 0.08, x1 + 0.08, base + alt + 0.18, y1 + 0.08, mistura(c, [255, 255, 255], 0.5));
+        caixa(g, x0 - 0.06, 0, y0 - 0.06, x1 + 0.06, 0.45, y1 + 0.06, escurece(c, 0.6));
+      } else caixa(g, x0, base, y0, x1, base + alt, y1, m.c);
       if (m.s || base > 0 || alt > 0.5) solidos.push({ x0, x1, y0, y1, t: base + alt });
     }
+    // janelas com cortina na parede do fundo, onde ela está livre (não em salas a céu aberto)
+    if (!d.semJanela && !/Fazenda|Horta|Piscina|Estádio/.test(d.nome || "")) {
+      const enfeites = (d.deco || []).filter(o => o.y <= P).map(o => ({ x0: o.x - (o.tam || 3) * 0.6, x1: o.x + (o.tam || 3) * 0.6, y0: 2, y1: 8 }));
+      const livre = (a, b) => ![...naParede, ...enfeites].some(o => a - 1 < o.x1 && b + 1 > o.x0 && o.y0 < P - 3.6 && o.y1 > P - 10.4);
+      const cort = escurece(faixa, 0.95);
+      for (let x = 5; x + 5 <= w - 4; x += 12) { if (!livre(x - 1.2, x + 6.2)) continue;
+        caixa(g, x - 0.3, 3.6, P, x + 5.3, 10.4, P + 0.12, [250, 250, 246]); caixa(g, x, 3.9, P, x + 5, 10.1, P + 0.16, [176, 218, 244], 254);
+        caixa(g, x + 2.45, 3.9, P, x + 2.55, 10.1, P + 0.2, [250, 250, 246]); caixa(g, x, 6.95, P, x + 5, 7.05, P + 0.2, [250, 250, 246]);
+        caixa(g, x - 0.6, 3.4, P, x + 5.6, 3.65, P + 0.5, [250, 250, 246]);
+        caixa(g, x - 1.2, 2.6, P + 0.1, x - 0.1, 10.8, P + 0.45, cort); caixa(g, x + 5.1, 2.6, P + 0.1, x + 6.2, 10.8, P + 0.45, cort);
+        caixa(g, x - 1.5, 10.8, P + 0.2, x + 6.5, 11.0, P + 0.4, [120, 90, 60]); } }
+    // vasos de planta nos cantos da frente (se o canto está livre)
+    if (!d.semPlantas) for (const px of [2.6, w - 2.6]) { const pz = h - 2.6; if (topoEm(px - 1.2, pz - 1.2, px + 1.2, pz + 1.2) > 0) continue;
+      cil(g, px, pz, 0, 1.4, 0.9, 8, [196, 110, 70], 1.1); bola(g, px, 2.4, pz, 1.3, 1.0, [76, 150, 64], px); bola(g, px + 0.6, 3.2, pz - 0.3, 0.8, 1.0, [96, 170, 74], px + 1); }
     subir(g, false);
     const s = { g, topoEm, P, w, h };
     salasProntas.set(d, s);

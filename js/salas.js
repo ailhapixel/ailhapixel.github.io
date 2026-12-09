@@ -22,10 +22,13 @@
     return out;
   };
   const loja = (cfg) => ({
-    nome: cfg.nome, w: 56, h: 44, parede: 12, cor: cfg.parede, faixa: cfg.faixa, chao: cfg.chao, loja: cfg.loja,
+    nome: cfg.nome, w: 56, h: 44, parede: 12, cor: cfg.parede, faixa: cfg.faixa, chao: cfg.chao, loja: cfg.loja, semJanela: cfg.semJanela,
     moveis: [
       ...(cfg.fundo || []),
       R(8, 15, 40, 4, cfg.balcao, 1), R(8, 15, 40, 1, "#f4f4f4"),                       // balcão
+      R(10, 15.4, 14, 2.4, "#cfeaff", 0, 1.1), R(10.4, 16, 13.2, 1.2, cfg.vitrine || "#e8b870", 0, 0.5),   // vitrine de vidro em cima do balcão
+      R(40, 15.6, 3, 2, "#3a3a44", 0, 1.0), R(40.4, 15.8, 2.2, 0.8, "#8ad0a0", 0, 1.25),                  // caixa registradora
+      ...[11, 17, 38, 44].map(x => R(x, 20.4, 1.6, 1.6, cfg.banqueta || "#c84a3a", 1, 1.4)),            // banquetas no balcão
       ...mesa(8, 29), ...mesa(24, 33), ...mesa(40, 29),
     ],
     deco: cfg.deco,
@@ -113,14 +116,14 @@
     padaria: loja({ nome: "Padaria da Ilha", loja: "padaria", parede: "#f4e4c4", faixa: "#d8a868", chao: ["#e8d8b8", "#dccbaa"], balcao: "#a87848",
       botao: "🥖 Ver o cardápio no balcão",
       deco: [{ e: "🥖", x: 12, y: 8, tam: 5 }, { e: "🥐", x: 22, y: 8, tam: 5 }, { e: "🍩", x: 34, y: 8, tam: 5 }, { e: "🎂", x: 44, y: 8, tam: 5 }] }),
-    pizzaria: loja({ nome: "Bella Pizza do Júlio", loja: "pizzaria", parede: "#f4f0ec", faixa: "#3a9a4a", chao: ["#c83c3c", "#f0f0f0"], balcao: "#5a3a2a",
+    pizzaria: loja({ nome: "Bella Pizza do Júlio", loja: "pizzaria", vitrine: "#e8704a", banqueta: "#3a9a4a",  parede: "#f4f0ec", faixa: "#3a9a4a", chao: ["#c83c3c", "#f0f0f0"], balcao: "#5a3a2a",
       botao: "🍕 Ver o cardápio no balcão", fundo: [R(40, 2, 12, 9, "#a0503a"), R(43, 6, 6, 4, "#2a1a14"), R(44, 8, 4, 2, "#ff8c28")],
       deco: [{ e: "🍕", x: 10, y: 8, tam: 5 }, { e: "🧀", x: 22, y: 8, tam: 4 }, { e: "🔥", x: 46, y: 9.5, tam: 3 }] }),
-    livraria: loja({ nome: "Livraria Café da Bruna", loja: "livraria", parede: "#e8dcc8", faixa: "#7a5a3a", chao: ["#a87a52", "#9c6e48"], balcao: "#6e4a2a",
+    livraria: loja({ nome: "Livraria Café da Bruna", loja: "livraria", vitrine: "#c89a62", banqueta: "#3a6a4a",  parede: "#e8dcc8", faixa: "#7a5a3a", chao: ["#a87a52", "#9c6e48"], balcao: "#6e4a2a",
       botao: "📚 Ver livros e café no balcão",
       fundo: [...prateleira(2, 1, 16, ["#c84a3a", "#3a7ac8", "#e8c040", "#4aa860", "#8a4ac8"]), ...prateleira(38, 1, 16, ["#3a7ac8", "#e8c040", "#c84a3a", "#4aa860"])],
       deco: [{ e: "☕", x: 28, y: 8, tam: 5 }] }),
-    pub: loja({ nome: "Pub de Rock do Marcos", loja: "pub", parede: "#1e1a22", faixa: "#e03a3a", chao: ["#3a3236", "#2e282c"], balcao: "#4a2a2a",
+    pub: loja({ semJanela: true, nome: "Pub de Rock do Marcos", loja: "pub", vitrine: "#b8862a", banqueta: "#2a2a30",  parede: "#1e1a22", faixa: "#e03a3a", chao: ["#3a3236", "#2e282c"], balcao: "#4a2a2a",
       botao: "🤘 Ver o cardápio no balcão", fundo: [R(2, 2, 12, 9, "#141218")],
       deco: [{ txt: "ROCK", x: 28, y: 8, c: "#ff4040", tam: 5 }, { e: "🎸", x: 6, y: 8, tam: 5 }, { e: "🥁", x: 11, y: 9, tam: 4 }, { e: "🤘", x: 46, y: 8, tam: 4 }] }),
     // ---------------- Mercado Público (estilo Mercadão de São Paulo) ----------------
@@ -200,7 +203,7 @@
              { e: "📋", x: 15, y: 17, tam: 3 }],
       pontos: [{ x: 25, y: 24, r: 8, acao: "pegar_entrega", txt: "📦 Pegar uma entrega" }],
     },
-    confeitaria: loja({ nome: "Confeitaria da Caroline", loja: "confeitaria", parede: "#fbe0ea", faixa: "#e65a8c", chao: ["#fff4f8", "#f8dce6"], balcao: "#c86a96",
+    confeitaria: loja({ nome: "Confeitaria da Caroline", loja: "confeitaria", vitrine: "#f8a8c8", banqueta: "#f4f4f4",  parede: "#fbe0ea", faixa: "#e65a8c", chao: ["#fff4f8", "#f8dce6"], balcao: "#c86a96",
       botao: "🧁 Ver os doces no balcão",
       fundo: [R(4, 2, 14, 9, "#f8f0f4"), ...[0, 1, 2].map(k => R(5 + k * 4.4, 6, 3.4, 3, ["#8a4a2a", "#f4a0c0", "#f8e080"][k]))],
       deco: [{ e: "🧁", x: 26, y: 8, tam: 5 }, { e: "🎂", x: 36, y: 8, tam: 5 }, { e: "🍰", x: 46, y: 8, tam: 4 }, { txt: "DOCES DA CAROL", x: 11, y: 4.6, c: "#c84a7a", tam: 1.5 }] }),
@@ -288,6 +291,93 @@
       ],
     },
     // ---------------- Banco da Ilha (04/12): caixas, caixa eletrônico e o cofre ----------------
+    // ---------------- Prefeitura: recepção, gabinetes do Prefeito, do Vice, do Produtor de Eventos, 15 vereadores e sala de reuniões ----------------
+    prefeitura: (() => {
+      const W = 120, H = 100, PA = "#e6dfd0", AW = 2.8, mv = [], deco = [], pontos = [];
+      const parede = (x, y, w, h) => mv.push(R(x, y, w, h, PA, 1, AW));
+      const paredeH = (x0, x1, y, portas) => { let a = x0; for (const [p0, p1] of portas) { if (p0 > a) parede(a, y, p0 - a, 1); a = p1; } if (x1 > a) parede(a, y, x1 - a, 1); };
+      const cadeira = (x, y, cor, costas) => { mv.push(R(x, y, 2, 2, cor, 1, 1.3)); if (costas) mv.push(R(x, costas > 0 ? y + 1.6 : y, 2, 0.4, cor, 1, 3)); };
+      const planta = (x, y) => deco.push({ e: "🪴", x, y, tam: 3.5 });
+      // ===== linha de cima: Vice | Prefeito | Produtor de Eventos =====
+      for (const x of [34, 86]) parede(x, 12, 1, 22);
+      paredeH(0, W, 34, [[14, 21], [56, 64], [99, 106]]);
+      // gabinete do Prefeito
+      mv.push(R(47, 16, 26, 14, "#7a1e28"));                                                        // tapete vermelho
+      mv.push(R(52, 19, 16, 3.5, "#5a3420", 1, 2.2)); mv.push(R(55, 19.6, 3, 0.5, "#1a1a22", 0, 1.6)); mv.push(R(62, 19.6, 3, 2, "#e8e2d0", 0, 0.15));   // mesa, computador e papéis
+      mv.push(R(59, 15.2, 2.4, 2.4, "#8a1e1e", 1, 1.5), R(59, 14.6, 2.4, 0.6, "#8a1e1e", 1, 4.2));   // cadeira do prefeito
+      cadeira(55, 25, "#5a3420", 1); cadeira(63, 25, "#5a3420", 1);
+      mv.push({ ...R(49, 14, 0.5, 0.5, "#d8d8dc", 1, 6.5), ban: ["#1a9a4a", "#f0d030", "#2a4aa8"] }, { ...R(71, 14, 0.5, 0.5, "#d8d8dc", 1, 6.5), ban: ["#f4f4f4", "#c83c3c", "#2a9a4a"] });   // bandeiras do Brasil e de SC
+      mv.push(R(57, 2, 6, 6, "#d8aa3a"), R(58, 3, 4, 4, "#2a64d0"), R(59.3, 4.3, 1.4, 1.4, "#f4f4f4"));   // brasão na parede
+      mv.push(...prateleira(37, 2, 9, ["#c83c3c", "#3a6ac8", "#e8b830", "#48b060", "#8a5ac8"]), ...prateleira(74, 2, 9, ["#3a6ac8", "#c83c3c", "#48b060", "#e8b830"]));
+      mv.push(R(37, 23, 9, 5, "#6e4a2a", 1, 2.2)); [[36.5, 20.6], [40.5, 20.6], [36.5, 28.6], [40.5, 28.6]].forEach(([x, y]) => cadeira(x, y, "#2a2a30"));   // mesinha de reunião
+      mv.push(R(76, 26, 9, 2.5, "#2a3a6a", 1, 1.6), R(76, 28.3, 9, 0.8, "#2a3a6a", 1, 3), R(78, 22, 5, 3, "#6e4a2a", 1, 1.2));   // sofá e mesa de centro
+      deco.push({ txt: "GABINETE DO PREFEITO", x: 60, y: 10.5, c: "#d8aa3a", tam: 2.6 }, { e: "🏆", x: 66, y: 19.5, tam: 2.4 }, { e: "☕", x: 80.5, y: 22.6, tam: 2 });
+      planta(36.5, 14); planta(84, 14); planta(36.5, 31.5);
+      pontos.push({ x: 60, y: 18.5, r: 6, acao: "sentar", txt: "👑 Sentar na cadeira do prefeito", banco: [60, 60.4, 16.4] },
+        { x: 80.5, y: 25, r: 5, acao: "sentar", txt: "🛋️ Sentar no sofá", banco: [77, 84, 27.2] });
+      // gabinete do Vice
+      mv.push(R(9, 17, 16, 12, "#2a4a7a"));
+      mv.push(R(12, 19, 10, 3, "#6e4a2a", 1, 2.2), R(14, 19.5, 2.4, 0.5, "#1a1a22", 0, 1.6), R(16.2, 15.4, 2.2, 2.2, "#2a2a30", 1, 1.4), R(16.2, 14.9, 2.2, 0.5, "#2a2a30", 1, 3.8));
+      cadeira(13, 25, "#6e4a2a", 1); cadeira(19, 25, "#6e4a2a", 1);
+      mv.push(...prateleira(3, 2, 8, ["#c83c3c", "#e8b830", "#3a6ac8"]), R(22, 3, 6, 5, "#f4f4f4"), R(22.6, 3.6, 4.8, 3.8, "#48a060"));   // estante e quadro
+      mv.push(R(3, 27, 2.5, 6, "#2a3a6a", 1, 1.6));
+      deco.push({ txt: "GABINETE DO VICE", x: 17, y: 10.5, c: "#d8aa3a", tam: 2.4 }); planta(31.5, 14); planta(3.5, 14);
+      pontos.push({ x: 17, y: 18, r: 6, acao: "sentar", txt: "🪑 Sentar na cadeira do vice", banco: [17.2, 17.4, 16.4] });
+      // sala do Produtor de Eventos
+      mv.push(R(90, 16, 26, 14, "#3a2a4a"));
+      mv.push(R(96, 18.5, 14, 3, "#22222a", 1, 2.0));                                                // mesa de som
+      for (let k = 0; k < 10; k++) mv.push(R(97 + k * 1.2, 19, 0.6, 0.6, ["#e04848", "#f0c840", "#48b060", "#4880e0"][k % 4], 0, 0.3));
+      mv.push(R(102, 15, 2.2, 2.2, "#2a2a30", 1, 1.4), R(102, 14.6, 2.2, 0.4, "#2a2a30", 1, 3.8));
+      for (const x of [88, 114]) mv.push(R(x, 14, 3, 3, "#14141a", 1, 5.5), R(x + 0.8, 16.9, 1.4, 0.2, "#4a4a56", 0, 0.1));   // caixas de som
+      mv.push(R(89, 3, 7, 7, "#e04880"), R(98, 3, 7, 7, "#4880e0"), R(107, 3, 7, 7, "#f0c030"));   // cartazes de shows na parede
+      mv.push(R(90, 26, 3, 3, "#8a5ac8", 1, 1.2), R(110, 26, 3, 3, "#8a5ac8", 1, 1.2));
+      deco.push({ txt: "PRODUTOR DE EVENTOS", x: 102, y: 10.5, c: "#e080ff", tam: 2.4 }, { e: "🎛️", x: 103, y: 18.6, tam: 2.4 }, { e: "🎸", x: 112, y: 25, tam: 3 }, { e: "🎤", x: 92, y: 25, tam: 2.4 });
+      pontos.push({ x: 103, y: 18, r: 6, acao: "sentar", txt: "🎛️ Sentar na mesa de som", banco: [103, 103.2, 16.4] });
+      // ===== corredor =====
+      for (const x of [26, 46, 74, 94]) mv.push(R(x, 35.2, 6, 1.6, "#8a5a32", 1, 1.2));
+      planta(3, 36); planta(116, 36); deco.push({ e: "🚰", x: 60, y: 36, tam: 3 });
+      // ===== gabinetes (8 de cada lado do corredor central) =====
+      const colsE = [[2, 15], [15, 28], [28, 41], [41, 54]], colsD = [[66, 79], [79, 92], [92, 105], [105, 118]], cols = [...colsE, ...colsD];
+      const portas = c => [c[0] + (c[1] - c[0]) / 2 - 3, c[0] + (c[1] - c[0]) / 2 + 3];
+      paredeH(0, 55, 42, colsE.map(portas)); paredeH(65, W, 42, colsD.map(portas));
+      paredeH(0, 55, 60, []); paredeH(65, W, 60, []);
+      paredeH(0, 55, 78, colsE.map(portas)); paredeH(65, W, 78, colsD.map(portas));
+      for (const x of [15, 28, 41, 79, 92, 105]) parede(x, 42, 1, 37);
+      parede(54, 42, 1, 37); parede(65, 42, 1, 37);
+      const tapetes = ["#3a5a8a", "#5a7a4a", "#8a5a3a", "#6a4a7a"]; let n = 0;
+      for (const fila of ["B", "C"]) cols.forEach((c, i) => {
+        const cx = (c[0] + c[1]) / 2 + 0.5, cima = fila === "B";                      // B: porta em cima (corredor); C: porta embaixo (recepção)
+        const yMesa = cima ? 52 : 65.5, yCad = cima ? 55.8 : 62.2, yVis = cima ? 47.5 : 71.5, yPor = cima ? 42.5 : 78.5;
+        n++; const reuniao = n === 16;
+        mv.push(R(c[0] + 2, cima ? 45 : 63, c[1] - c[0] - 3, 12, tapetes[(i + (cima ? 0 : 1)) % 4]));
+        if (reuniao) {                                                                       // sala de reuniões: mesa comprida e cadeiras
+          mv.push(R(cx - 2.2, 63.5, 4.4, 11, "#6e4a2a", 1, 2.2));
+          for (let y = 64; y < 74; y += 3) { cadeira(cx - 4.6, y, "#2a2a30"); cadeira(cx + 2.6, y, "#2a2a30"); }
+          deco.push({ txt: "REUNIÕES", x: cx, y: yPor, c: "#ffffff", tam: 2 }, { e: "📊", x: cx, y: 62, tam: 3 });
+          pontos.push({ x: cx - 4, y: 70, r: 5, acao: "sentar", txt: "🪑 Sentar na reunião", banco: [cx - 3.6, cx - 3.4, 70] });
+          return; }
+        mv.push(R(cx - 3.5, yMesa, 7, 2.8, "#7a5232", 1, 2.2), R(cx - 2.6, yMesa + (cima ? 0.4 : 1.9), 2.2, 0.5, "#1a1a22", 0, 1.6));   // mesa e computador
+        mv.push(R(cx - 1.1, yCad, 2.2, 2.2, "#2a2a30", 1, 1.4), R(cx - 1.1, cima ? yCad + 1.8 : yCad, 2.2, 0.4, "#2a2a30", 1, 3.6));   // cadeira
+        cadeira(cx - 3.3, yVis, "#5a3a2a"); cadeira(cx + 1.3, yVis, "#5a3a2a");
+        mv.push(R(c[0] + 1.6, cima ? 58.2 : 61.2, 4, 1.2, "#6e4a2a", 1, 4.2));                     // armário
+        planta(c[1] - 2.2, cima ? 58.6 : 61.8);
+        deco.push({ txt: `GABINETE ${n}`, x: cx, y: yPor, c: "#ffffff", tam: 2 });
+        pontos.push({ x: cx, y: cima ? yCad - 1 : yCad + 3, r: 5, acao: "sentar", txt: `🪑 Sentar no Gabinete ${n}`, banco: [cx, cx + 0.1, cima ? yCad + 1 : yCad + 1.2] });
+      });
+      deco.push({ txt: "VEREADORES", x: 60, y: 43.5, c: "#d8aa3a", tam: 1.6 });
+      for (const y of [48, 58, 68]) planta(57, y);
+      // ===== recepção =====
+      mv.push(R(57, 79, 6, 21, "#8a1e28"));                                                          // tapete da porta até o balcão
+      mv.push(R(46, 85, 28, 3, "#c8a870", 1, 2.4), R(46, 85, 28, 0.6, "#f4f0e6", 0, 0.08));       // balcão da recepção
+      mv.push(R(52, 81.5, 2.2, 2.2, "#2a2a30", 1, 1.4), R(66, 81.5, 2.2, 2.2, "#2a2a30", 1, 1.4));
+      for (const [x, y] of [[30, 82], [90, 82], [30, 95], [90, 95]]) mv.push(R(x, y, 1.4, 1.4, "#f4f0e6", 1));   // colunas
+      for (const x of [8, 100]) mv.push(R(x, 88, 12, 2.6, "#2a5a8a", 1, 1.6), R(x, 90.4, 12, 0.8, "#2a5a8a", 1, 3.2), R(x + 3, 84.5, 6, 2.5, "#6e4a2a", 1, 1.2));   // sofás
+      deco.push({ txt: "PREFEITURA DA ILHA", x: 60, y: 85.5, c: "#d8aa3a", tam: 2 }, { e: "🛎️", x: 60, y: 85.6, tam: 2 }, { e: "🏛️", x: 60, y: 81, tam: 3 },
+        { e: "🗳️", x: 72, y: 85.4, tam: 2.2 }, { e: "📰", x: 12, y: 85.2, tam: 2 });
+      planta(3, 81); planta(116, 81); planta(3, 97); planta(116, 97);
+      pontos.push({ x: 14, y: 93, r: 6, acao: "sentar", txt: "🛋️ Sentar e esperar", banco: [9, 19, 89.5] }, { x: 106, y: 93, r: 6, acao: "sentar", txt: "🛋️ Sentar e esperar", banco: [101, 111, 89.5] });
+      return { nome: "Prefeitura da Ilha", w: W, h: H, parede: 12, cor: "#f2ecdc", faixa: "#2a64d0", chao: ["#ece6d8", "#ded6c4"], moveis: mv, deco, pontos };
+    })(),
     banco: {
       nome: "Banco da Ilha", w: 60, h: 46, parede: 12, cor: "#f2ecdc", faixa: "#c8a040", chao: ["#ece4d2", "#d8ceb8"],
       moveis: [
@@ -328,7 +418,12 @@
     // ---------------- Hospital ----------------
     hospital: {
       nome: "Hospital", w: 56, h: 44, parede: 12, cor: "#f0f4f8", faixa: "#3aa0c8", chao: ["#e0e8ee", "#d4dde4"],
-      moveis: [...[6, 22, 38].flatMap(x => [R(x, 16, 12, 6, "#f8f8f8", 1), R(x, 16, 3, 6, "#9ad0f0", 1)]), R(20, 33, 16, 4, "#c8d4dc", 1)],
+      moveis: [...[6, 22, 38].flatMap(x => [R(x, 16, 12, 6, "#f4f6f8", 1, 1.6), R(x, 16, 0.8, 6, "#5a8ab0", 1, 3.2),   // leito e cabeceira
+          R(x + 1, 17, 2.6, 4, "#ffffff", 0, 0.5), R(x + 4, 16.3, 7.6, 5.4, "#5aa0d0", 0, 0.22),                                  // travesseiro e lençol
+          R(x - 1.6, 16.4, 1.2, 1.2, "#c8d0d8", 1, 4.6), R(x + 12.6, 16.6, 0.4, 0.4, "#c8c8d0", 1, 5.2),                          // monitor e soro
+          R(x + 13.6, 14.6, 0.4, 9, "#9ad0f0", 1, 4)]),                                                                           // cortina entre os leitos
+        R(20, 33, 16, 4, "#c8d4dc", 1), R(21, 33.4, 3, 1.6, "#2a2a34", 0, 1.4), R(31, 33.5, 4, 2, "#f4f4f4", 0, 0.1),
+        ...[4, 8, 46, 50].map(x => R(x, 36, 2, 2, "#3aa0c8", 1, 1.4))],
       deco: [{ e: "🏥", x: 28, y: 8, tam: 6 }, { e: "💉", x: 10, y: 8, tam: 4 }, { e: "🩺", x: 46, y: 8, tam: 4 }],
       pontos: [6, 22, 38].map(x => ({ x: x + 6, y: 25, r: 6, acao: "deitar", txt: "🛏️ Deitar e descansar", banco: [x + 4, x + 9, 19.5] })),
     },
@@ -459,5 +554,6 @@
     ["Delegacia", "delegacia", "🚔 Entrar na Delegacia"], ["Central de Segurança", "seguranca", "🛡️ Entrar na Central de Segurança"],
     ["Quartel dos Bombeiros", "bombeiros", "🚒 Entrar no Quartel"], ["Escritório de Entregas", "entregas", "📦 Entrar no Escritório de Entregas"], ["Hospital", "hospital", "🏥 Entrar no Hospital"],
     ["Espaço de Eventos", "eventos", "🎸 Entrar no Espaço de Eventos"], ["Banco da Ilha", "banco", "🏦 Entrar no Banco da Ilha"],
+    ["Prefeitura", "prefeitura", "🏛️ Entrar na Prefeitura"],
   ];
 })();
