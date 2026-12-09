@@ -3482,7 +3482,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const MODELOS3D = { "Hospital": "hospital", "Padaria": "padaria", "Quartel dos Bombeiros": "bombeiros", "Mercado Público": "mercado", "Catedral": "catedral",
     "Escola da Ilha": "escola", "Escola Central": "escola2", "Delegacia": "delegacia", "Bar do Avaí": "avai", "Concessionária": "concessionaria", "Fazenda da Ilha": "fazenda",
     "Academia de Lutas": "academia", "Central de Segurança": "central", "Escritório de Entregas": "entregas", "Barraca do Peixe": "barraca", "Bella Pizza": "pizzaria",
-    "Confeitaria da Caroline": "confeitaria", "Livraria Café da Bruna": "livraria", "Pub de Rock do Marcos": "pub", "Estúdio de Tattoo da Tokyo": "tattoo", "Praça da Figueira": "praca" };   // prédios com modelo 3D próprio (ilha3d.js)
+    "Confeitaria da Caroline": "confeitaria", "Livraria Café da Bruna": "livraria", "Pub de Rock do Marcos": "pub", "Estúdio de Tattoo da Tokyo": "tattoo", "Praça da Figueira": "praca", "Espaço de Eventos": "eventos" };   // prédios com modelo 3D próprio (ilha3d.js)
   async function ligar3D(liga) {
     if (liga && !pronto3d) {
       if (montando3d) return; montando3d = true;
@@ -3783,9 +3783,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       const nv = niveis[(m.insta || "").toLowerCase()] || 1; if (nv < 2 && !m.novo) continue;
       if (Math.abs(m.bx - pos.x) > 170 || Math.abs(m.by - pos.y) > 220) continue;
       const x0 = Math.round(m.bx) - 4, z0 = Math.round(m.by) - 3;
-      if (nv < 2) { R3.casa(x0, z0, x0 + 8, z0 + 7, 1, ["#b05434", "#8c3e2a", "#78463c", "#966e50", "#5a6e96"][(m.insta || "").length % 5]); continue; }
-      if (nv === 2) R3.casa(x0 - 0.4, z0 - 0.4, x0 + 8.4, z0 + 7.2, 2, "#c0503c");
-      else R3.predio(x0 - 0.8, z0 - 0.8, x0 + 8.8, z0 + 7.8, 20);
+      if (m.novo && R3.cercado) R3.cercado(x0, z0);                                   // casa de quem se cadastrou sozinho: cercadinho também
+      if (nv < 2) { R3.casa(x0 + 0.4, z0 + 0.2, x0 + 7.6, z0 + 5.4, 1, ["#b05434", "#8c3e2a", "#78463c", "#966e50", "#5a6e96"][(m.insta || "").length % 5]); continue; }
+      if (nv === 2) R3.casa(x0 + 0.3, z0 + 0.1, x0 + 7.7, z0 + 5.5, 2, "#c0503c");
+      else R3.predio(x0, z0 - 0.4, x0 + 8, z0 + 5.8, 20);
     }
   }
   const PX_POMBO = ["...#b", "#ccg.", ".##.."], COR_POMBO = { "#": "#8a8a98", c: "#a0a0b0", g: "#7a9a8a", b: "#e0a040" };
