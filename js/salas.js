@@ -313,7 +313,7 @@
       mv.push(R(76, 26, 9, 2.5, "#2a3a6a", 1, 1.6), R(76, 28.3, 9, 0.8, "#2a3a6a", 1, 3), R(78, 22, 5, 3, "#6e4a2a", 1, 1.2));   // sofá e mesa de centro
       deco.push({ txt: "GABINETE DO PREFEITO", x: 60, y: 10.5, c: "#d8aa3a", tam: 2.6 }, { e: "🏆", x: 66, y: 19.5, tam: 2.4 }, { e: "☕", x: 80.5, y: 22.6, tam: 2 });
       planta(36.5, 14); planta(84, 14); planta(36.5, 31.5);
-      pontos.push({ x: 60, y: 18.5, r: 6, acao: "sentar", txt: "👑 Sentar na cadeira do prefeito", banco: [60, 60.4, 16.4] },
+      pontos.push({ x: 60, y: 18.5, r: 6, acao: "sentar", txt: "👑 Sentar na cadeira do prefeito", banco: [60, 60.4, 16.4, 0] },
         { x: 80.5, y: 25, r: 5, acao: "sentar", txt: "🛋️ Sentar no sofá", banco: [77, 84, 27.2] });
       // gabinete do Vice
       mv.push(R(9, 17, 16, 12, "#2a4a7a"));
@@ -322,7 +322,7 @@
       mv.push(...prateleira(3, 2, 8, ["#c83c3c", "#e8b830", "#3a6ac8"]), R(22, 3, 6, 5, "#f4f4f4"), R(22.6, 3.6, 4.8, 3.8, "#48a060"));   // estante e quadro
       mv.push(R(3, 27, 2.5, 6, "#2a3a6a", 1, 1.6));
       deco.push({ txt: "GABINETE DO VICE", x: 17, y: 10.5, c: "#d8aa3a", tam: 2.4 }); planta(31.5, 14); planta(3.5, 14);
-      pontos.push({ x: 17, y: 18, r: 6, acao: "sentar", txt: "🪑 Sentar na cadeira do vice", banco: [17.2, 17.4, 16.4] });
+      pontos.push({ x: 17, y: 18, r: 6, acao: "sentar", txt: "🪑 Sentar na cadeira do vice", banco: [17.2, 17.4, 16.4, 0] });
       // sala do Produtor de Eventos
       mv.push(R(90, 16, 26, 14, "#3a2a4a"));
       mv.push(R(96, 18.5, 14, 3, "#22222a", 1, 2.0));                                                // mesa de som
@@ -332,7 +332,7 @@
       mv.push(R(89, 3, 7, 7, "#e04880"), R(98, 3, 7, 7, "#4880e0"), R(107, 3, 7, 7, "#f0c030"));   // cartazes de shows na parede
       mv.push(R(90, 26, 3, 3, "#8a5ac8", 1, 1.2), R(110, 26, 3, 3, "#8a5ac8", 1, 1.2));
       deco.push({ txt: "PRODUTOR DE EVENTOS", x: 102, y: 10.5, c: "#e080ff", tam: 2.4 }, { e: "🎛️", x: 103, y: 18.6, tam: 2.4 }, { e: "🎸", x: 112, y: 25, tam: 3 }, { e: "🎤", x: 92, y: 25, tam: 2.4 });
-      pontos.push({ x: 103, y: 18, r: 6, acao: "sentar", txt: "🎛️ Sentar na mesa de som", banco: [103, 103.2, 16.4] });
+      pontos.push({ x: 103, y: 18, r: 6, acao: "sentar", txt: "🎛️ Sentar na mesa de som", banco: [103, 103.2, 16.4, 0] });
       // ===== corredor =====
       for (const x of [26, 46, 74, 94]) mv.push(R(x, 35.2, 6, 1.6, "#8a5a32", 1, 1.2));
       planta(3, 36); planta(116, 36); deco.push({ e: "🚰", x: 60, y: 36, tam: 3 });
@@ -362,7 +362,7 @@
         mv.push(R(c[0] + 1.6, cima ? 58.2 : 61.2, 4, 1.2, "#6e4a2a", 1, 4.2));                     // armário
         planta(c[1] - 2.2, cima ? 58.6 : 61.8);
         deco.push({ txt: `GABINETE ${n}`, x: cx, y: yPor, c: "#ffffff", tam: 2 });
-        pontos.push({ x: cx, y: cima ? yCad - 1 : yCad + 3, r: 5, acao: "sentar", txt: `🪑 Sentar no Gabinete ${n}`, banco: [cx, cx + 0.1, cima ? yCad + 1 : yCad + 1.2] });
+        pontos.push({ x: cx, y: cima ? yCad - 1 : yCad + 3, r: 5, acao: "sentar", txt: `🪑 Sentar no Gabinete ${n}`, banco: [cx, cx + 0.1, cima ? yCad + 1 : yCad + 1.2, cima ? Math.PI : 0] });
       });
       deco.push({ txt: "VEREADORES", x: 60, y: 43.5, c: "#d8aa3a", tam: 1.6 });
       for (const y of [48, 58, 68]) planta(57, y);

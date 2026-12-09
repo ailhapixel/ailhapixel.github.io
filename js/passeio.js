@@ -1653,6 +1653,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const { data, error } = await sb.rpc("eleicao_atual");
     eleicaoAt = error ? { status: "em_breve" } : data; return eleicaoAt;
   }
+  setTimeout(() => lerEleicao().catch(() => {}), 2500); setInterval(() => lerEleicao().catch(() => {}), 300000);
   const faltaTxt = ms => { if (ms <= 0) return "encerrada"; const h = Math.floor(ms / 3600e3), d = Math.floor(h / 24), m = Math.floor(ms / 60e3) % 60;
     return d ? `${d}d ${h % 24}h` : h ? `${h}h ${m}min` : `${m} min`; };
   async function votarEm(insta) {
@@ -3568,7 +3569,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const MODELOS3D = { "Hospital": "hospital", "Padaria": "padaria", "Quartel dos Bombeiros": "bombeiros", "Mercado Público": "mercado", "Catedral": "catedral",
     "Escola da Ilha": "escola", "Escola Central": "escola2", "Delegacia": "delegacia", "Bar do Avaí": "avai", "Concessionária": "concessionaria", "Fazenda da Ilha": "fazenda",
     "Academia de Lutas": "academia", "Central de Segurança": "central", "Escritório de Entregas": "entregas", "Barraca do Peixe": "barraca", "Bella Pizza": "pizzaria",
-    "Confeitaria da Caroline": "confeitaria", "Livraria Café da Bruna": "livraria", "Pub de Rock do Marcos": "pub", "Estúdio de Tattoo da Tokyo": "tattoo", "Praça da Figueira": "praca", "Espaço de Eventos": "eventos" };   // prédios com modelo 3D próprio (ilha3d.js)
+    "Confeitaria da Caroline": "confeitaria", "Livraria Café da Bruna": "livraria", "Pub de Rock do Marcos": "pub", "Estúdio de Tattoo da Tokyo": "tattoo", "Praça da Figueira": "praca", "Espaço de Eventos": "eventos", "Lixão": "lixao", "Prefeitura": "prefeitura" };   // prédios com modelo 3D próprio (ilha3d.js)
   async function ligar3D(liga) {
     if (liga && !pronto3d) {
       if (montando3d) return; montando3d = true;
@@ -3620,7 +3621,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const U = R3.U;
     let y = 0, ang;
     if (est.sa) {                                        // dentro de uma sala
-      if (est.st) { y = Math.max(0, Math.min(1.8, R3.alturaSala(sala.def, x, z)) - 2 * U); ang = virar(id, Math.PI); }
+      if (est.st) { y = Math.max(0, Math.min(1.8, R3.alturaSala(sala.def, x, z)) - 2 * U);   // sentado: olha para onde o banco manda (banco[3]; sem nada = para o norte)
+        const bp = (sala.def.pontos || []).find(p => p.banco && p.banco[3] !== undefined && Math.abs(z - p.banco[2]) < 0.8 && x >= p.banco[0] - 1 && x <= p.banco[1] + 1);
+        ang = virar(id, bp ? bp.banco[3] : Math.PI); }
       else ang = virar(id, est.ang);
       y += est.pula || 0;
       R3.boneco(x, y, z, ang, corBoneco(est.v, est.tt, est.ac, est.ps, est.an, !!est.st), souEu);
@@ -3854,17 +3857,14 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     return { txt: "BANCO DA ILHA", x: cx, y: 12.6, z: z1 + 0.6, grande: true };
   }
   // 🗳️ Prefeitura no 3D: bandeiras, placa e a urna na calçada da frente
-  function prefeitura3D() {
-    const lp = lugares.find(l => l.nome === "Prefeitura"); if (!lp) return null;
-    const cx = (lp.x0 + lp.x1) / 2, zf = lp.y1 - 5; if (Math.abs(cx - pos.x) > 170 || Math.abs(zf - pos.y) > 210) return null;
+  function prefeitura3D() {                                   // o prédio, bandeiras e letreiro são o modelo 'prefeitura' do ilha3d; aqui só a urna (com eleição aberta)
+    const lp = lugares.find(l => l.nome === "Prefeitura"); if (!lp || !(eleicaoAt && eleicaoAt.status === "aberta")) return null;
+    const cx = (lp.x0 + lp.x1) / 2; if (Math.abs(cx - pos.x) > 170 || Math.abs(lp.y1 - pos.y) > 210) return null;
     const C = R3.caixa, ux = cx + 7, uz = lp.y1 - 2;
     C(ux - 1.6, 0, uz - 1, ux + 1.6, 1.6, uz + 1, "#6a4a2a"); C(ux - 1.7, 1.6, uz - 1.1, ux + 1.7, 1.75, uz + 1.1, "#8a6238");        // mesa
     C(ux - 1.1, 1.75, uz - 0.8, ux + 1.1, 3.4, uz + 0.8, "#f4f4f8"); C(ux - 1.12, 2.3, uz + 0.78, ux + 1.12, 2.9, uz + 0.84, "#2a64d0"); // urna
-    C(ux - 0.6, 3.4, uz - 0.12, ux + 0.6, 3.45, uz + 0.12, "#20242c");                                                                   // fenda
-    R3.cil(ux + 2.6, uz, 0, 4.2, 0.1, 6, "#d8d8dc"); C(ux + 2.0, 3.0, uz - 0.05, ux + 3.2, 4.2, uz + 0.05, "#2a64d0");                   // plaquinha
-    for (const x of [lp.x0 + 6, lp.x1 - 6]) { R3.cil(x, zf + 1.5, 0, 16, 0.15, 6, "#d8d8dc");                                           // mastros
-      C(x + 0.15, 13.2, zf + 1.45, x + 3.8, 15.6, zf + 1.55, x < cx ? "#2aa050" : "#ffffff"); C(x + 1.4, 13.9, zf + 1.4, x + 2.6, 14.9, zf + 1.6, x < cx ? "#f0d030" : "#c83c3c"); }
-    return [{ txt: "PREFEITURA", x: cx, y: 11, z: zf + 0.3, grande: true }, { txt: "🗳️ URNA", x: ux, y: 4.6, z: uz }];
+    C(ux - 0.6, 3.4, uz - 0.12, ux + 0.6, 3.45, uz + 0.12, "#20242c");
+    return [{ txt: "🗳️ URNA", x: ux, y: 4.6, z: uz }];
   }
   function obra3D() {
     const t = performance.now() / 1000, out = [];
@@ -4410,7 +4410,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     else $("pescar").textContent = "🎣 Pescar";
     const lj = lojaAqui(); $("loja").hidden = !lj;
     if ($("atm")) $("atm").hidden = !atmAqui();
-    if ($("urna")) $("urna").hidden = !naPrefeitura();
+    if ($("urna")) $("urna").hidden = !naPrefeitura() || !(eleicaoAt && eleicaoAt.status === "aberta");   // urna só com eleição aberta
     $("vender").hidden = !naBarraca(); $("lojapesca").hidden = !naBarraca(); botoesTraineira(); botoesPolicia();
     $("reciclar").hidden = !(noLixao() && qtdLixo() > 0);
     if (!$("reciclar").hidden) $("reciclar").textContent = `♻️ Reciclar ${qtdLixo()} lixo${qtdLixo() > 1 ? "s" : ""}`;

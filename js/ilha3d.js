@@ -1134,6 +1134,127 @@ window.Ilha3D = (function () {
     for (const [a, b] of [[rx0 + 1, rz0 + 1], [rx1 - 1, rz0 + 1]]) cil(g, a, b + 4, 0, 7, 0.08, 4, AL);
     alambradoLote(g, rx0 + 0.8, bz1 + 1, rx1 - 0.8, rz1 - 0.8, (rx0 + rx1) / 2);
   }
+  // ♻️ LIXÃO DA ILHA (centro de reciclagem): galpão de triagem com esteira, caçambas coloridas, montanhas de lixo, fardos, caminhão compactador, escavadeira e gaivotas
+  function lixaoM(g, bx0, bz0, bx1, bz1, placas, R) {
+    const [rx0, rz0, rx1, rz1] = R, cx = (rx0 + rx1) / 2, L = rx1 - rx0, D = rz1 - rz0, AM = [240, 196, 40], PR = [40, 40, 46];
+    const hs = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+    // piso de concreto na frente do galpão e caminho até o portão
+    caixa(g, rx0 + 2, 0, rz0 + 2, rx0 + L * 0.55, 0.06, rz0 + 17, [170, 170, 174]); caixa(g, cx - 3, 0, rz0 + 17, cx + 3, 0.05, rz1 - 1, [150, 140, 120]);
+    // galpão de triagem (estrutura de ferro, telhado curvo verde, aberto na frente)
+    { const x0 = rx0 + 3, x1 = rx0 + L * 0.55, z0 = rz0 + 3, z1 = rz0 + 13, Hh = 5;
+      for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 4) for (const z of [z0, z1]) caixa(g, x - 0.18, 0, z - 0.18, x + 0.18, Hh, z + 0.18, [90, 96, 104]);
+      caixa(g, x0, 0, z0, x1, Hh, z0 + 0.2, [200, 206, 196]); caixa(g, x0, 0, z0, x0 + 0.2, Hh, z1, [200, 206, 196]); caixa(g, x1 - 0.2, 0, z0, x1, Hh, z1, [200, 206, 196]);
+      for (let k = 0; k < 8; k++) { const a0 = k / 8 * Math.PI, a1 = (k + 1) / 8 * Math.PI, rz = (z1 - z0) / 2 + 0.6, cz = (z0 + z1) / 2;   // telhado em arco
+        quad(g, [x0 - 0.4, Hh + Math.sin(a0) * 2.2, cz - Math.cos(a0) * rz], [x1 + 0.4, Hh + Math.sin(a0) * 2.2, cz - Math.cos(a0) * rz],
+                [x1 + 0.4, Hh + Math.sin(a1) * 2.2, cz - Math.cos(a1) * rz], [x0 - 0.4, Hh + Math.sin(a1) * 2.2, cz - Math.cos(a1) * rz], rgb(k % 2 ? [60, 150, 90] : [70, 165, 100]), 1);
+        quad(g, [x0 - 0.4, Hh + Math.sin(a1) * 2.2, cz - Math.cos(a1) * rz], [x1 + 0.4, Hh + Math.sin(a1) * 2.2, cz - Math.cos(a1) * rz],
+                [x1 + 0.4, Hh + Math.sin(a0) * 2.2, cz - Math.cos(a0) * rz], [x0 - 0.4, Hh + Math.sin(a0) * 2.2, cz - Math.cos(a0) * rz], rgb([50, 120, 70]), 1); }
+      caixa(g, x0 + 1.5, 1.0, z0 + 4, x1 - 1.5, 1.25, z0 + 5.6, PR);                                               // esteira
+      for (let x = x0 + 1.5; x < x1 - 1.5; x += 1.2) caixa(g, x, 0, z0 + 4.1, x + 0.15, 1.0, z0 + 4.25, [120, 124, 130]);
+      for (let x = x0 + 2; x < x1 - 2; x += 0.9) { const c = [[220, 60, 50], [60, 120, 210], [240, 210, 70], [80, 170, 90], [250, 250, 250]][Math.floor(hs(x, 3) * 5)];
+        caixa(g, x, 1.25, z0 + 4.4 + hs(x, 1) * 0.6, x + 0.45, 1.6, z0 + 4.8 + hs(x, 1) * 0.6, c); }
+      for (const xx of [x0 + 3, x1 - 3]) caixa(g, xx - 0.6, 0, z0 + 6.4, xx + 0.6, 1.4, z0 + 7.4, [240, 200, 60]);   // tambores de triagem
+      caixa(g, x0 + 0.5, Hh - 1.6, z1 + 0.05, x1 - 0.5, Hh - 0.2, z1 + 0.25, [60, 150, 90]);
+      placas.push({ txt: "♻️ TRIAGEM", x: (x0 + x1) / 2, y: Hh - 1.2, z: z1 + 0.5 });
+      bloqA(x0 - 0.2, z0 - 0.2, x1 + 0.2, z0 + 0.4); bloqA(x0 - 0.2, z0, x0 + 0.4, z1); bloqA(x1 - 0.4, z0, x1 + 0.2, z1); bloqA(x0 + 1.5, z0 + 4, x1 - 1.5, z0 + 5.6); }
+    // caçambas de coleta seletiva com tampa e símbolo
+    { const C = [[[40, 150, 70], "VIDRO"], [[40, 100, 200], "PAPEL"], [[230, 190, 30], "METAL"], [[210, 50, 45], "PLÁSTICO"]], x0 = rx0 + L * 0.6, z = rz0 + 5;
+      C.forEach(([c], k) => { const x = x0 + k * 3.4;
+        caixa(g, x, 0.3, z, x + 2.8, 2.2, z + 2.2, c); caixa(g, x - 0.1, 2.2, z - 0.1, x + 2.9, 2.45, z + 2.3, escurece(c, 0.75));
+        caixa(g, x + 0.9, 1.0, z + 2.2, x + 1.9, 1.7, z + 2.25, [250, 250, 250]); for (const xx of [x + 0.4, x + 2.4]) cil(g, xx, z + 1.1, 0, 0.3, 0.25, 8, PR); });
+      bloqA(x0 - 0.2, z - 0.2, x0 + 13.6, z + 2.4); }
+    // montanhas de lixo: terra, sacos coloridos, pneus, caixas e garrafas
+    const montes = [[rx0 + L * 0.28, rz0 + D * 0.5, 5.5], [rx0 + L * 0.75, rz0 + D * 0.42, 4.8], [rx0 + L * 0.7, rz0 + D * 0.7, 4.2]];
+    montes.forEach(([mx, mz, r], k) => {
+      bola(g, mx, -r * 0.35, mz, r, 0.55, [120, 104, 80], k + 3); bola(g, mx + r * 0.35, -r * 0.3, mz - r * 0.2, r * 0.7, 0.6, [104, 92, 72], k + 9);
+      for (let i = 0; i < 26; i++) { const a = hs(i, k) * Math.PI * 2, d = Math.sqrt(hs(k, i)) * r * 0.85, x = mx + Math.cos(a) * d, z = mz + Math.sin(a) * d * 0.9;
+        const y = Math.max(0.2, (1 - (d / r) ** 2) * r * 0.5) - 0.15, t = hs(i * 3, k);
+        if (t < 0.45) bola(g, x, y + 0.3, z, 0.45 + hs(i, 7) * 0.25, 0.8, [[30, 30, 34], [50, 110, 60], [60, 90, 170], [200, 60, 50], [230, 230, 230]][Math.floor(hs(i, 2) * 5)], i);   // sacos
+        else if (t < 0.6) { cil(g, x, z, y, y + 0.35, 0.55, 10, [34, 34, 38]); cil(g, x, z, y + 0.35, y + 0.36, 0.25, 8, [70, 70, 74]); }                                         // pneu
+        else if (t < 0.8) caixaR(g, x, y, z, hs(i, 5) * 3, -0.4, 0, -0.3, 0.4, 0.55, 0.3, [190, 150, 100]);                                                              // caixa de papelão
+        else cil(g, x, z, y, y + 0.5, 0.1, 6, [[120, 200, 120], [140, 190, 230], [230, 230, 230]][Math.floor(hs(i, 4) * 3)]); }                                          // garrafa
+      for (let b = 0; b < 3; b++) { const a = b * 2.1 + k, bx = mx + Math.cos(a) * r * 0.3, bz = mz + Math.sin(a) * r * 0.3, by = r * 0.5;                           // gaivotas pousadas
+        elip(g, bx, by + 0.25, bz, 0.35, 0.2, 0.18, a, [250, 250, 250]); bola(g, bx + Math.cos(a) * 0.3, by + 0.45, bz - Math.sin(a) * 0.3, 0.14, 1, [250, 250, 250], b);
+        caixa(g, bx - 0.25, by + 0.28, bz - 0.04, bx + 0.25, by + 0.34, bz + 0.04, [160, 166, 176]); }
+      bloqA(mx - r * 0.8, mz - r * 0.7, mx + r * 0.8, mz + r * 0.7); });
+    // escavadeira amarela no pé do monte grande
+    { const ex = montes[0][0] + 6.5, ez = montes[0][1] + 2.5;
+      caixa(g, ex - 1.6, 0, ez - 1.3, ex + 1.6, 0.7, ez + 1.3, PR); caixa(g, ex - 1.2, 0.7, ez - 1.0, ex + 1.2, 1.9, ez + 1.0, AM);
+      caixa(g, ex - 1.1, 1.9, ez - 0.9, ex + 0.2, 3.1, ez + 0.4, AM); caixa(g, ex - 1.05, 2.1, ez + 0.4, ex + 0.15, 2.9, ez + 0.45, [150, 205, 240], 254);
+      caixaR(g, ex - 1.2, 2.2, ez, 0, -3.2, -0.2, -0.25, 0, 0.2, 0.25, AM); caixaR(g, ex - 4.2, 0.3, ez, 0, -0.4, 0, -0.6, 0.4, 2.1, 0.6, AM);
+      caixa(g, ex - 5.1, 0, ez - 0.7, ex - 3.9, 0.7, ez + 0.7, [90, 90, 96]); bloqA(ex - 5.2, ez - 1.4, ex + 1.7, ez + 1.4); }
+    // fardos de recicláveis prensados
+    for (let k = 0; k < 6; k++) { const fx = rx0 + 4 + (k % 3) * 2.2, fz = rz0 + D * 0.72 + Math.floor(k / 3) * 2.2, c = [[60, 110, 200], [200, 60, 50], [180, 180, 186], [240, 200, 60], [80, 160, 90], [150, 110, 70]][k];
+      caixa(g, fx, 0, fz, fx + 2, 1.5, fz + 2, c); caixa(g, fx - 0.02, 0.45, fz - 0.02, fx + 2.02, 0.55, fz + 2.02, [40, 40, 40]); caixa(g, fx - 0.02, 1.0, fz - 0.02, fx + 2.02, 1.1, fz + 2.02, [40, 40, 40]);
+      if (k < 3) caixa(g, fx + 0.2, 1.5, fz + 0.2, fx + 1.8, 2.8, fz + 1.8, c); }
+    bloqA(rx0 + 3.8, rz0 + D * 0.72 - 0.2, rx0 + 10.6, rz0 + D * 0.72 + 4.6);
+    // caminhão de lixo compactador perto do portão
+    { const tx = cx + 7, tz = rz1 - 9, B = (a, b, c, d, e, f, k, al) => caixaR(g, tx, 0, tz, 0, a, b, c, d, e, f, k, al);
+      for (const [a, b] of [[-1.2, -2.6], [1.2, -2.6], [-1.2, 0], [1.2, 0], [-1.2, 2.4], [1.2, 2.4]]) B(a - 0.3, 0, b - 0.55, a + 0.3, 1.1, b + 0.55, PR);
+      B(-1.3, 0.6, -3.3, 1.3, 3.8, 1.4, [250, 250, 250]); B(-1.32, 2.2, -3.3, 1.32, 2.6, 1.4, [70, 170, 90]); B(-1.2, 0.6, 1.4, 1.2, 3.0, 3.4, [240, 140, 40]);
+      B(-1.0, 1.8, 3.38, 1.0, 2.7, 3.45, [150, 205, 240], 254); B(-1.4, 0.4, -3.6, 1.4, 3.6, -3.3, [120, 124, 130]);
+      bloqA(tx - 1.5, tz - 3.7, tx + 1.5, tz + 3.5); placas.push({ txt: "COLETA", x: tx + 1.5, y: 3.1, z: tz - 1 }); }
+    // pátio de compostagem (leiras de terra escura com plantinhas) no canto
+    for (let k = 0; k < 3; k++) { const lz = rz1 - 6 - k * 3, lx0 = rx0 + 3, lx1 = rx0 + L * 0.35;
+      for (let x = lx0; x < lx1; x += 1.2) bola(g, x, -0.1, lz, 0.9, 0.7, [84, 64, 44], x * 7 + k); if (k === 0) for (let x = lx0; x < lx1; x += 1.5) bola(g, x, 0.5, lz - 0.3, 0.25, 1, [90, 170, 80], x); }
+    placas.push({ txt: "🌱 COMPOSTAGEM", x: rx0 + 3 + L * 0.16, y: 2.2, z: rz1 - 4 });
+    // portão com letreiro, cerca e postes
+    for (const s of [-1, 1]) caixa(g, cx + s * 5 - 0.35, 0, rz1 - 1.15, cx + s * 5 + 0.35, 4.2, rz1 - 0.45, [90, 150, 100]);
+    letreiro(g, placas, cx, 4.2, rz1 - 0.5, 10.4, [40, 120, 70], [250, 250, 250], "♻️ LIXÃO DA ILHA", true);
+    for (const [px, pz] of [[rx0 + L * 0.58, rz0 + 15], [rx1 - 3, rz0 + D * 0.55], [rx0 + 3, rz0 + D * 0.62]]) posteJardim(g, px, pz);
+    alambradoLote(g, rx0 + 0.8, rz0 + 0.8, rx1 - 0.8, rz1 - 0.8, cx);
+    caixa(g, rx0 + 0.8, 1.5, rz0 + 0.75, rx1 - 0.8, 1.55, rz0 + 0.85, [150, 154, 162]);
+    for (let k = 0; Math.round((rx1 - rx0 - 2) / 2) > k; k++) { const px = rx0 + 0.8 + k * 2; caixa(g, px - 0.1, 0, rz0 + 0.7, px + 0.1, 1.5, rz0 + 0.9, [150, 154, 162]); }
+    bloqA(rx0 + 0.6, rz0 + 0.5, rx1 - 0.6, rz0 + 1.1);
+  }
+  // 🏛️ PREFEITURA: palácio claro com pórtico de colunas, frontão com brasão e relógio, cúpula verde com mastro, alas com janelões em arco, escadaria, chafariz, jardins e bandeiras
+  function prefeituraM(g, bx0, bz0, bx1, bz1, placas, R) {
+    const [rx0, rz0, rx1, rz1] = R, cx = (bx0 + bx1) / 2, PAR = [246, 238, 216], BR = [252, 250, 244], PEDRA = [196, 188, 172], TEL = [92, 108, 130], OURO = [214, 172, 60];
+    const x0 = bx0 + 0.5, x1 = bx1 - 0.5, z0 = bz0 + 0.5, zf = bz1 - 3.5, hc = Math.min(9, (x1 - x0) * 0.22);   // hc = meia largura do bloco central
+    caixa(g, x0 - 0.6, 0, z0 - 0.6, x1 + 0.6, 1.0, zf + 0.6, PEDRA);                                                  // embasamento
+    // alas
+    for (const [a, b] of [[x0, cx - hc], [cx + hc, x1]]) { const Hw = 8.5;
+      caixa(g, a, 1, z0 + 1, b, Hw, zf - 1.5, PAR); caixa(g, a - 0.3, Hw - 0.6, z0 + 0.7, b + 0.3, Hw, zf - 1.2, BR); caixa(g, a - 0.2, 4.4, zf - 1.6, b + 0.2, 4.7, zf - 1.3, BR);
+      telhado4(g, a, z0 + 1, b, zf - 1.5, Hw, TEL, 0.45, 0.5);
+      for (let x = a + 1.6; x < b - 1.4; x += 3.1) for (const y of [1.9, 5.3]) {                                       // janelões com arco e moldura
+        caixa(g, x - 0.85, y - 0.25, zf - 1.5, x + 0.85, y + 2.4, zf - 1.38, BR); caixa(g, x - 0.6, y, zf - 1.5, x + 0.6, y + 2.0, zf - 1.3, VIDRO, ACESO);
+        arcoZ(g, x, y + 2.0, zf - 1.28, 0.6, VIDRO, ACESO); caixa(g, x - 0.9, y - 0.45, zf - 1.5, x + 0.9, y - 0.25, zf - 1.15, BR); }
+      janelasLado(g, a, z0 + 2, zf - 2.5, [2, 5.4], 3, 1.2, 2); janelasLado(g, b, z0 + 2, zf - 2.5, [2, 5.4], 3, 1.2, 2); }
+    // bloco central
+    const Hc = 11; caixa(g, cx - hc, 1, z0, cx + hc, Hc, zf, PAR); caixa(g, cx - hc - 0.35, Hc - 0.7, z0 - 0.3, cx + hc + 0.35, Hc, zf + 0.3, BR);
+    telhado4(g, cx - hc, z0, cx + hc, zf, Hc, TEL, 0.35, 0.4);
+    for (let x = cx - hc + 2; x < cx + hc - 1.5; x += 3) caixa(g, x - 0.6, 7.2, zf, x + 0.6, 9.3, zf + 0.15, VIDRO, ACESO);
+    // pórtico: colunas, frontão com brasão/relógio, letreiro
+    const pz = zf + 4.2, cw = hc - 0.6;
+    caixa(g, cx - cw - 0.5, 1, zf, cx + cw + 0.5, 1.25, pz + 0.3, PEDRA);
+    for (let k = 0; k < 6; k++) { const x = cx - cw + 0.6 + k * (2 * cw - 1.2) / 5;
+      caixa(g, x - 0.75, 1.25, pz - 0.75, x + 0.75, 1.75, pz + 0.75, BR); cil(g, x, pz, 1.75, 8.2, 0.52, 10, BR); caixa(g, x - 0.8, 8.2, pz - 0.8, x + 0.8, 8.7, pz + 0.8, BR); bloqA(x - 0.6, pz - 0.6, x + 0.6, pz + 0.6); }
+    caixa(g, cx - cw - 0.5, 8.7, zf, cx + cw + 0.5, 10.2, pz + 0.9, BR); caixa(g, cx - cw - 0.5, 8.9, pz + 0.9, cx + cw + 0.5, 9.9, pz + 0.95, OURO);
+    tri(g, [cx - cw - 0.6, 10.2, pz + 0.9], [cx + cw + 0.6, 10.2, pz + 0.9], [cx, 13.6, pz + 0.9], BR);                // frontão
+    tri(g, [cx + cw + 0.6, 10.2, pz + 0.9], [cx - cw - 0.6, 10.2, pz + 0.9], [cx, 13.6, pz + 0.9], BR);
+    quad(g, [cx - cw - 0.6, 10.2, pz + 0.9], [cx, 13.6, pz + 0.9], [cx, 13.6, zf], [cx - cw - 0.6, 10.2, zf], rgb(TEL), 1);
+    quad(g, [cx + cw + 0.6, 10.2, zf], [cx, 13.6, zf], [cx, 13.6, pz + 0.9], [cx + cw + 0.6, 10.2, pz + 0.9], rgb(TEL), 1);
+    relogio(g, cx, 11.6, pz + 0.95, 0.95);
+    placas.push({ txt: "PREFEITURA DA ILHA", x: cx, y: 9.0, z: pz + 1.2, larg: 2 * cw, cor: "#ffd870", nx: 0, nz: 1 });
+    caixa(g, cx - 1.4, 1.25, zf - 0.05, cx + 1.4, 5.2, zf + 0.12, [120, 76, 44]); arcoZ(g, cx, 5.2, zf + 0.1, 1.4, [120, 76, 44]);   // porta principal
+    for (const s of [-1, 1]) { caixa(g, cx + s * 4 - 0.8, 2, zf, cx + s * 4 + 0.8, 5, zf + 0.15, VIDRO, ACESO); lampadaParede(g, cx + s * 2.2, 4, zf); }
+    // cúpula com tambor, lanternim e bandeira
+    { const dz = (z0 + zf) / 2, yb = Hc + 2.2; cil(g, cx, dz, Hc, yb + 2.4, 3.6, 16, PAR); cil(g, cx, dz, yb + 2.2, yb + 2.6, 3.9, 16, BR);
+      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; caixa(g, cx + Math.cos(a) * 3.55 - 0.3, yb, dz + Math.sin(a) * 3.55 - 0.3, cx + Math.cos(a) * 3.55 + 0.3, yb + 1.8, dz + Math.sin(a) * 3.55 + 0.3, VIDRO, ACESO); }
+      bola(g, cx, yb + 2.5, dz, 3.6, 0.85, [92, 168, 150], 3); cil(g, cx, dz, yb + 5.4, yb + 6.6, 0.7, 8, BR); bola(g, cx, yb + 6.8, dz, 0.75, 0.9, OURO, 5);
+      bandeira(g, cx, dz, yb + 10.5, BRASIL); }
+    // escadaria
+    for (let k = 0; k < 4; k++) caixa(g, cx - cw - 0.5 + k * 0.2, 0, pz + 0.3 + k * 0.7, cx + cw + 0.5 - k * 0.2, 1.25 - k * 0.3, pz + 1.0 + k * 0.7, PEDRA);
+    // jardim da frente: chafariz, canteiros, postes e mastros (Brasil, Santa Catarina e Ilha)
+    const fz = Math.min(rz1 - 7, pz + 10), fx = cx - 9;
+    cil(g, fx, fz, 0, 0.7, 3.2, 16, PEDRA); cil(g, fx, fz, 0.5, 0.72, 2.8, 16, [90, 170, 220]); cil(g, fx, fz, 0.7, 2.2, 0.35, 8, BR);
+    cil(g, fx, fz, 2.2, 2.4, 1.2, 12, BR); cil(g, fx, fz, 2.35, 2.45, 1.0, 12, [120, 190, 230]); bola(g, fx, 2.9, fz, 0.35, 1.4, [170, 220, 250], 1);
+    bloqA(fx - 3.2, fz - 3.2, fx + 3.2, fz + 3.2);
+    for (const s of [-1, 1]) { canteiroF(g, cx + s * (cw + 3) - 3, pz - 1, cx + s * (cw + 3) + 3, pz + 1.2, s + 3); posteJardim(g, cx + s * (cw + 1.5), pz + 4.5); }
+    for (const [k, cores] of [[0, BRASIL], [1, [[250, 250, 250], [210, 40, 40], [40, 140, 70]]], [2, [[40, 100, 200], [250, 250, 250], [250, 200, 40]]]]) {
+      const bx = cx + 6 + k * 3.2; bandeira(g, bx, rz1 - 3.5, 12, cores); bloqA(bx - 0.3, rz1 - 3.8, bx + 0.3, rz1 - 3.2); }
+    for (let x = rx0 + 2.5; x < rx1 - 2; x += 7) if (Math.abs(x - cx) > cw + 2) arbustoF(g, x, rz1 - 2.2, 0.9, x);
+  }
   function alambradoLote(g, x0, z0, x1, z1, porta) {          // grade baixa em volta da pista, com entrada larga na frente
     const P = [150, 154, 162];
     for (const [a, b, c, d] of [[x0, z0, x0, z1], [x1, z0, x1, z1], [x0, z1, porta - 5, z1], [porta + 5, z1, x1, z1]]) {
@@ -1148,7 +1269,7 @@ window.Ilha3D = (function () {
     escola: { f: escolaF("ESCOLA DA ILHA"), chao: PISO, patio: true }, escola2: { f: escolaF("ESCOLA CENTRAL"), chao: PISO, patio: true },
     delegacia: { f: delegaciaM, chao: ESTAC, patio: true }, avai: { f: avaiM, chao: PISO, patio: true }, concessionaria: { f: concessionariaM, chao: ESTAC, patio: true },
     fazenda: { f: fazendaM, chao: GRAMA_M, lote: true }, academia: { f: academiaM, chao: PISO, patio: true }, central: { f: centralM, chao: ESTAC, patio: true },
-    entregas: { f: entregasM, chao: ESTAC, patio: true }, barraca: { f: barracaM, chao: [238, 216, 166], auto: true }, praca: { f: pracaNatalM, semPredio: true }, eventos: { f: eventosM, chao: [186, 182, 196], lote: true } };
+    entregas: { f: entregasM, chao: ESTAC, patio: true }, barraca: { f: barracaM, chao: [238, 216, 166], auto: true }, praca: { f: pracaNatalM, semPredio: true }, eventos: { f: eventosM, chao: [186, 182, 196], lote: true }, lixao: { f: lixaoM, chao: [168, 146, 108], lote: true, semPredio: true }, prefeitura: { f: prefeituraM, chao: GRAMA_M, patio: true } };
   for (const k in LOJINHAS) MODELOS[k] = { f: LOJINHAS[k], chao: CALC };   // lojinhas sempre de frente para o sul (a câmera olha para o norte); os fundos têm a mesma fachada
   // monta o modelo; se a frente não é para o sul, monta virado e gira (a casa olha para a rua mais perto)
   function construirModelo(g, m) {
