@@ -168,7 +168,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
 ${titulo}
 ${corpo}`)) return;
-      const { data, error } = await sb.functions.invoke("enviar-aviso", { body: { titulo, corpo, url: $("av-url").value, teste } });
+      const { data, error } = await sb.functions.invoke("rapid-task", { body: { titulo, corpo, url: $("av-url").value, teste } });
       if (error) { let m = error.message; try { m = (await error.context.json()).erro || m; } catch (e) { } return alert("Não deu certo: " + m); }
       alert(`Aviso enviado para ${data.enviados} celular(es)${data.falhas ? ` · ${data.falhas} não receberam` : ""}.`);
       if (!teste) carregarPainel(den, msgs);
