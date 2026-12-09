@@ -3482,7 +3482,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const MODELOS3D = { "Hospital": "hospital", "Padaria": "padaria", "Quartel dos Bombeiros": "bombeiros", "Mercado Público": "mercado", "Catedral": "catedral",
     "Escola da Ilha": "escola", "Escola Central": "escola2", "Delegacia": "delegacia", "Bar do Avaí": "avai", "Concessionária": "concessionaria", "Fazenda da Ilha": "fazenda",
     "Academia de Lutas": "academia", "Central de Segurança": "central", "Escritório de Entregas": "entregas", "Barraca do Peixe": "barraca", "Bella Pizza": "pizzaria",
-    "Confeitaria da Caroline": "confeitaria", "Livraria Café da Bruna": "livraria", "Pub de Rock do Marcos": "pub", "Estúdio de Tattoo da Tokyo": "tattoo" };   // prédios com modelo 3D próprio (ilha3d.js)
+    "Confeitaria da Caroline": "confeitaria", "Livraria Café da Bruna": "livraria", "Pub de Rock do Marcos": "pub", "Estúdio de Tattoo da Tokyo": "tattoo", "Praça da Figueira": "praca" };   // prédios com modelo 3D próprio (ilha3d.js)
   async function ligar3D(liga) {
     if (liga && !pronto3d) {
       if (montando3d) return; montando3d = true;

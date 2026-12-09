@@ -89,8 +89,8 @@ window.Ilha3D = (function () {
 
   // ---------- WebGL ----------
   const VS = `attribute vec3 p; attribute vec4 c; uniform mat4 m; uniform mat4 mdl; uniform mat4 lm; uniform vec4 fixa;
-    varying vec3 vc; varying float va; varying vec3 vt; varying float vy; varying vec3 vw; varying float vag; varying vec4 vs; varying float vem;
-    void main() { float ag = c.a < 0.01 ? 1.0 : 0.0; vem = c.a > 0.99 && c.a < 0.999 ? 1.0 : 0.0;
+    varying vec3 vc; varying float va; varying vec3 vt; varying float vy; varying vec3 vw; varying float vag; varying vec4 vs; varying float vem; varying float vpis;
+    void main() { float ag = c.a < 0.01 ? 1.0 : 0.0; vem = c.a > 0.99 && c.a < 0.999 ? 1.0 : 0.0; vpis = abs(c.a - 0.99216) < 0.0015 ? 1.0 : 0.0;
       vec4 w = mdl * vec4(p, 1.0);
       gl_Position = m * w; vt = gl_Position.xyw; vy = w.y; vw = w.xyz; vag = ag; vs = lm * w;
       vc = fixa.a > 0.0 ? fixa.rgb : c.rgb;
@@ -101,7 +101,7 @@ window.Ilha3D = (function () {
     #else
     precision mediump float;
     #endif
-    varying vec3 vc; varying float va; varying vec3 vt; varying float vy; varying vec3 vw; varying float vag; varying vec4 vs; varying float vem;
+    varying vec3 vc; varying float va; varying vec3 vt; varying float vy; varying vec3 vw; varying float vag; varying vec4 vs; varying float vem; varying float vpis;
     uniform vec2 dn;
     uniform vec3 ceu; uniform float alfa; uniform vec4 furo; uniform vec2 furo2; uniform float t; uniform vec3 olho; uniform vec2 nev; uniform vec3 tinta; uniform float tex;
     uniform sampler2D smap; uniform float semLuz; uniform vec3 sol; uniform float stam;
@@ -142,6 +142,8 @@ window.Ilha3D = (function () {
         if (vag > 0.5) { float sp2 = pow(max(dot(reflect(-sol, n), ver), 0.0), 80.0); col += mix(vec3(1.0, 0.97, 0.9), vec3(0.5, 0.6, 0.9), dn.x) * sp2 * 0.9 * sh * (1.0 - dn.x * 0.6); }
         if (vem > 0.5) { float sat = max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b));   // luz colorida (cruz, giroflex) mantém a cor
           col = mix(col, mix(base, vec3(1.0, 0.84, 0.48), 0.75 * (1.0 - smoothstep(0.45, 0.65, sat))) * 1.15, max(dn.x, dn.y * 0.5)); }   // janelas e lâmpadas acesas
+        if (vpis > 0.5) { float k = 0.5 + 0.5 * sin(t * 2.6 + vw.x * 1.7 + vw.z * 1.3);       // luzinhas de Natal piscando
+          col = base * (0.55 + 0.75 * k) * mix(1.05, 1.5, max(dn.x, dn.y)); }
       }
       col *= tinta;
       float vn = clamp((distance(vw, olho) - nev.x) / (nev.y - nev.x), 0.0, 1.0);   // neblina do horizonte (por ponto)
@@ -197,7 +199,8 @@ window.Ilha3D = (function () {
   }
 
   // ---------- a ilha (blocos fixos, montados uma vez) ----------
-  let postesL = [];
+  let postesL = [], pocasL = [];
+  const natal = (() => { const d = new Date(), m = d.getMonth() + 1, dia = d.getDate(); return (m === 12 && dia >= 1) || (m === 1 && dia <= 6) || /natal=1/.test(location.search); })();   // decoração de Natal: 1º/12 até Reis (6/1)
   let W = 0, H = 0, topoA = null, tipoA = null, pedacos = [], mar = null, deckA = null;
   const PEDACO = 48;                                    // linhas por pedaço (só desenha os pedaços perto da câmera)
   // ---------- peças lisas (estilo cartoon low poly) ----------
@@ -310,6 +313,12 @@ window.Ilha3D = (function () {
     caixa(g, x0 - 0.3, h, z0 - 0.3, x1 + 0.3, h + 0.6, z1 + 0.3, BRANCO);
     caixa(g, x0 + 1, h + 0.6, z0 + 1, x0 + 3.6, h + 2.6, z0 + 3, [70, 120, 200]); cil(g, x1 - 2.2, z0 + 2.2, h + 0.6, h + 2.2, 1.1, 8, [230, 230, 230]);
   }
+  // 🎄 luzinhas de Natal (alfa 253 = pisca no shader) espalhadas numa bola (copa)
+  const PISCA = 253, CORES_NATAL = [[255, 60, 60], [255, 210, 60], [70, 140, 255], [80, 230, 110], [255, 255, 255], [255, 110, 200]];
+  function luzinhas(g, cx, cy, cz, r, n, seed) {
+    for (let k = 0; k < n; k++) { const yy = 1 - (k + 0.5) / n * 1.35, rr = Math.sqrt(Math.max(0, 1 - yy * yy)), a = k * 2.39996 + seed;
+      const px = cx + Math.cos(a) * rr * r * 1.02, py = cy + yy * r * 0.95, pz = cz + Math.sin(a) * rr * r * 1.02, q = 0.17 + r * 0.012;
+      caixa(g, px - q, py - q, pz - q, px + q, py + q, pz + q, CORES_NATAL[(k + Math.floor(seed)) % CORES_NATAL.length], PISCA); } }
   // árvore redonda: tronco + copa de bolas low poly
   function arvoreBloco(g, x, z, s, seed) {
     const verdes = [[100, 178, 72], [84, 162, 64], [122, 192, 80], [72, 150, 70]], v = verdes[Math.floor(hashN(seed, 1) * 4)];
@@ -317,6 +326,7 @@ window.Ilha3D = (function () {
     cil(g, x, z, 0, ht + r * 0.4, Math.max(0.35, s * 0.08), 6, [128, 90, 58], Math.max(0.25, s * 0.06));
     bola(g, x, ht + r * 0.85, z, r, 0.92, v, seed);
     if (s > 5) { bola(g, x + r * 0.55, ht + r * 0.55, z + r * 0.2, r * 0.6, 0.9, escurece(v, 0.9), seed + 1); bola(g, x - r * 0.45, ht + r * 1.25, z - r * 0.25, r * 0.55, 0.9, mistura(v, [180, 220, 120], 0.2), seed + 2); }
+    if (natal) luzinhas(g, x, ht + r * 0.85, z, r * 1.05, Math.round(10 + r * 3.5), seed);
   }
   // coqueiro: tronco curvado em gomos, folhas caídas e cocos
   function coqueiro(g, x, z, seed) {
@@ -329,6 +339,8 @@ window.Ilha3D = (function () {
       tri(g, [px, py + 0.2, pz], [m1[0] - sa * w, m1[1], m1[2] + ca * w], m1, VF[k % 2]); tri(g, [px, py + 0.2, pz], m1, [m1[0] + sa * w, m1[1], m1[2] - ca * w], VF[(k + 1) % 2]);
       tri(g, [m1[0] - sa * w, m1[1], m1[2] + ca * w], ponta, m1, VF[k % 2]); tri(g, m1, ponta, [m1[0] + sa * w, m1[1], m1[2] - ca * w], VF[(k + 1) % 2]); }
     for (let k = 0; k < 3; k++) { const a = k * 2.1; caixa(g, px + Math.cos(a) * 0.5 - 0.3, py - 0.6, pz + Math.sin(a) * 0.5 - 0.3, px + Math.cos(a) * 0.5 + 0.3, py, pz + Math.sin(a) * 0.5 + 0.3, [110, 84, 50]); }
+    if (natal) for (let k = 0; k < 16; k++) { const a = k * 1.3, yy = 0.6 + k * 0.55, q = 0.16;                  // luzinhas enroladas no tronco
+      caixa(g, x + Math.cos(a) * 0.5 - q, yy - q, z + Math.sin(a) * 0.5 - q, x + Math.cos(a) * 0.5 + q, yy + q, z + Math.sin(a) * 0.5 + q, CORES_NATAL[k % CORES_NATAL.length], PISCA); }
   }
 
   // ---------- prédios públicos com modelo próprio (no lugar do "mapa 2D esticado") ----------
@@ -882,7 +894,7 @@ window.Ilha3D = (function () {
 
   // lojinhas pequenas (pizzaria, confeitaria, livraria, pub, tattoo): fachada, vitrine, toldo, letreiro e um detalhe próprio
   function lojinhaF(cfg) { return function (g, bx0, bz0, bx1, bz1, placas) {
-    const x0 = bx0 + 0.4, x1 = bx1 - 0.4, z0 = bz0 + 0.4, zf = bz1 - 0.4, cx = (x0 + x1) / 2, H = 6.4, BR = [250, 248, 240];
+    const x0 = bx0 + 1.3, x1 = bx1 - 1.3, z0 = bz0 + 1.3, zf = bz1 - 0.6, cx = (x0 + x1) / 2, H = 6.4, BR = [250, 248, 240];
     caixa(g, x0 - 0.2, 0, z0 - 0.2, x1 + 0.2, 0.5, zf + 0.2, cfg.base || [178, 98, 66]); caixa(g, x0, 0.5, z0, x1, H, zf, cfg.parede);
     for (const [a, b] of [[x0, zf], [x1, zf], [x0, z0], [x1, z0]]) caixa(g, a - 0.25, 0.5, b - 0.25, a + 0.25, H, b + 0.25, cfg.canto || BR);
     caixa(g, x0 - 0.35, H, z0 - 0.35, x1 + 0.35, H + 0.6, zf + 0.35, cfg.canto || BR);
@@ -916,13 +928,50 @@ window.Ilha3D = (function () {
       disco(g, cx, H + 4, zf - 0.2, 1.6, 12, [[255, 80, 200]], ACESO); disco(g, cx, H + 4, zf - 0.15, 1.2, 12, [[30, 24, 44]]); caixa(g, cx - 0.2, H + 3.2, zf - 0.12, cx + 0.2, H + 4.8, zf - 0.08, [80, 220, 255], ACESO);
       cil(g, cx, zf - 0.2, H + 0.6, H + 2.4, 0.1, 4, [60, 60, 66]); } }),
   };
+  // 🎄 árvore de Natal gigante: pinheiro em camadas, festão dourado, bolas, luzinhas piscando, estrela e presentes
+  function arvoreNatal(g, x, z, h) {
+    bloqA(x - 3.6, z - 3.6, x + 3.6, z + 3.6);
+    cil(g, x, z, 0, 0.8, 3.4, 10, [176, 128, 78]); cil(g, x, z, 0.8, 2.2, 0.6, 6, [110, 76, 46]);
+    const camadas = 5, verdes = [[30, 110, 60], [36, 124, 66], [30, 110, 60], [42, 134, 72], [36, 124, 66]];
+    for (let k = 0; k < camadas; k++) { const y0 = 1.8 + k * (h - 4) / camadas, y1 = y0 + (h - 4) / camadas + 1.6, r = 3.6 * (1 - k / (camadas + 0.6));
+      cil(g, x, z, y0, y1, r, 12, verdes[k], r * 0.25); }
+    for (let k = 0; k < 70; k++) { const t = k / 70, yy = 2 + t * (h - 5), r = 3.5 * (1 - (yy - 1.8) / (h - 1.6)) + 0.15, a = k * 0.95, q = 0.2;
+      caixa(g, x + Math.cos(a) * r - q, yy - q, z + Math.sin(a) * r - q, x + Math.cos(a) * r + q, yy + q, z + Math.sin(a) * r + q, CORES_NATAL[k % CORES_NATAL.length], PISCA); }
+    for (let k = 0; k < 120; k++) { const t = k / 120, yy = 2.4 + t * (h - 6), r = 3.55 * (1 - (yy - 1.8) / (h - 1.6)) + 0.1, a = t * 6.283 * 4, q = 0.11;   // festão dourado em espiral
+      caixa(g, x + Math.cos(a) * r - q, yy - q, z + Math.sin(a) * r - q, x + Math.cos(a) * r + q, yy + q, z + Math.sin(a) * r + q, [236, 196, 70], ACESO); }
+    for (let k = 0; k < 14; k++) { const yy = 2.6 + (k * 0.61 % 1) * (h - 7), r = 3.6 * (1 - (yy - 1.8) / (h - 1.6)) + 0.3, a = k * 2.2;
+      bola(g, x + Math.cos(a) * r, yy, z + Math.sin(a) * r, 0.42, 1, [[220, 40, 50], [240, 200, 60], [60, 110, 220]][k % 3], k); }
+    const ys = h - 1.2; caixa(g, x - 0.12, h - 2.4, z - 0.12, x + 0.12, ys, z + 0.12, [236, 196, 70]);
+    for (let k = 0; k < 5; k++) { const a = k / 5 * 6.283 + 1.5708, b = a + 0.6283;                                       // estrela
+      tri(g, [x, ys, z], [x + Math.cos(a) * 1.4, ys + Math.sin(a) * 1.4, z], [x + Math.cos(b) * 0.55, ys + Math.sin(b) * 0.55, z], [255, 220, 80], ACESO);
+      tri(g, [x, ys, z], [x + Math.cos(a) * 1.4, ys + Math.sin(a) * 1.4, z], [x + Math.cos(a - 0.6283) * 0.55, ys + Math.sin(a - 0.6283) * 0.55, z], [255, 220, 80], ACESO); }
+    [[-2.4, 3.2, 1.3, [220, 50, 60], [250, 220, 80]], [1.0, 3.5, 1.0, [60, 120, 220], [250, 250, 250]], [2.9, 2.0, 1.2, [60, 170, 90], [220, 50, 60]], [-3.3, 0.2, 0.9, [250, 210, 60], [220, 50, 60]], [0.2, -3.6, 1.1, [170, 80, 200], [250, 220, 80]]]
+      .forEach(([dx, dz, s, c1, c2]) => { const px = x + dx, pz = z + dz; caixa(g, px - s, 0, pz - s, px + s, s * 1.4, pz + s, c1);
+        caixa(g, px - 0.15, 0, pz - s - 0.02, px + 0.15, s * 1.4 + 0.03, pz + s + 0.02, c2); caixa(g, px - s - 0.02, 0, pz - 0.15, px + s + 0.02, s * 1.4 + 0.03, pz + 0.15, c2);
+        caixa(g, px - 0.4, s * 1.4, pz - 0.15, px + 0.4, s * 1.4 + 0.5, pz + 0.15, c2); });
+    pocasL.push([x, z, 10, [255, 200, 120]]);
+  }
+  // varal de luzinhas entre dois pontos (com uma barriguinha no meio)
+  function varal(g, ax, az, bx, bz, y) { const n = Math.round(Math.hypot(bx - ax, bz - az) / 1.1);
+    for (let k = 0; k <= n; k++) { const t = k / n, px = ax + (bx - ax) * t, pz = az + (bz - az) * t, py = y - Math.sin(t * Math.PI) * 1.1, q = 0.15;
+      caixa(g, px - q, py - q, pz - q, px + q, py + q, pz + q, CORES_NATAL[k % CORES_NATAL.length], PISCA); } }
+  // 🎄 Praça da Figueira no Natal: árvore gigante num canto, postes nos 4 cantos com varais de luz em volta
+  function pracaNatalM(g, bx0, bz0, bx1, bz1, placas, R) {
+    if (!natal) return;
+    const [x0, z0, x1, z1] = R, a = 4.5, c = [[x0 + a, z0 + a], [x1 - a, z0 + a], [x1 - a, z1 - a], [x0 + a, z1 - a]];
+    for (const [px, pz] of c) { cil(g, px, pz, 0, 5.4, 0.14, 6, FERRO); caixa(g, px - 0.45, 5.4, pz - 0.45, px + 0.45, 6.1, pz + 0.45, [255, 236, 170], ACESO); caixa(g, px - 0.6, 6.1, pz - 0.6, px + 0.6, 6.3, pz + 0.6, FERRO);
+      bloqA(px - 0.3, pz - 0.3, px + 0.3, pz + 0.3); pocasL.push([px, pz, 7, [255, 220, 150]]); }
+    for (let k = 0; k < 4; k++) varal(g, c[k][0], c[k][1], c[(k + 1) % 4][0], c[(k + 1) % 4][1], 5.2);
+    arvoreNatal(g, x0 + 9.5, z1 - 9.5, 17);
+    placas.push({ txt: "FELIZ NATAL!", x: x0 + 9.5, y: 19.5, z: z1 - 9.5 });
+  }
   const PISO = [214, 206, 192], ESTAC = [150, 154, 162], GRAMA_M = [128, 202, 98], CALC = [236, 226, 206];
   const MODELOS = { hospital: { f: hospitalM, chao: GRAMA_M }, padaria: { f: padariaM, chao: CALC }, bombeiros: { f: bombeirosM, chao: [206, 204, 198], patio: true },
     mercado: { f: mercadoM, chao: [204, 198, 186] }, catedral: { f: catedralM, chao: GRAMA_M },
     escola: { f: escolaF("ESCOLA DA ILHA"), chao: PISO, patio: true }, escola2: { f: escolaF("ESCOLA CENTRAL"), chao: PISO, patio: true },
     delegacia: { f: delegaciaM, chao: ESTAC, patio: true }, avai: { f: avaiM, chao: PISO, patio: true }, concessionaria: { f: concessionariaM, chao: ESTAC, patio: true },
     fazenda: { f: fazendaM, chao: GRAMA_M, lote: true }, academia: { f: academiaM, chao: PISO, patio: true }, central: { f: centralM, chao: ESTAC, patio: true },
-    entregas: { f: entregasM, chao: ESTAC, patio: true }, barraca: { f: barracaM, chao: [238, 216, 166], auto: true } };
+    entregas: { f: entregasM, chao: ESTAC, patio: true }, barraca: { f: barracaM, chao: [238, 216, 166], auto: true }, praca: { f: pracaNatalM, semPredio: true } };
   for (const k in LOJINHAS) MODELOS[k] = { f: LOJINHAS[k], chao: CALC, auto: true };
   // monta o modelo; se a frente não é para o sul, monta virado e gira (a casa olha para a rua mais perto)
   function construirModelo(g, m) {
@@ -960,12 +1009,13 @@ window.Ilha3D = (function () {
       const ESC = [[126, 218, 214], [104, 206, 220], [84, 190, 224], [70, 174, 224], [60, 160, 220], [54, 148, 216], [48, 136, 210]];
       for (let i = 0; i < N; i++) { if (tipoA[i] !== 3 && tipoA[i] !== 4) continue; if (corTopo[i][0] === 236) continue;   // espuma da praia fica branca
         const d = Math.min(ESC.length - 1, Math.max(0, dist[i] - 1)); corTopo[i] = tipoA[i] === 4 ? mistura(ESC[Math.min(d, 3)], [120, 200, 230], 0.3) : ESC[d]; } }
-    const casasB = [], enfeites = [];
+    const casasB = [], enfeites = [], casaM = new Uint8Array(N);
     for (const rx of [8, 62, 116, 170]) for (let k = 0; k < 15; k++) { const rz = 140 + 56 * k;     // postes nas esquinas (ruas do mundo.py)
       for (const [px, pz] of [[rx - 1.2, rz - 1.2], [rx + 7.2, rz + 7.2]]) enfeites.push(["poste", px, pz, 0]); }
     for (const [bx, by, nv] of casasL || []) {
       const x0 = Math.round(bx) - 4, z0 = Math.round(by) - 3, ic = (z0 + 3) * W + x0 + 4;
       if (x0 < 0 || z0 < 0 || x0 + 8 > W || z0 + 7 > H || tipoA[ic] !== 6) continue;
+      for (let z = z0 - 1; z < z0 + 9; z++) for (let x = x0 - 1; x < x0 + 9; x++) casaM[z * W + x] = 1;      // onde tem casa de verdade (as lojas olham para onde não tem)
       const telha = TELHAS[Math.floor(hashN(x0, z0) * TELHAS.length)];
       for (let z = z0 - 1; z < z0 + 8; z++) for (let x = x0 - 1; x < x0 + 9; x++) { const i = z * W + x; if (tipoA[i] !== 6) continue; topoA[i] = 0; tipoA[i] = 0;
         corTopo[i] = Math.abs(x - (x0 + 4)) <= 1 && z >= z0 + 7 ? [236, 226, 206] : [128, 202, 98]; }   // lote com gramado e caminho até a porta
@@ -973,22 +1023,28 @@ window.Ilha3D = (function () {
       enfeites.push(["arbusto", x0 - 0.2, z0 + 7.6, hashN(x0, 9)], ["arbusto", x0 + 8.2, z0 + 7.6, hashN(z0, 7)]);
     }
     // prédios com modelo próprio: o bloco do mapa 2D some (vira chão) e o modelo é montado no lugar
-    const modelosB = []; placasM = []; blocos = [];
+    const modelosB = []; placasM = []; blocos = []; pocasL = [];
     for (const [tp, rx0, rz0, rx1, rz1] of modelos || []) { const M = MODELOS[tp]; if (!M) continue;
       const X0 = Math.max(0, Math.floor(rx0)), X1 = Math.min(W - 1, Math.ceil(rx1)), Z0 = Math.max(0, Math.floor(rz0)), Z1 = Math.min(H - 1, Math.ceil(rz1));
       let bx0 = W, bx1 = -1, bz0 = H, bz1 = -1;
       for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) if (tipoA[z * W + x] === 1) { bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); bz0 = Math.min(bz0, z); bz1 = Math.max(bz1, z); }
-      if (bx1 < bx0) continue; bx1++; bz1++;
+      if (bx1 < bx0) { if (!M.semPredio) continue; bx0 = X0; bx1 = X1 - 1; bz0 = Z0; bz1 = Z1 - 1; } bx1++; bz1++;
       let xA = bx0, xB = bx1, zA = bz0, zB = M.patio ? Z1 - 1 : bz1;
       if (M.lote) { xA = X0 + 1; xB = X1; zA = Z0 + 1; zB = Z1; }
       const dentroLote = (x, z) => x > X0 + 1 && x < X1 - 1 && z > Z0 + 1 && z < Z1 - 1;   // no meio do lote, até o "piso de calçada" pintado no 2D vira chão
-      for (let z = zA; z < zB; z++) for (let x = xA; x < xB; x++) { const i = z * W + x; if (tipoA[i] !== 1 && (tipoA[i] !== 0 || (topoA[i] > 0.1 && !((M.patio || M.lote) && dentroLote(x, z) && topoA[i] < 0.5)))) continue;
+      if (M.chao) for (let z = zA; z < zB; z++) for (let x = xA; x < xB; x++) { const i = z * W + x; if (tipoA[i] !== 1 && (tipoA[i] !== 0 || (topoA[i] > 0.1 && !((M.patio || M.lote) && dentroLote(x, z) && topoA[i] < 0.5)))) continue;
         tipoA[i] = 0; topoA[i] = 0; deckA[i] = 0; corTopo[i] = M.chao; }
       let dir = 0;
-      if (M.auto) { let melhor = 99; const mx = (bx0 + bx1) >> 1, mz = (bz0 + bz1) >> 1;
-        for (const [d, sx, sz, dx, dz] of [[0, mx, bz1, 0, 1], [1, bx1, mz, 1, 0], [2, mx, bz0 - 1, 0, -1], [3, bx0 - 1, mz, -1, 0]])
-          for (let k = 0; k < 18; k++) { const x = sx + dx * k, z = sz + dz * k; if (x < 0 || z < 0 || x >= W || z >= H) break; const i = z * W + x;
-            if ((corTopo[i][0] === 96 && corTopo[i][1] === 100) || Math.abs(topoA[i] - 0.3) < 0.01) { if (k < melhor) { melhor = k; dir = d; } break; } } }
+      if (M.auto) {   // a frente vira para o lado que tem espaço livre até a rua (sem casa na frente); empate: sul, leste, oeste, norte
+        let melhor = -1; const mx = (bx0 + bx1) >> 1, mz = (bz0 + bz1) >> 1;
+        for (const [d, sx, sz, dx, dz] of [[0, mx, bz1, 0, 1], [1, bx1, mz, 1, 0], [3, bx0 - 1, mz, -1, 0], [2, mx, bz0 - 1, 0, -1]]) {
+          let nota = 0;
+          for (let k = 0; k < 22; k++) { let bate = false, rua = false;
+            for (const l of [-2, 0, 2]) { const x = sx + dx * k + (dz ? l : 0), z = sz + dz * k + (dx ? l : 0); if (x < 0 || z < 0 || x >= W || z >= H) { bate = true; break; } const i = z * W + x;
+              if (casaM[i] || tipoA[i] === 1 || tipoA[i] === 6 || tipoA[i] === 3) bate = true;
+              if ((corTopo[i][0] === 96 && corTopo[i][1] === 100) || Math.abs(topoA[i] - 0.3) < 0.01) rua = true; }
+            if (bate) { nota = k; break; } if (rua) { nota = 100 - k + (d === 0 ? 30 : d === 2 ? 0 : 10); break; } nota = k + 1; }   // a câmera olha para o norte: fachada para o sul aparece mais
+          if (nota > melhor) { melhor = nota; dir = d; } } }
       modelosB.push({ f: M.f, b: [bx0, bz0, bx1, bz1], R: [rx0, rz0, rx1, rz1], dir }); }
     // árvores: cada mancha de copa vira árvores de cubos
     const arvB = [], visto = new Uint8Array(N);
@@ -1417,6 +1473,7 @@ window.Ilha3D = (function () {
     const ceuDia = mixC(mixC([0.70, 0.86, 0.98], [0.98, 0.64, 0.46], Math.min(1, crep)), [0.05, 0.07, 0.17], noite);
     const ceu = s ? (o.clima && o.clima.ceu) || [0.043, 0.051, 0.11] : ceuDia, tn = s && o.clima && o.clima.tinta || [1, 1, 1];
     if (noite > 0.25 && !s) for (const [px, pz] of postesL) if (Math.abs(px - cam.alvo[0]) < 120 && Math.abs(pz - cam.alvo[2]) < 160) poca(px, pz, 6, [255, 214, 140], 70 * noite, 0.3);
+    if ((noite > 0.2 || crep > 0.4) && !s) for (const [px, pz, r, c] of pocasL) if (Math.abs(px - cam.alvo[0]) < 140 && Math.abs(pz - cam.alvo[2]) < 180) poca(px, pz, r, c, 80 * Math.max(noite, crep * 0.5), 0.3);
     if (brilho.n) subir(brilho, true);
     gl.clearColor(ceu[0], ceu[1], ceu[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(prog);
