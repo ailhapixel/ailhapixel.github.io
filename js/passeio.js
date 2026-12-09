@@ -3580,7 +3580,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         const troncos = ARV.map(a => [a.x, a.y]), pr = lugares.find(l => l.nome === "Praça da Figueira");
         if (pr) troncos.push([(pr.x0 + pr.x1) / 2, (pr.y0 + pr.y1) / 2, 13]);
         R3.montarIlha(lerPixels(alt), lerPixels(cor), alt.width, alt.height, troncos, casas.map(c => [c.bx, c.by, niveis[(c.insta || "").toLowerCase()] || 1]),
-          lugares.filter(l => MODELOS3D[l.nome]).map(l => [MODELOS3D[l.nome], l.x0, l.y0, l.x1, l.y1]));
+          lugares.filter(l => MODELOS3D[l.nome] && !(modoDemo() && qsDemo.get("antigo"))).map(l => [MODELOS3D[l.nome], l.x0, l.y0, l.x1, l.y1]));
         { const m = new Uint8Array(W * H), marca = (x0, y0, x1, y1) => { for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(H - 1, Math.floor(y1)); y++) for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(W - 1, Math.floor(x1)); x++) m[y * W + x] = 1; };
           for (const r of R3.blocos ? R3.blocos() : []) marca(...r);
           const lc = lugares.find(l => l.nome === "Concessionária");                                  // carros da vitrine (concessionaria3D)
