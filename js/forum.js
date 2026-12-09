@@ -178,6 +178,9 @@ ${corpo}`)) return;
     $("apagar-senha").onclick = async () => { let i = (prompt("Apagar a senha de qual @? (ex.: @leandro_4q)", "") || "").trim().toLowerCase(); if (!i) return;
       if (!i.startsWith("@")) i = "@" + i; const { error } = await sb.rpc("apagar_senha", { p_insta: i });
       alert(error ? "Não deu certo: " + error.message : `Senha de ${i} apagada. A pessoa já pode criar outra (estando com o boneco).`); };
+    if ($("liberar-genero")) $("liberar-genero").onclick = async () => { let i = (prompt("Liberar mais uma troca de gênero para qual @?", "") || "").trim().toLowerCase(); if (!i) return;
+      if (!i.startsWith("@")) i = "@" + i; const { error } = await sb.rpc("liberar_genero", { p_insta: i });
+      alert(error ? "Não deu certo: " + error.message : `Pronto! ${i} pode trocar o gênero mais 1 vez (no provador do Shopping ou no 🪞 guarda-roupa).`); };
     // pedidos para recuperar boneco (recuperar.sql)
     const rc = await sb.rpc("recuperacoes_lista");
     $("p-recuperar").replaceChildren(...(rc.error ? [el("li", "fraco", "Ainda não ligado (rodar recuperar.sql).")]

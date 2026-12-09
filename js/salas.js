@@ -211,7 +211,11 @@
     shopping: {
       nome: "Shopping da Ilha", w: 72, h: 60, parede: 16, cor: "#e8e4f0", faixa: "#8a4ac8", chao: ["#f4f2f8", "#e2deea"],
       moveis: [
-        R(2, 2, 21, 13, "#f0c0d8"), R(3, 6, 19, 8, "#bfe6ff"), R(2, 2, 21, 3, "#d84a8a"),                 // loja de acessórios (vitrine)
+        R(2, 2, 21, 13, "#f0c0d8"), R(3, 6, 19, 8, "#bfe6ff"), R(2, 2, 21, 3, "#d84a8a"),                 // loja de roupas e acessórios (vitrine)
+        R(2, 16.5, 4.6, 5.5, "#d84a8a", 1, 4.2), R(2.3, 21.6, 4, 0.4, "#f4c0dc", 0, 3.6),                 // provador com cortina
+        { ...R(7, 17, 0.5, 4, "#cfe8f8", 1, 4.4), cerca: 0 },                                              // espelho
+        R(9, 16.4, 9, 0.5, "#9a9aa8", 1, 3.4), R(9.2, 16.2, 8.6, 0.9, "#e86aa0", 0, 2.6),                 // arara de roupas
+        R(19.4, 16.6, 1.6, 1.6, "#f4e8d8", 1, 4.6), R(21.6, 16.6, 1.6, 1.6, "#f4e8d8", 1, 4.6),           // manequins
         R(25, 1, 22, 14, "#1a1420"), R(26, 2, 20, 4, "#2a2030"), R(32, 9, 8, 6, "#5a1020"),               // cinema (porta vermelha)
         R(49, 2, 21, 13, "#f8e0b0"), R(50, 6, 19, 8, "#fff4dc"), R(49, 2, 21, 3, "#e8781e"),              // praça de alimentação
         R(50, 15, 19, 3, "#c86a2a", 1),                                                                    // balcão da praça
@@ -219,13 +223,15 @@
         R(6, 40, 3, 3, "#3a8a3a", 1), R(63, 40, 3, 3, "#3a8a3a", 1),                                         // plantas
         ...mesa(50, 46, "#e8781e"), ...mesa(60, 52, "#e8781e"),
       ],
-      deco: [{ txt: "ACESSÓRIOS", x: 12.5, y: 4.4, c: "#ffffff", tam: 1.5 }, { e: "🧢", x: 8, y: 13, tam: 3.5 }, { e: "🕶️", x: 13, y: 13, tam: 3.5 }, { e: "👑", x: 18, y: 13, tam: 3.5 },
+      deco: [{ txt: "ROUPAS & ACESSÓRIOS", x: 12.5, y: 4.4, c: "#ffffff", tam: 1.1 }, { e: "👗", x: 6, y: 13, tam: 3.5 }, { e: "🧢", x: 10, y: 13, tam: 3.5 }, { e: "🧥", x: 14, y: 13, tam: 3.5 }, { e: "👑", x: 18.5, y: 13, tam: 3.5 },
+             { e: "👕", x: 11, y: 16.6, tam: 2 }, { e: "👗", x: 13.5, y: 16.6, tam: 2 }, { e: "🧥", x: 16, y: 16.6, tam: 2 }, { e: "🪞", x: 4.3, y: 19.5, tam: 2.4 }, { txt: "PROVADOR", x: 4.3, y: 16.9, c: "#ffffff", tam: 0.9 },
              { txt: "CINEMA", x: 36, y: 5.2, c: "#ffcd50", tam: 2.2 }, { e: "🎬", x: 28.5, y: 9, tam: 3 }, { e: "🍿", x: 43.5, y: 9, tam: 3 },
              { txt: "PRAÇA DE ALIMENTAÇÃO", x: 59.5, y: 4.4, c: "#ffffff", tam: 1.1 }, { e: "🍔", x: 54, y: 12, tam: 3.5 }, { e: "🍣", x: 59.5, y: 12, tam: 3.5 }, { e: "🥤", x: 65, y: 12, tam: 3.5 },
              { e: "🪴", x: 7.5, y: 43, tam: 4 }, { e: "🪴", x: 64.5, y: 43, tam: 4 }],
       placa: [36, 24],                                   // placa com quem mais ajudou na obra
       pontos: [
-        { x: 12.5, y: 19, r: 7, acao: "loja", loja: "shop_roupas", txt: "🧢 Loja de acessórios" },
+        { x: 13.5, y: 20, r: 5, acao: "loja", loja: "shop_roupas", txt: "👕 Loja de Roupas e Acessórios" },
+        { x: 4.3, y: 24, r: 3.5, acao: "provador", txt: "🪞 Provador: vestir roupas e escolher gênero" },
         { x: 36, y: 19, r: 6, acao: "cinema", txt: "🎬 Entrar no cinema" },
         { x: 59.5, y: 22, r: 7, acao: "loja", loja: "shop_comida", txt: "🍔 Praça de alimentação" },
         { x: 36, y: 40, r: 6, acao: "fonte", txt: "🪙 Fazer um pedido na fonte" },

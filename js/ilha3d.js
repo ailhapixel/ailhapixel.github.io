@@ -1643,33 +1643,55 @@ window.Ilha3D = (function () {
 
   // boneco em blocos, a partir do mesmo desenho 5 x 9 do 2D
   // o = { pele, cab, roupa, calca, ps (passo), an (andando), ac (acessório), tt (cor da tatuagem), sem: true = sem pernas (sentado/barco) }
+  const lookDe = ac => { if (!ac) return {}; if (!ac.includes(";")) return ac === "🕶️" ? { ros: ac } : { cab: ac };
+    const [cab, ros, pes, rp, ge] = ac.split(";"); return { cab, ros, pes, rp, ge }; };
+  const ROUPA3D = { regata: "#f0a030", avai: "#f4f4f4", havaiana: "#f08030", moletom: "#7a7a86", vestido: "#e86aa0", jaqueta: "#3a6aa8", terno: "#202028" };
   function boneco(x, y, z, ang, o, souEu) {
     const g = souEu ? eu : dyn, B = (x0, y0, z0, x1, y1, z1, c) => caixaR(g, x, y, z, ang, x0 * U, y0 * U, z0 * U, x1 * U, y1 * U, z1 * U, c);
     const bal = o.an ? Math.sin(o.ps * Math.PI / 1.0) * 0.9 : 0;          // balanço de braços e pernas
+    const L = lookDe(o.ac), rp = o.distintivo ? "" : L.rp, roupa = rp && ROUPA3D[rp] ? ROUPA3D[rp] : o.roupa, calca = rp === "terno" ? "#202028" : o.calca;
+    const vest = rp === "vestido", manga = rp === "regata" ? o.pele : roupa;
     if (!o.sem) {
-      B(-1.5, 2, -0.9, 1.5, 3, 0.9, o.calca);                                      // quadril
-      B(-1.5, 1, -0.6 + bal, -0.5, 2, 0.6 + bal, o.calca); B(0.5, 1, -0.6 - bal, 1.5, 2, 0.6 - bal, o.calca);   // pernas
+      B(-1.5, 2, -0.9, 1.5, 3, 0.9, vest ? roupa : calca);                                      // quadril
+      B(-1.5, 1, -0.6 + bal, -0.5, 2, 0.6 + bal, vest ? o.pele : calca); B(0.5, 1, -0.6 - bal, 1.5, 2, 0.6 - bal, vest ? o.pele : calca);   // pernas
       B(-1.5, 0, -0.7 + bal, -0.5, 1, 0.8 + bal, "#1e1414"); B(0.5, 0, -0.7 - bal, 1.5, 1, 0.8 - bal, "#1e1414");  // sapatos
-    } else B(-1.5, 2, -0.9, 1.5, 3, 1.6, o.calca);                                 // sentado: coxas para a frente
-    B(-1.5, 3, -0.9, 1.5, 6, 0.9, o.roupa);                                         // tronco
-    B(-2.5, 4, -0.5 - bal, -1.5, 6, 0.5 - bal, o.roupa); B(1.5, 4, -0.5 + bal, 2.5, 6, 0.5 + bal, o.roupa);   // mangas
+      if (vest) { B(-2.0, 1.5, -1.3, 2.0, 2.6, 1.3, roupa); B(-2.02, 1.5, 1.0, 2.02, 1.75, 1.32, "#fff0a0"); }   // saia rodada
+    } else { B(-1.5, 2, -0.9, 1.5, 3, 1.6, vest ? roupa : calca); if (vest) B(-1.9, 2.2, -1.1, 1.9, 3.0, 2.0, roupa); }   // sentado: coxas para a frente
+    B(-1.5, 3, -0.9, 1.5, 6, 0.9, roupa);                                         // tronco
+    B(-2.5, 4, -0.5 - bal, -1.5, 6, 0.5 - bal, manga); B(1.5, 4, -0.5 + bal, 2.5, 6, 0.5 + bal, manga);   // mangas
     B(-2.5, 3, -0.5 - bal, -1.5, 4, 0.5 - bal, o.pele); B(1.5, 3, -0.5 + bal, 2.5, 4, 0.5 + bal, o.pele);     // mãos
+    if (rp === "avai") for (const s of [-1, 1]) for (const xx of [-1.05, 0.45]) B(xx, 3, s * 0.9 - 0.04, xx + 0.6, 6, s * 0.9 + 0.04, "#1a5ac8");   // listras do Avaí
+    else if (rp === "jaqueta") { B(-0.45, 3.05, 0.9, 0.45, 5.95, 0.96, "#f4f4f4"); B(-1.5, 2.95, -0.95, 1.5, 3.2, 0.95, "#2a4a80"); }
+    else if (rp === "terno") { B(-0.5, 4.4, 0.9, 0.5, 5.95, 0.96, "#f4f4f4"); B(-0.15, 3.6, 0.96, 0.15, 5.9, 1.0, "#d02030"); }
+    else if (rp === "moletom") { B(-1.3, 5.5, -1.75, 1.3, 7.0, -0.9, "#6a6a74"); B(-0.9, 3.3, 0.9, 0.9, 4.2, 0.97, "#5e5e68"); B(-0.5, 5.2, 0.9, -0.38, 6, 0.98, "#f4f4f4"); B(0.38, 5.2, 0.9, 0.5, 6, 0.98, "#f4f4f4"); }
+    else if (rp === "havaiana") for (const [a, b, c] of [[-1.1, 5.0, "#ffe060"], [0.4, 4.1, "#ffe060"], [0.6, 5.3, "#2a9a5a"], [-0.6, 3.5, "#2a9a5a"]]) B(a, b, 0.9, a + 0.5, b + 0.5, 0.97, c);
+    else if (vest) { B(-1.0, 5.0, 0.9, -0.5, 5.5, 0.97, "#fff0a0"); B(0.4, 4.0, 0.9, 0.9, 4.5, 0.97, "#f4f4f4"); }
     if (o.tt) B(2.5, 4.4, -0.3 + bal, 2.56, 5.1, 0.3 + bal, o.tt);                  // tatuagem no braço
     B(-1.5, 6, -1.5, 1.5, 8, 1.5, o.pele);                                          // cabeça
     B(-1.5, 8, -1.5, 1.5, 9, 1.5, o.cab);                                           // cabelo
     B(-1.55, 6.6, -1.55, 1.55, 8, -0.6, o.cab);                                     // cabelo atrás
+    if (L.ge === "f") { B(-1.65, 4.8, -1.65, 1.65, 8.2, -0.7, o.cab); B(-1.65, 5.6, -1.4, -1.5, 8.6, 0.9, o.cab); B(1.5, 5.6, -1.4, 1.65, 8.6, 0.9, o.cab);   // cabelo comprido
+      B(-1.5, 8.6, 1.2, 1.5, 9, 1.6, o.cab); B(-0.4, 6.3, 1.5, 0.4, 6.48, 1.56, "#c84a5a"); }                                  // franja e boca
     B(-0.9, 6.9, 1.5, -0.35, 7.5, 1.56, "#141418"); B(0.35, 6.9, 1.5, 0.9, 7.5, 1.56, "#141418");   // olhos
-    const ac = o.ac;
+    if (L.ge === "f") { B(-0.95, 7.5, 1.5, -0.3, 7.62, 1.58, "#141418"); B(0.3, 7.5, 1.5, 0.95, 7.62, 1.58, "#141418"); }      // cílios
+    const ac = L.cab;
     if (o.distintivo) B(0.5, 4.8, 0.9, 1.1, 5.4, 0.98, o.distintivo);               // farda: distintivo no peito
     if (o.distintivo) B(-1.55, 2.85, -0.95, 1.55, 3.2, 0.95, "#101014");              // cinto
+    if (L.pes === "cordao") { B(-0.85, 5.8, 0.9, 0.85, 5.95, 0.99, "#f0c030"); B(-0.18, 5.25, 0.92, 0.18, 5.8, 1.02, "#f0c030"); }
+    if (L.ros === "🕶️") B(-1.4, 6.8, 1.5, 1.4, 7.6, 1.66, "#141418");
+    else if (L.ros === "grau") { for (const s of [-1, 1]) { const a = s < 0 ? -1.35 : 0.25; B(a, 7.45, 1.55, a + 1.1, 7.6, 1.66, "#202028"); B(a, 6.75, 1.55, a + 1.1, 6.88, 1.66, "#202028"); B(a, 6.75, 1.55, a + 0.12, 7.6, 1.66, "#202028"); B(a + 0.98, 6.75, 1.55, a + 1.1, 7.6, 1.66, "#202028"); }
+      B(-0.25, 7.2, 1.55, 0.25, 7.32, 1.66, "#202028"); }
     if (ac === "quepe") { B(-1.65, 8, -1.65, 1.65, 9.3, 1.65, "#16204a"); B(-1.3, 8, 1.65, 1.3, 8.3, 2.5, "#0e1430"); B(-0.35, 8.5, 1.66, 0.35, 9.0, 1.72, "#f0c030"); }
     else if (ac === "bone_seg") { B(-1.6, 8, -1.6, 1.6, 9.2, 1.6, "#0e0e12"); B(-1.2, 8, 1.6, 1.2, 8.35, 2.6, "#0e0e12"); B(-0.5, 8.4, 1.61, 0.5, 8.9, 1.66, "#d8d8e0"); }
     else if (ac === "capacete") { B(-1.7, 8.4, -1.7, 1.7, 9.5, 1.7, "#f4c818"); B(-1.9, 8.4, -1.9, 1.9, 8.7, 2.3, "#f4c818"); B(-1.75, 7.9, -1.75, 1.75, 8.4, -1.4, "#f08a20"); }
     else if (ac === "🧢") { B(-1.6, 8, -1.6, 1.6, 9.2, 1.6, "#d83030"); B(-1.2, 8, 1.6, 1.2, 8.35, 2.6, "#d83030"); }
-    else if (ac === "🕶️") B(-1.4, 6.8, 1.5, 1.4, 7.6, 1.66, "#141418");
     else if (ac === "👒") { B(-2.6, 8.7, -2.6, 2.6, 9.1, 2.6, "#e8c878"); B(-1.5, 9.1, -1.5, 1.5, 10, 1.5, "#e8c878"); B(-1.55, 9.1, -1.55, 1.55, 9.45, 1.55, "#d84a8a"); }
     else if (ac === "🎧") { B(-1.9, 6.5, -0.5, -1.5, 7.7, 0.5, "#30303c"); B(1.5, 6.5, -0.5, 1.9, 7.7, 0.5, "#30303c"); B(-1.7, 9, -0.3, 1.7, 9.4, 0.3, "#30303c"); }
     else if (ac === "👑") { B(-1.5, 9, -1.5, 1.5, 9.6, 1.5, "#f0c030"); for (const [a, b] of [[-1.5, -1.5], [1, -1.5], [-1.5, 1], [1, 1]]) B(a, 9.6, b, a + 0.5, 10.4, b + 0.5, "#f0c030"); B(-0.3, 9.1, 1.5, 0.3, 9.6, 1.6, "#e84040"); }
+    else if (ac === "touca") { B(-1.65, 8, -1.65, 1.65, 9.6, 1.65, "#d03a4a"); B(-1.7, 7.9, -1.7, 1.7, 8.4, 1.7, "#f4f4f4"); B(-0.4, 9.6, -0.4, 0.4, 10.3, 0.4, "#f4f4f4"); }
+    else if (ac === "laco") { B(0.6, 8.7, -0.3, 1.0, 9.3, 0.3, "#f04890"); B(1.0, 8.5, -0.5, 1.9, 9.5, 0.5, "#f04890"); B(-0.3, 8.5, -0.5, 0.6, 9.5, 0.5, "#f04890"); }
+    else if (ac === "cowboy") { B(-2.7, 8.6, -2.4, 2.7, 8.95, 2.4, "#8a5a2a"); B(-1.55, 8.95, -1.45, 1.55, 10.3, 1.45, "#a06a34"); B(-1.58, 8.95, -1.48, 1.58, 9.3, 1.48, "#3a2414");
+      B(-2.7, 8.95, -2.4, -2.3, 9.4, 2.4, "#8a5a2a"); B(2.3, 8.95, -2.4, 2.7, 9.4, 2.4, "#8a5a2a"); }
     if (!o.sem) sombra(x, y, z, 1.6);
   }
   function barco(x, y, z, ang, t, tipo) {

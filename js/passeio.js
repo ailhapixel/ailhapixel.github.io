@@ -30,6 +30,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (lb) { lb.textContent = "👕 roupa"; lb.className = "bt rotulo-roupa"; lb.onclick = () => document.querySelector(".cores").classList.toggle("aberta"); } }
   ROUPAS.forEach((c, k) => { const b = document.createElement("button"); b.className = "c"; b.style.background = c;
     b.onclick = () => { vis.roupa = k; salvarVis(); }; $("cores").appendChild(b); });
+  if ($("guarda")) $("guarda").onclick = () => abrirGuardaRoupa();
   $("visual").onclick = () => { vis.pele = (vis.pele + 1 + (Math.random() * 3 | 0)) % PELES.length;
     vis.cabelo = (vis.cabelo + 1 + (Math.random() * 4 | 0)) % CABELOS.length; salvarVis(); };
 
@@ -367,30 +368,57 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     barco = novo; pos = p; alvo = null; pesca = null; forcar = true;
   };
 
+  // roupas da loja no 2D: c = cor do tronco, calca = cor da calça, f = detalhes (p = pixel do boneco)
+  const lookDe = ac => { if (!ac) return {}; if (!ac.includes(";")) return ac === "🕶️" ? { ros: ac } : { cab: ac };
+    const [cab, ros, pes, rp, ge] = ac.split(";"); return { cab, ros, pes, rp, ge }; };
+  const ROUPA2D = {
+    regata: { c: "#f0a030", f: (p, pele) => { p(0, 3, pele); p(4, 3, pele); p(0, 4, pele); p(4, 4, pele); } },
+    avai: { c: "#f4f4f4", f: p => { for (const a of [0, 2, 4]) { p(a, 3, "#1a5ac8"); p(a, 4, "#1a5ac8"); } p(2, 5, "#1a5ac8"); } },
+    havaiana: { c: "#f08030", f: p => { p(1, 3, "#ffe060"); p(3, 4, "#ffe060"); p(0, 4, "#2a9a5a"); p(4, 3, "#2a9a5a"); } },
+    moletom: { c: "#7a7a86", f: (p, pele, bk) => { p(bk, 2, "#6a6a74"); p(2, 4, "#5e5e68"); p(2, 5, "#5e5e68"); } },
+    vestido: { c: "#e86aa0", f: p => { p(1, 3, "#fff0a0"); p(3, 4, "#f4f4f4"); } },
+    jaqueta: { c: "#3a6aa8", f: p => { p(2, 3, "#f4f4f4"); p(2, 4, "#f4f4f4"); p(2, 5, "#f4f4f4"); } },
+    terno: { c: "#202028", calca: "#202028", f: p => { p(2, 3, "#f4f4f4"); p(2, 4, "#d02030"); p(2, 5, "#d02030"); } },
+  };
   // ---------- desenho do boneco (5 x 9 quadradinhos) ----------
   function boneco(sx, sy, c, o) {    // sx, sy = pés na tela; o = estado de outro jogador (opcional)
     o = o || { v: vis, ol: olhando, b: barco, ps: passo, an: !!(dir.x || dir.y), tt: minhaTattoo(), ac: meuAcessorio(), fa: minhaFarda() };
     const p = (a, b, cor) => { ctx.fillStyle = cor; ctx.fillRect(sx + (a - 2.5) * c, sy + (b - 9) * c, c, c); };
     const FA = o.fa && PATRULHA[o.fa];
-    const pele = PELES[o.v.pele], cab = CABELOS[o.v.cabelo], roupa = FA ? FA.roupa : ROUPAS[o.v.roupa], calca = FA ? FA.calca : "#28325a";
+    const L = lookDe(FA ? "" : o.ac), fem = (FA ? lookDe(o.ac).ge : L.ge) === "f", RP = L.rp ? ROUPA2D[L.rp] : null;
+    const pele = PELES[o.v.pele], cab = CABELOS[o.v.cabelo], roupa = FA ? FA.roupa : RP ? RP.c : ROUPAS[o.v.roupa];
+    let calca = FA ? FA.calca : RP && RP.calca ? RP.calca : "#28325a";
     if (FA) o = { ...o, ac: "" };
+    const bk = o.ol > 0 ? 0 : 4;                                   // coluna de trás da cabeça (para onde vai o cabelo)
     for (let a = 1; a < 4; a++) { p(a, 0, cab); p(a, 1, pele); p(a, 2, pele); }
     p(o.ol > 0 ? 1 : 3, 1, cab);
     for (let a = 0; a < 5; a++) { p(a, 3, roupa); p(a, 4, roupa); }
     p(0, 5, pele); p(4, 5, pele); for (let a = 1; a < 4; a++) p(a, 5, roupa);
-    if (o.ac) {                                                    // acessório da loja do Shopping
+    if (RP && RP.f) RP.f(p, pele, bk);                              // detalhes da roupa da loja
+    if (fem) { p(bk, 1, cab); p(bk, 2, cab); p(bk, 3, cab); p(o.ol > 0 ? 1 : 3, 2, cab); }   // cabelo comprido
+    if (L.pes === "cordao") { ctx.fillStyle = "#f0c030"; ctx.fillRect(sx - 0.75 * c, sy - 5.95 * c, c * 1.5, c * 0.3); ctx.fillRect(sx - 0.15 * c, sy - 5.7 * c, c * 0.3, c * 0.4); }
+    const ac = L.cab;
+    if (ac) {                                                      // acessório de cabeça (loja do Shopping)
       const fr = o.ol > 0 ? 4 : 0;
-      if (o.ac === "🧢") { for (let a = 1; a < 4; a++) p(a, 0, "#d83030"); p(fr, 0.6, "#d83030"); }
-      else if (o.ac === "🕶️") { p(2, 1, "#141418"); p(o.ol > 0 ? 3 : 1, 1, "#141418"); }
-      else if (o.ac === "👒") { for (let a = 0; a < 5; a++) p(a, 0.4, "#e8c878"); for (let a = 1; a < 4; a++) p(a, -0.6, "#e8c878"); p(2, -0.6, "#d84a8a"); }
-      else if (o.ac === "🎧") { p(0, 1, "#30303c"); p(4, 1, "#30303c"); for (let a = 1; a < 4; a++) p(a, -0.5, "#30303c"); }
-      else if (o.ac === "👑") { for (let a = 1; a < 4; a++) p(a, -0.8, "#f0c030"); p(1, -1.6, "#f0c030"); p(3, -1.6, "#f0c030"); p(2, -1.8, "#e84040"); }
+      if (ac === "🧢") { for (let a = 1; a < 4; a++) p(a, 0, "#d83030"); p(fr, 0.6, "#d83030"); }
+      else if (ac === "👒") { for (let a = 0; a < 5; a++) p(a, 0.4, "#e8c878"); for (let a = 1; a < 4; a++) p(a, -0.6, "#e8c878"); p(2, -0.6, "#d84a8a"); }
+      else if (ac === "🎧") { p(0, 1, "#30303c"); p(4, 1, "#30303c"); for (let a = 1; a < 4; a++) p(a, -0.5, "#30303c"); }
+      else if (ac === "👑") { for (let a = 1; a < 4; a++) p(a, -0.8, "#f0c030"); p(1, -1.6, "#f0c030"); p(3, -1.6, "#f0c030"); p(2, -1.8, "#e84040"); }
+      else if (ac === "touca") { for (let a = 1; a < 4; a++) { p(a, 0, "#d03a4a"); p(a, -0.4, "#d03a4a"); } p(2, -1.1, "#f4f4f4"); for (let a = 1; a < 4; a++) p(a, 0.55, "#f4f4f4"); }
+      else if (ac === "laco") { p(bk === 0 ? 1 : 3, -0.5, "#f04890"); ctx.fillStyle = "#f04890"; ctx.fillRect(sx + ((bk === 0 ? 1 : 3) - 2.5 + (bk === 0 ? -0.6 : 0.6)) * c, sy - 9.4 * c, c, c * 0.8); }
+      else if (ac === "cowboy") { for (let a = 0; a < 5; a++) p(a, 0.3, "#8a5a2a"); for (let a = 1; a < 4; a++) { p(a, -0.6, "#a06a34"); } p(2, -0.1, "#3a2414"); }
     }
+    if (L.ros === "🕶️") { p(2, 1, "#141418"); p(o.ol > 0 ? 3 : 1, 1, "#141418"); }
+    else if (L.ros === "grau") { ctx.strokeStyle = "#202028"; ctx.lineWidth = Math.max(1, c * 0.22); for (const a of [2, o.ol > 0 ? 3 : 1]) ctx.strokeRect(sx + (a - 2.5) * c + c * 0.1, sy - 8 * c + c * 0.15, c * 0.8, c * 0.7); }
     if (FA) { const fr = o.ol > 0 ? 4 : 0, cq = FA.ac === "quepe" ? "#16204a" : "#0e0e12";       // farda: quepe/boné, distintivo e cinto
       for (let a = 1; a < 4; a++) p(a, 0, cq); p(fr, 0.6, cq); p(2, 0.15, "#f0c030");
       ctx.fillStyle = FA.ac === "quepe" ? "#f0c030" : "#d8d8e0"; ctx.fillRect(sx + (o.ol > 0 ? 0.6 : -1.1) * c, sy - 5.6 * c, c * 0.5, c * 0.5);
       for (let a = 1; a < 4; a++) p(a, 5, "#101014"); }
     if (o.tt && corTattoo(o.tt)) { p(4, 4, pele); ctx.fillStyle = corTattoo(o.tt); ctx.fillRect(sx + 1.75 * c, sy - 4.75 * c, c / 2, c / 2); }   // tatuagem no braço
+    if (L.rp === "vestido" && !o.b) {                                // vestido: saia rodada e pernas de fora
+      for (let a = 0; a < 5; a++) p(a, 6, "#e86aa0"); p(1, 6, "#fff0a0"); p(3, 6, "#f4f4f4");
+      const perna = (o.ps | 0) % 2; p(1, 7, pele); p(3, 7, pele);
+      p(perna ? 1 : 3, 8, "#1e1414"); p(perna ? 3 : 1, 8, (o.ps > 0 && o.an) ? pele : "#1e1414"); return; }
     if (o.b) return;
     p(1, 6, calca); p(2, 6, calca); p(3, 6, calca);
     const perna = (o.ps | 0) % 2;
@@ -992,6 +1020,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     else itens = [];
     hud();
     if (Date.now() - equipLidoEm > 60000) lerEquip();
+    if (logado() && !lerMochila.visual) { lerMochila.visual = true; lerVisual(); }
   }
   async function lerProdutos() {
     if (produtos) return produtos;
@@ -1007,6 +1036,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (modoDemo() && !produtos.some(p => p.loja === "carros"))      // só para testar no PC
       produtos = produtos.concat([["bicicleta", "Bicicleta", "🚲", 60], ["moto", "Moto", "🛵", 200], ["fusca", "Fusca", "🚗", 400], ["esportivo", "Carro esportivo", "🏎️", 900]]
         .map(([id, nome, emoji, preco]) => ({ id, loja: "carros", nome, emoji, preco, fome: 0, sede: 0 })));
+    if (modoDemo() && !produtos.some(p => p.loja === "shop_roupas"))      // só para testar no PC
+      produtos = produtos.concat([["Boné vermelho", "🧢", 20], ["Óculos escuros", "🕶️", 25], ["Chapéu de praia", "👒", 30], ["Fone de ouvido", "🎧", 40], ["Coroa dourada", "👑", 150],
+        ["Touca de lã", "🧶", 25], ["Laço de cabelo", "🎀", 20], ["Chapéu de cowboy", "🤠", 45], ["Óculos de grau", "👓", 20], ["Cordão de ouro", "📿", 80], ["Regata de praia", "🎽", 15],
+        ["Camisa do Avaí", "👕", 35], ["Camisa havaiana", "🌺", 40], ["Moletom com capuz", "🧥", 50], ["Vestido florido", "👗", 55], ["Jaqueta jeans", "🥼", 60], ["Terno elegante", "🤵", 120]]
+        .map(([nome, emoji, preco], k) => ({ id: "demo_rou" + k, loja: "shop_roupas", nome, emoji, preco, fome: 0, sede: 0 })));
     if (modoDemo() && !produtos.some(p => p.loja === "tattoo"))      // só para testar no PC
       produtos = produtos.concat([["tat_coracao", "Tatuagem de coração", "❤️", 15], ["tat_ancora", "Tatuagem de âncora", "⚓", 15], ["tat_caveira", "Tatuagem de caveira", "💀", 30], ["tat_dragao", "Tatuagem de dragão", "🐉", 60]]
         .map(([id, nome, emoji, preco]) => ({ id, loja: "tattoo", nome, emoji, preco, fome: 0, sede: 0 })));
@@ -1030,7 +1064,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     mercado_doces: { lugar: "(mercado)", titulo: "🍫 Doceria do Mercado" }, mercado_emporio: { lugar: "(mercado)", titulo: "🧀 Empório do Mercado" },
     confeitaria: { lugar: "Confeitaria da Caroline", titulo: "🧁 Confeitaria da Caroline", botao: "🧁 Entrar na confeitaria" },
     fazenda: { lugar: "(fazenda)", titulo: "🧺 Barraca da Fazenda" },
-    shop_roupas: { lugar: "(shopping)", titulo: "🧢 Acessórios · Shopping da Ilha" }, shop_comida: { lugar: "(shopping)", titulo: "🍔 Praça de Alimentação · Shopping" } };
+    shop_roupas: { lugar: "(shopping)", titulo: "👕 Loja de Roupas · Shopping da Ilha" }, shop_comida: { lugar: "(shopping)", titulo: "🍔 Praça de Alimentação · Shopping" } };
   const DONOS = { pizzaria: ["🍕", "o dono, o Júlio"], livraria: ["📚", "a dona, a Bruna"], pub: ["🤘", "o dono, o Marcos"], tattoo: ["🖋️", "a tatuadora, a Tokyo"], musica: ["🎵", "o professor, o Fernando"], confeitaria: ["🧁", "a dona, a Caroline"] };
   function lojaAqui() {
     if (sala || fute || barco || pesca || trab) return null;
@@ -1103,7 +1137,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (sb) sb.from("donos_loja").select("pct_dono,pct_moderador,aluguel_dia").eq("loja", id).maybeSingle().then(r => {
       if (r.data && Number(r.data.pct_dono) === 0) $("j2-rodape").textContent = "🏛️ Tudo o que é vendido aqui vai para a moderação da ilha. O que você compra vai para a mochila 🎒";
       else if (r.data) $("j2-rodape").textContent = `${(DONOS[id] || ["🛒", "o dono"])[0]} ${Math.round(r.data.pct_dono * 100)}% de cada venda vai para ${(DONOS[id] || ["🛒", "o dono"])[1]}${Number(r.data.aluguel_dia) > 0 ? ` (que paga ${fmt(r.data.aluguel_dia)} 🪙 de aluguel por dia)` : ""}, e ${Math.round(r.data.pct_moderador * 100)}% para a moderação. ` + (id === "tattoo" ? "A tatuagem aparece no braço do seu boneco e no seu nome! 🖋️" : "O que você compra vai para a mochila 🎒"); });
-    if (id === "shop_roupas") setTimeout(() => { $("j2-rodape").textContent = "🧢 O acessório aparece na cabeça do seu boneco e todo mundo vê! (o mais caro que você tiver) · Vendas para a moderação da ilha"; }, 400);
+    if (id === "shop_roupas") setTimeout(() => { $("j2-rodape").textContent = "🪞 Depois de comprar, vista no provador (ou no botão 👕 da paleta de cores). Todo mundo vê! · Vendas para a moderação da ilha"; }, 400);
     const ul = $("j2-lista"); ul.replaceChildren();
     if (!ps.length) { ul.append(linha("A loja abre em breve!", [])); return; }
     for (const p of ps) ul.append(linha(`${p.emoji} ${p.nome} · ${p.preco} 🪙` + (p.fome ? ` · 🍗+${p.fome}` : "") + (p.sede ? ` · 💧+${p.sede}` : "")
@@ -1897,6 +1931,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         if (conectado) canal.send({ type: "broadcast", event: "vela", payload: { s: sala.id, i: k } });
         return avisar("🕯️ Você acendeu uma vela. Faça um pedido! ✨", 3500); }
       case "loja": return abrirLoja(p.loja || def.loja);
+      case "provador": return abrirGuardaRoupa();
       case "espelho": { const t = minhasTattoos();
         return avisar(t.length ? `🪞 Suas tatuagens: ${t.map(x => x[0]).join(" ")} · ficou estiloso!` : "🪞 Nenhuma tatuagem ainda... que tal a primeira? 🖋️", 4000); }
       case "aula_prof": return escolherMateria();
@@ -2135,7 +2170,64 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const minhaTattoo = () => { const t = minhasTattoos(); return t.length ? t[t.length - 1][0] : ""; };
   const corTattoo = e => (TATU.find(t => t[1] === e) || [])[2];
   const ACESS = [["Boné vermelho", "🧢"], ["Óculos escuros", "🕶️"], ["Chapéu de praia", "👒"], ["Fone de ouvido", "🎧"], ["Coroa dourada", "👑"]];
-  const meuAcessorio = () => { let a = ""; for (const [n, e] of ACESS) if (itens.some(x => x.item === n)) a = e; return a; };
+  // 👕 LOJA DE ROUPAS (roupas.sql): o que dá para vestir. slot: cab (cabeça), ros (rosto), pes (pescoço), rp (roupa)
+  const WEAR = { "Boné vermelho": ["cab", "🧢"], "Chapéu de praia": ["cab", "👒"], "Fone de ouvido": ["cab", "🎧"], "Coroa dourada": ["cab", "👑"],
+    "Touca de lã": ["cab", "touca"], "Laço de cabelo": ["cab", "laco"], "Chapéu de cowboy": ["cab", "cowboy"],
+    "Óculos escuros": ["ros", "🕶️"], "Óculos de grau": ["ros", "grau"], "Cordão de ouro": ["pes", "cordao"],
+    "Regata de praia": ["rp", "regata"], "Camisa do Avaí": ["rp", "avai"], "Camisa havaiana": ["rp", "havaiana"], "Moletom com capuz": ["rp", "moletom"],
+    "Vestido florido": ["rp", "vestido"], "Jaqueta jeans": ["rp", "jaqueta"], "Terno elegante": ["rp", "terno"] };
+  const VSLOTS = [["cab", "🧢 Cabeça"], ["ros", "👓 Rosto"], ["pes", "📿 Pescoço"], ["rp", "👕 Roupa"]];
+  let look = JSON.parse(localStorage.getItem("ilha_look") || "null");            // null = nunca abriu o guarda-roupa (veste o acessório mais caro, como antes)
+  let genero = localStorage.getItem("ilha_genero") || "", generoInfo = { trocas: +(localStorage.getItem("ilha_genero_trocas") || 0), liberado: false };
+  const tenho = n => !!n && itens.some(x => x.item === n);
+  // o acessório vai junto no campo "ac" (cabeça;rosto;pescoço;roupa;gênero): quem tem versão antiga do site só vê o chapéu
+  const meuAcessorio = () => { let cab = "", ros = "", pes = "", rp = "";
+    if (look) { for (const [sl] of VSLOTS) if (tenho(look[sl]) && WEAR[look[sl]]) { const k = WEAR[look[sl]][1]; if (sl === "cab") cab = k; else if (sl === "ros") ros = k; else if (sl === "pes") pes = k; else rp = k; } }
+    else for (const [n, e] of ACESS) if (tenho(n)) { if (e === "🕶️") ros = e; else cab = e; }
+    if (!ros && !pes && !rp && genero !== "f") return cab;
+    return [cab, ros, pes, rp, genero === "f" ? "f" : ""].join(";"); };
+  async function lerVisual() {
+    if (!logado()) return;
+    const { data, error } = await sb.rpc("meu_visual"); if (error || !data) return;
+    genero = data.genero || ""; generoInfo = { trocas: data.trocas || 0, liberado: !!data.liberado };
+    localStorage.setItem("ilha_genero", genero);
+    if (data.look && Object.keys(data.look).length) { look = data.look; localStorage.setItem("ilha_look", JSON.stringify(look)); }
+    forcar = true;
+  }
+  async function salvarLook() {
+    localStorage.setItem("ilha_look", JSON.stringify(look)); forcar = true;
+    if (logado()) { const { error } = await sb.rpc("salvar_look", { p_look: look }); if (error && !/function|SEM_BONECO/.test(error.message)) avisar("⚠️ " + error.message, 3000); }
+  }
+  async function escolherGenero(g) {
+    if (g === genero) return;
+    const livre = !genero, podeTrocar = livre || generoInfo.trocas < 1 || generoInfo.liberado || souModerador();
+    if (!podeTrocar) return avisar("🔒 Você já trocou o gênero 1 vez. Peça para a moderação liberar outra troca.", 4500);
+    if (!livre && !confirm("Trocar o gênero do boneco? Você só pode trocar 1 vez; depois, só a moderação libera.")) return;
+    if (logado()) { const { data, error } = await sb.rpc("definir_genero", { p_genero: g });
+      if (error) return avisar("⚠️ " + (/GENERO_TRAVADO/.test(error.message) ? "Você já trocou o gênero 1 vez. Peça para a moderação liberar." : /function/.test(error.message) ? "O gênero ainda não está ligado no servidor." : error.message), 4500);
+      generoInfo = { trocas: data.trocas || 0, liberado: !!data.liberado }; }
+    else if (modoDemo()) { if (!livre) { generoInfo.trocas++; localStorage.setItem("ilha_genero_trocas", generoInfo.trocas); } }
+    else return avisar("Entre com o seu @ (botão 🔗) para escolher o gênero.", 3500);
+    genero = g; localStorage.setItem("ilha_genero", g); forcar = true;
+    avisar(g === "f" ? "♀️ Pronto! Seu boneco agora é feminino" : "♂️ Pronto! Seu boneco agora é masculino", 3000);
+  }
+  // guarda-roupa: gênero + vestir/tirar o que está na mochila (abre no provador do Shopping ou no botão 👕 da paleta)
+  async function abrirGuardaRoupa() {
+    await lerMochila();
+    j2("🪞 Guarda-roupa", "Vista o que você comprou na Loja de Roupas do Shopping. Todo mundo vê!");
+    const ul = $("j2-lista"); ul.replaceChildren();
+    const resta = !genero ? "escolha livre" : (generoInfo.trocas < 1 || generoInfo.liberado || souModerador()) ? "pode trocar 1 vez" : "🔒 troca só com a moderação";
+    ul.append(linha(`👤 Gênero: ${genero === "f" ? "feminino" : genero === "m" ? "masculino" : "não escolhido"} · ${resta}`,
+      [["♂️ Masculino", () => escolherGenero("m").then(abrirGuardaRoupa)], ["♀️ Feminino", () => escolherGenero("f").then(abrirGuardaRoupa)]]));
+    if (!look) { look = {}; for (const [n, e] of ACESS) if (tenho(n)) look[e === "🕶️" ? "ros" : "cab"] = n; }
+    for (const [sl, tit] of VSLOTS) {
+      const meus = Object.keys(WEAR).filter(n => WEAR[n][0] === sl && tenho(n));
+      ul.append(linha(`${tit}${meus.length ? "" : " · nada ainda"}`, look[sl] ? [["Tirar", async () => { delete look[sl]; await salvarLook(); abrirGuardaRoupa(); }]] : []));
+      for (const n of meus) { const e = (itens.find(x => x.item === n) || {}).emoji || "";
+        ul.append(linha(`   ${e} ${n}${look[sl] === n ? " ✅" : ""}`, look[sl] === n ? [] : [["Vestir", async () => { look[sl] = n; await salvarLook(); abrirGuardaRoupa(); }]])); }
+    }
+    $("j2-rodape").textContent = "🛍️ Roupas e acessórios: Loja de Roupas no Shopping da Ilha";
+  }
   // ---------- desenho da sala ----------
   function desenharSala(agora) {
     const d = sala.def;
@@ -3613,8 +3705,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   for (const ev of ["pointerup", "pointercancel", "pointerleave"]) tela.addEventListener(ev, soltarDedo);
 
   const corBoneco = (v, tt, ac, ps, an, sem, fa) => { const FA = fa && PATRULHA[fa]; if (v && !Array.isArray(v)) v = [v.pele, v.cabelo, v.roupa];
+    if (FA && ac && ac.split(";")[4] === "f") ac = FA.ac + ";;;;f";                       // farda: troca o chapéu e a roupa, mas o cabelo comprido fica
     return { pele: PELES[v[0]] || PELES[0], cab: CABELOS[v[1]] || CABELOS[0], roupa: FA ? FA.roupa : ROUPAS[v[2]] || ROUPAS[0], calca: FA ? FA.calca : "#28325a",
-      tt: tt ? corTattoo(tt) : "", ac: FA ? FA.ac : ac, ps, an, sem, distintivo: FA ? (FA.ac === "quepe" ? "#f0c030" : "#d8d8e0") : "" }; };
+      tt: tt ? corTattoo(tt) : "", ac: FA && !(ac && ac.startsWith(FA.ac + ";")) ? FA.ac : ac, ps, an, sem, distintivo: FA ? (FA.ac === "quepe" ? "#f0c030" : "#d8d8e0") : "" }; };
   const SEDE = { 1.3: "bici", 1.6: "moto" };            // bici e moto: anda de perna; carro: sentado
   // desenha um boneco (eu ou outro) no 3D e devolve onde fica o topo da cabeça
   function boneco3D(id, x, z, est, souEu) {
