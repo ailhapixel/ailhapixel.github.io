@@ -125,7 +125,7 @@ window.Ilha3D = (function () {
         vec3 n = normalize(cross(dFdx(vw), dFdy(vw)));
         vec3 ver = normalize(olho - vw);
         if (dot(n, ver) < 0.0) n = -n;
-        float raso = 0.0;
+        float raso = 0.0, molh = 0.0;
         if (vag > 0.5) {                                   // mar: cor pela distância da areia (lisa), ondas, espuma de verdade e carneirinhos
           vec2 q = vw.xz; vec2 uv = q / max(profT, vec2(1.0));
           float fora = max(max(-q.x, q.x - profT.x), max(-q.y, q.y - profT.y));             // fora do mapa: continua o degradê até o fundo
@@ -154,7 +154,15 @@ window.Ilha3D = (function () {
           esp = max(esp, smoothstep(0.92, 0.99, wc) * smoothstep(0.25, 0.6, d) * 0.7);     // carneirinhos no mar aberto
           col = mix(col, vec3(0.97, 0.99, 1.0), esp);
           if (esp > 0.5) n = vec3(0.0, 1.0, 0.0);
-        }
+        } else if (profT.x > 0.5 && n.y > 0.9 && vw.y < 0.25) {   // areia: grãos, marcas do vento, areia molhada e brilhando perto da água
+          vec2 q = vw.xz, uv = q / profT;
+          if (uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0) { float a = texture2D(prof, uv).a;
+            if (a > 0.3) { float sa = smoothstep(0.3, 0.45, a), wet = smoothstep(0.8, 0.93, a + sin(t * 0.9 + q.y * 0.15) * 0.025);
+              float gr = fract(sin(dot(floor(q * 7.0), vec2(12.9898, 78.233))) * 43758.5453), gr2 = fract(sin(dot(floor(q * 2.0), vec2(39.3, 11.7))) * 1758.5);
+              float rip = sin(q.y * 2.4 + sin(q.x * 0.7) * 1.6 + sin(q.y * 0.27) * 2.2);
+              vec3 sc = col * (0.94 + gr * 0.09 + gr2 * 0.04) * (1.0 - 0.06 * smoothstep(0.4, 1.0, rip) * (1.0 - wet));
+              sc = mix(sc, sc * vec3(0.76, 0.69, 0.58), wet);
+              col = mix(col, sc, sa); molh = wet * sa; } } }
         vec3 sp = vs.xyz / vs.w * 0.5 + 0.5;
         float dif = max(dot(n, sol), 0.0);
         float sh = dif > 0.0 ? sombraEm(sp, 0.0018 + 0.004 * (1.0 - dif)) : 0.0;
@@ -164,6 +172,7 @@ window.Ilha3D = (function () {
         vec3 cs = mix(mix(vec3(1.0, 0.96, 0.88), vec3(1.0, 0.6, 0.36), dn.y), vec3(0.32, 0.4, 0.62), dn.x) * mix(0.5, 0.22, dn.x);
         vec3 base = col;
         col = col * (amb + cs * dif * sh);
+        if (molh > 0.0) { float sp3 = pow(max(dot(reflect(-sol, n), ver), 0.0), 30.0); col += vec3(1.0, 0.95, 0.85) * sp3 * 0.3 * molh * sh * (1.0 - dn.x * 0.6); }
         if (vag > 0.5) { float sp2 = pow(max(dot(reflect(-sol, n), ver), 0.0), 80.0); col += mix(vec3(1.0, 0.97, 0.9), vec3(0.5, 0.6, 0.9), dn.x) * sp2 * 0.9 * sh * (1.0 - dn.x * 0.6);
           float fr = pow(1.0 - max(dot(n, ver), 0.0), 3.0); col = mix(col, ceu * mix(1.0, 0.8, dn.x), fr * 0.45);   // reflexo do céu de longe
           float br = sin(vw.x * 3.1 + t * 4.0) * sin(vw.z * 2.7 - t * 3.3) * sin((vw.x - vw.z) * 1.9 + t * 2.0);
@@ -374,6 +383,52 @@ window.Ilha3D = (function () {
     bola(g, x, ht + r * 0.85, z, r, 0.92, v, seed);
     if (s > 5) { bola(g, x + r * 0.55, ht + r * 0.55, z + r * 0.2, r * 0.6, 0.9, escurece(v, 0.9), seed + 1); bola(g, x - r * 0.45, ht + r * 1.25, z - r * 0.25, r * 0.55, 0.9, mistura(v, [180, 220, 120], 0.2), seed + 2); }
     if (natal) luzinhas(g, x, ht + r * 0.85, z, r * 1.05, Math.round(10 + r * 3.5), seed);
+  }
+  // 🏖️ coisas da praia
+  function coisaPraia(g, tp, x, z, sd) {
+    const h = hashN(sd, 5), COR = [[230, 60, 60], [250, 200, 50], [60, 150, 230], [240, 120, 170], [80, 190, 120], [250, 140, 50]], c1 = COR[Math.floor(h * 6)], c2 = COR[Math.floor(h * 6 + 3) % 6];
+    if (tp === "guardasol") {
+      cil(g, x, z, 0, 3.4, 0.07, 6, [240, 240, 240]); bloqA(x - 0.3, z - 0.3, x + 0.3, z + 0.3);
+      for (let k = 0; k < 8; k++) { const a0 = k / 8 * Math.PI * 2, a1 = (k + 1) / 8 * Math.PI * 2, R = 2.3;   // gomos listrados
+        tri(g, [x, 3.9, z], [x + Math.cos(a0) * R, 3.1, z + Math.sin(a0) * R], [x + Math.cos(a1) * R, 3.1, z + Math.sin(a1) * R], k % 2 ? c1 : [250, 250, 250]);
+        tri(g, [x, 3.9, z], [x + Math.cos(a1) * R, 3.1, z + Math.sin(a1) * R], [x + Math.cos(a0) * R, 3.1, z + Math.sin(a0) * R], k % 2 ? c1 : [250, 250, 250]); }
+      for (const s of [-1, 1]) { const cx = x + s * 1.0, cz = z + 0.8;                                   // espreguiçadeiras
+        caixa(g, cx - 0.4, 0.35, cz - 0.6, cx + 0.4, 0.45, cz + 0.9, c2); caixaR(g, cx, 0.4, cz - 0.6, 0, -0.4, 0, -0.08, 0.4, 0.9, 0.04, c2);
+        for (const [dx, dz] of [[-0.35, -0.5], [0.35, -0.5], [-0.35, 0.8], [0.35, 0.8]]) caixa(g, cx + dx - 0.04, 0, cz + dz - 0.04, cx + dx + 0.04, 0.35, cz + dz + 0.04, [200, 200, 205]); }
+      caixa(g, x - 0.35, 0, z - 1.4, x + 0.35, 0.55, z - 0.9, [60, 130, 220]); caixa(g, x - 0.37, 0.55, z - 1.42, x + 0.37, 0.65, z - 0.88, [250, 250, 250]);   // isopor
+    } else if (tp === "toalha") {
+      caixa(g, x - 0.8, 0, z - 1.3, x + 0.8, 0.04, z + 1.3, c1); for (let k = -1; k <= 1; k++) caixa(g, x - 0.8, 0.04, z + k * 0.8 - 0.12, x + 0.8, 0.05, z + k * 0.8 + 0.12, [250, 250, 250]);
+      bola(g, x + 1.6, 0.4, z + 0.6, 0.4, 1, [[250, 250, 250], c2][Math.floor(h * 2)], sd);                  // bola de praia
+      caixa(g, x - 0.6, 0.04, z - 1.25, x + 0.6, 0.3, z - 0.95, [250, 250, 250]);                             // travesseiro
+    } else if (tp === "castelo") {
+      const A = [222, 196, 140]; caixa(g, x - 1, 0, z - 1, x + 1, 0.6, z + 1, A);
+      for (const [dx, dz] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) { cil(g, x + dx, z + dz, 0, 1.1, 0.32, 8, A); cil(g, x + dx, z + dz, 1.1, 1.5, 0.32, 8, A, 0.02); }
+      cil(g, x, z, 0.6, 1.6, 0.4, 8, A); cil(g, x, z, 1.6, 2.1, 0.4, 8, A, 0.02); cil(g, x, z, 2.1, 2.7, 0.025, 3, [120, 90, 60]); tri(g, [x, 2.7, z], [x + 0.5, 2.55, z], [x, 2.4, z], c1);
+      caixa(g, x + 1.3, 0, z - 0.2, x + 1.6, 0.4, z + 0.2, c2);                                               // baldinho
+    } else if (tp === "concha") {
+      if (h < 0.5) { const R = 0.32; for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + h; tri(g, [x, 0.06, z], [x + Math.cos(a - 0.35) * 0.12, 0.06, z + Math.sin(a - 0.35) * 0.12], [x + Math.cos(a) * R, 0.06, z + Math.sin(a) * R], [240, 110, 60]);
+        tri(g, [x, 0.06, z], [x + Math.cos(a) * R, 0.06, z + Math.sin(a) * R], [x + Math.cos(a + 0.35) * 0.12, 0.06, z + Math.sin(a + 0.35) * 0.12], [240, 110, 60]); } }   // estrela-do-mar
+      else elip(g, x, 0.05, z, 0.2, 0.08, 0.16, h * 6, h < 0.75 ? [250, 236, 226] : [244, 190, 200]);
+    } else if (tp === "restinga") {
+      const V = [96, 160, 70], V2 = [130, 180, 80];
+      for (let k = 0; k < 6; k++) { const a = k * 1.1 + h * 5, r = 0.15 + (k % 3) * 0.18, hh = 0.5 + hashN(sd, k) * 0.6;
+        tri(g, [x + Math.cos(a) * r - 0.06, 0, z + Math.sin(a) * r], [x + Math.cos(a) * r + 0.06, 0, z + Math.sin(a) * r], [x + Math.cos(a) * (r + 0.25), hh, z + Math.sin(a) * (r + 0.25)], k % 2 ? V : V2);
+        tri(g, [x + Math.cos(a) * r + 0.06, 0, z + Math.sin(a) * r], [x + Math.cos(a) * r - 0.06, 0, z + Math.sin(a) * r], [x + Math.cos(a) * (r + 0.25), hh, z + Math.sin(a) * (r + 0.25)], k % 2 ? V : V2); }
+      if (h > 0.7) bola(g, x + 0.3, 0.25, z + 0.2, 0.35, 0.7, [110, 170, 80], sd);
+    } else if (tp === "posto") {                                                                                // posto de salva-vidas
+      const B = [250, 250, 250], V = [220, 50, 40];
+      for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) caixa(g, x + dx - 0.1, 0, z + dz - 0.1, x + dx + 0.1, 3, z + dz + 0.1, B);
+      caixa(g, x - 1.3, 3, z - 1.3, x + 1.3, 3.2, z + 1.5, [170, 120, 80]); caixa(g, x - 1.1, 3.2, z - 1.1, x + 1.1, 5, z + 1.0, V);
+      caixa(g, x - 0.8, 3.7, z + 1.0, x + 0.8, 4.6, z + 1.05, [150, 205, 240], 254); caixa(g, x - 1.4, 5, z - 1.4, x + 1.4, 5.25, z + 1.4, B);
+      for (let k = 0; k < 6; k++) caixa(g, x - 0.5, 0.4 + k * 0.5, z + 1.6 + k * 0.25, x + 0.5, 0.48 + k * 0.5, z + 1.75 + k * 0.25, [170, 120, 80]);   // escadinha
+      cil(g, x + 1.2, z - 1.2, 5.2, 7.6, 0.05, 4, [200, 200, 205]); caixa(g, x + 1.25, 6.8, z - 1.22, x + 2.4, 7.5, z - 1.18, V);
+      caixa(g, x - 1.2, 0, z - 2.6, x + 1.2, 0.12, z - 2.3, [250, 140, 50]);                                     // prancha de resgate
+      bloqA(x - 1.2, z - 1.2, x + 1.2, z + 1.2);
+    } else if (tp === "chuveiro") {
+      caixa(g, x - 0.6, 0, z - 0.6, x + 0.6, 0.12, z + 0.6, [190, 190, 196]); cil(g, x, z, 0, 2.8, 0.07, 6, [190, 196, 205]);
+      caixa(g, x - 0.05, 2.7, z - 0.05, x + 0.6, 2.8, z + 0.05, [190, 196, 205]); cil(g, x + 0.55, z, 2.5, 2.7, 0.16, 8, [160, 166, 176], 0.08);
+      bloqA(x - 0.2, z - 0.2, x + 0.2, z + 0.2);
+    }
   }
   // coqueiro: tronco curvado em gomos, folhas caídas e cocos
   function coqueiro(g, x, z, seed) {
@@ -1142,7 +1197,14 @@ window.Ilha3D = (function () {
         for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) { const i = z * W + x; if (A[i] <= 1) { B[i] = A[i]; continue; } let sm = 0, c = 0;
           for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const xx = Math.min(W - 1, Math.max(0, x + dx)), zz = Math.min(H - 1, Math.max(0, z + dz)); sm += A[zz * W + xx]; c++; }
           B[i] = Math.max(1, sm / c); } A = B; }
-      profDados = new Uint8Array(N); for (let i = 0; i < N; i++) profDados[i] = Math.round(Math.min(40, A[i]) / 40 * 255); texP = null; }
+      profDados = new Uint8Array(N * 2); for (let i = 0; i < N; i++) profDados[i * 2] = Math.round(Math.min(40, A[i]) / 40 * 255);
+      const ehAreia = i => tipoA[i] === 0 && corTopo[i][0] >= 238 && corTopo[i][2] < 190, dw = new Uint8Array(N).fill(99), f2 = [];
+      for (let i = 0; i < N; i++) if (tipoA[i] === 3 || tipoA[i] === 4) { dw[i] = 0; f2.push(i); }
+      for (let q = 0; q < f2.length; q++) { const j = f2[q], x = j % W, z = (j / W) | 0, d = dw[j]; if (d >= 6) continue;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, zz = z + dz, k = zz * W + xx;
+          if (xx >= 0 && zz >= 0 && xx < W && zz < H && dw[k] > d + 1 && ehAreia(k)) { dw[k] = d + 1; f2.push(k); } } }
+      for (let i = 0; i < N; i++) if (ehAreia(i)) profDados[i * 2 + 1] = 255 - Math.min(6, dw[i]) * 25;
+      texP = null; }
     const casasB = [], enfeites = [], casaM = new Uint8Array(N), lotes = [];
     for (const rx of [8, 62, 116, 170]) for (let k = 0; k < 15; k++) { const rz = 140 + 56 * k;     // postes nas esquinas (ruas do mundo.py)
       for (const [px, pz] of [[rx - 1.2, rz - 1.2], [rx + 7.2, rz + 7.2]]) enfeites.push(["poste", px, pz, 0]); }
@@ -1200,6 +1262,18 @@ window.Ilha3D = (function () {
     const coqs = [], areia = (x, z) => x >= 0 && z >= 0 && x < W && z < H && tipoA[z * W + x] === 0 && corTopo[z * W + x][0] >= 238 && corTopo[z * W + x][2] < 190;
     for (let z = 8; z < H - 8; z += 13) for (let x = 4; x < W - 4; x += 9)
       if (areia(x, z) && areia(x - 3, z) && areia(x + 3, z) && areia(x, z - 3) && areia(x, z + 3) && hashN(x, z) > 0.3) coqs.push([x + 0.5, z + 0.5]);
+    const praiaL = [];                                                                 // guarda-sóis, cadeiras, toalhas, castelinhos, salva-vidas, chuveiros, conchas, restinga
+    { const livre = z => ![[135, 11], [220, 13], [298, 9], [418, 10]].some(([c, r]) => Math.abs(z - c) < r), POSTOS = [185, 355, 515, 690, 860];
+      for (let z = 128; z < H - 4; z++) { if (!livre(z)) continue;
+        let sx = -1, wx = -1; for (let x = 205; x < W; x++) { if (sx < 0 && areia(x, z)) sx = x; if (sx >= 0 && (tipoA[z * W + x] === 3)) { wx = x; break; } }
+        if (sx < 0 || wx < 0 || wx - sx < 8) continue; const L = wx - sx, h = hashN(z, 77), longe = (x) => !coqs.some(c => Math.hypot(c[0] - x, c[1] - z) < 3.2);
+        if (POSTOS.includes(z)) { praiaL.push(["posto", sx + L * 0.45, z, z]); praiaL.push(["chuveiro", sx + 1.4, z + 6, z]); continue; }
+        if (POSTOS.some(p => Math.abs(p - z) < 6)) continue;
+        if (z % 9 === 0) { const x = sx + L * (0.35 + h * 0.3); if (longe(x) && h < 0.55) praiaL.push(["guardasol", x, z + h * 2, z]);
+          else if (h < 0.7 && longe(sx + L * 0.5)) praiaL.push(["toalha", sx + L * 0.5, z, z]);
+          else if (h < 0.85) praiaL.push(["castelo", wx - 2.6, z, z]); }
+        if (z % 4 === 1 && h > 0.45) praiaL.push(["concha", wx - 1.2 - h * 2.2, z + h, z]);
+        if (z % 3 === 0 && h > 0.35) praiaL.push(["restinga", sx + 0.6 + h * 1.2, z, z]); } }
     const T = (x, z) => x < 0 || z < 0 || x >= W || z >= H ? AGUA : topoA[z * W + x];
     const PAREDE_CASA = [232, 220, 198], LUZ_J = [255, 216, 120], VIDRO = [150, 205, 240], MATA = [34, 88, 48];
     const corParede = (i) => { const t = tipoA[i], c = corTopo[i];
@@ -1254,6 +1328,7 @@ window.Ilha3D = (function () {
       }
       for (const [tx, tz, ts] of arvB) if (tz >= z0 && tz < z0 + PEDACO) arvoreBloco(g, tx, tz, ts, tx * 7 + tz);
       for (const [cx_, cz_] of coqs) if (cz_ >= z0 && cz_ < z0 + PEDACO) coqueiro(g, cx_, cz_, cx_ * 3 + cz_);
+      for (const [tp, px, pz, sd] of praiaL) if (pz >= z0 && pz < z0 + PEDACO) coisaPraia(g, tp, px, pz, sd);
       for (const [tp, ex, ez, hs] of enfeites) { if (ez < z0 || ez >= z0 + PEDACO) continue; const xi = ex | 0, zi = ez | 0;
         if (xi < 0 || zi < 0 || xi >= W || zi >= H) continue; const y0 = topoA[zi * W + xi]; if (y0 < 0 || y0 > 0.5) continue;
         if (tp === "arbusto") { bola(g, ex, y0 + 0.7, ez, 1.1, 0.75, [86, 164, 70], ex + ez);
@@ -1633,7 +1708,7 @@ window.Ilha3D = (function () {
     gl.uniformMatrix4fv(U_.m, false, new Float32Array(VP)); gl.uniformMatrix4fv(U_.mdl, false, IDENT); gl.uniformMatrix4fv(U_.lm, false, LMf);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texS); gl.uniform1i(U_.smap, 0);
     if (profDados && !texP) { texP = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texP); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, W, H, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, profDados); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE_ALPHA, W, H, 0, gl.LUMINANCE_ALPHA, gl.UNSIGNED_BYTE, profDados); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texP); gl.uniform1i(U_.prof, 1); gl.uniform2f(U_.profT, texP && !s ? W : 0, texP && !s ? H : 0); gl.activeTexture(gl.TEXTURE0);
     gl.uniform3fv(U_.sol, L); gl.uniform1f(U_.stam, TAM_S); gl.uniform1f(U_.semLuz, 0); gl.uniform2f(U_.dn, noite, Math.min(1, crep));
