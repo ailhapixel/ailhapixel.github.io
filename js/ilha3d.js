@@ -293,7 +293,7 @@ window.Ilha3D = (function () {
   // 🏡 lote da casa: cercadinho em volta (portão aberto na frente), floreiras, arbustos e caixa de correio
   function cercadoCasa(g, x0, z0, bloquear) {
     const sd = x0 * 7.3 + z0 * 1.9, branca = hashN(sd, 3) < 0.6, C = branca ? [248, 246, 240] : [176, 128, 78], P2 = branca ? [230, 226, 218] : [140, 98, 58];
-    const fx0 = x0 - 0.6, fx1 = x0 + 8.6, fz0 = z0 - 0.8, fz1 = z0 + 8.8, g0 = x0 + 2.8, g1 = x0 + 5.2;
+    const fx0 = x0 - 1.3, fx1 = x0 + 9.3, fz0 = z0 - 1.2, fz1 = z0 + 9.6, g0 = x0 + 2.8, g1 = x0 + 5.2;
     const lado = (a, b, c, d) => { const n = Math.max(1, Math.round(Math.hypot(c - a, d - b) / 1.5));
       for (let k = 0; k <= n; k++) { const px = a + (c - a) * k / n, pz = b + (d - b) * k / n; caixa(g, px - 0.12, 0, pz - 0.12, px + 0.12, 1.25, pz + 0.12, P2); }
       for (const y of [0.45, 0.95]) caixa(g, Math.min(a, c) - 0.05, y, Math.min(b, d) - 0.05, Math.max(a, c) + 0.05, y + 0.12, Math.max(b, d) + 0.05, C);
@@ -1107,11 +1107,10 @@ window.Ilha3D = (function () {
       for (let z = z0 - 1; z < z0 + 9; z++) for (let x = x0 - 1; x < x0 + 9; x++) casaM[z * W + x] = 1;      // onde tem casa de verdade (as lojas olham para onde não tem)
       const telha = TELHAS[Math.floor(hashN(x0, z0) * TELHAS.length)];
       for (let z = z0 - 1; z < z0 + 8; z++) for (let x = x0 - 1; x < x0 + 9; x++) { const i = z * W + x; if (tipoA[i] !== 6) continue; topoA[i] = 0; tipoA[i] = 0;
-        corTopo[i] = Math.abs(x - (x0 + 4)) <= 1 && z >= z0 + 6 ? [236, 226, 206] : [128, 202, 98]; }   // lote com gramado e caminho até a porta
-      for (let z = z0 + 8; z < z0 + 9; z++) for (let x = x0 + 3; x < x0 + 6; x++) { const i = z * W + x; if (tipoA[i] === 0 && topoA[i] < 0.1) corTopo[i] = [236, 226, 206]; }
-      if (!(nv >= 2)) casasB.push([x0 + 0.4, z0 + 0.2, x0 + 7.6, z0 + 5.4, telha]);
+        corTopo[i] = Math.abs(x - (x0 + 4)) <= 1 && z >= z0 + 7 ? [236, 226, 206] : [128, 202, 98]; }   // lote com gramado e caminho até a porta
+      for (let z = z0 + 7; z < z0 + 10; z++) for (let x = x0 + 3; x < x0 + 6; x++) { const i = z * W + x; if (tipoA[i] === 0 && topoA[i] < 0.1) corTopo[i] = [236, 226, 206]; }
+      if (!(nv >= 2)) casasB.push([x0 - 0.4, z0 - 0.4, x0 + 8.4, z0 + 7.2, telha]);
       lotes.push([x0, z0]);
-      enfeites.push(["arbusto", x0 + 0.9, z0 + 6.6, hashN(x0, 9)], ["arbusto", x0 + 7.1, z0 + 6.6, hashN(z0, 7)]);
     }
     // prédios com modelo próprio: o bloco do mapa 2D some (vira chão) e o modelo é montado no lugar
     const modelosB = []; placasM = []; blocos = []; pocasL = [];
