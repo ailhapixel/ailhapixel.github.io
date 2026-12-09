@@ -14,9 +14,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const cc = document.createElement("canvas"); cc.width = W; cc.height = H;
   const cx2 = cc.getContext("2d"); cx2.drawImage(col, 0, 0);
   const px = cx2.getImageData(0, 0, W, H).data;
-  const BLOQ = [];                                   // terrenos com prédio só no desenho (Estádio e Shopping prontos): ninguém atravessa, nem de carro
+  window.__chao = (x, y) => chao(x, y);
+  const BLOQ = []; let bloq3d = null;                  // bloq3d: mapa dos objetos sólidos do 3D (só vale no modo 3D)                                   // terrenos com prédio só no desenho (Estádio e Shopping prontos): ninguém atravessa, nem de carro
   const chao = (x, y) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return 0;
     for (const r of BLOQ) if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) return 0;
+    if (bloq3d && bloq3d[y * W + x]) return 0;                    // no 3D: carros, mesas, bancas e cercas dos prédios novos são sólidos
     return Math.round(px[(y * W + x) * 4] / 60); };
 
   // ---------- visual do boneco (fica guardado no aparelho) ----------
@@ -3476,6 +3478,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; a += d * 0.25; rumos.set(id, a); return a; };
   const lerPixels = im => { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
     const x = c.getContext("2d"); x.drawImage(im, 0, 0); return x.getImageData(0, 0, im.width, im.height).data; };
+  let bloqMapa = null;
   const MODELOS3D = { "Hospital": "hospital", "Padaria": "padaria", "Quartel dos Bombeiros": "bombeiros", "Mercado Público": "mercado", "Catedral": "catedral",
     "Escola da Ilha": "escola", "Escola Central": "escola2", "Delegacia": "delegacia", "Bar do Avaí": "avai", "Concessionária": "concessionaria", "Fazenda da Ilha": "fazenda",
     "Academia de Lutas": "academia", "Central de Segurança": "central", "Escritório de Entregas": "entregas", "Barraca do Peixe": "barraca", "Bella Pizza": "pizzaria",
@@ -3491,12 +3494,21 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         if (pr) troncos.push([(pr.x0 + pr.x1) / 2, (pr.y0 + pr.y1) / 2, 13]);
         R3.montarIlha(lerPixels(alt), lerPixels(cor), alt.width, alt.height, troncos, casas.map(c => [c.bx, c.by, niveis[(c.insta || "").toLowerCase()] || 1]),
           lugares.filter(l => MODELOS3D[l.nome]).map(l => [MODELOS3D[l.nome], l.x0, l.y0, l.x1, l.y1]));
+        { const m = new Uint8Array(W * H), marca = (x0, y0, x1, y1) => { for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(H - 1, Math.floor(y1)); y++) for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(W - 1, Math.floor(x1)); x++) m[y * W + x] = 1; };
+          for (const r of R3.blocos ? R3.blocos() : []) marca(...r);
+          const lc = lugares.find(l => l.nome === "Concessionária");                                  // carros da vitrine (concessionaria3D)
+          if (lc) [7, 18, 29, 7, 18, 29].forEach((dx, k) => { const x = lc.x0 + dx + 4, y = lc.y0 + 26 + Math.floor(k / 3) * 10 + 2.5; marca(x - 3.7, y - 2, x + 3.7, y + 2); });
+          const ob = lugares.find(l => l.nome === "Obra do Shopping");                                 // entrada de vidro, pilares, jardineiras, rampa e carro (shopping3D)
+          if (ob) { const x0 = ob.x0 + 6, x1 = ob.x1 - 6, z1 = ob.y1 - 10, cx = (x0 + x1) / 2, rx0 = x1 - 10, rx1 = x1 - 2;
+            marca(cx - 7, z1, cx + 7, z1 + 3); for (const s of [-1, 1]) { marca(cx + s * 9.3 - 0.4, z1 + 6.9, cx + s * 9.3 + 0.4, z1 + 7.7); marca(cx + s * 13 - 2.5, z1 + 4, cx + s * 13 + 2.5, z1 + 5.4); }
+            marca(rx0 - 0.5, z1, rx0, z1 + 9); marca(rx1, z1, rx1 + 0.5, z1 + 9); marca((rx0 + rx1) / 2 - 3.4, z1 + 1.6, (rx0 + rx1) / 2 + 0.2, z1 + 5.6); }
+          bloqMapa = m; }
         R3.tamanho(innerWidth, innerHeight); pronto3d = true;
         montarMar3D();
       } catch (e) { montando3d = false; localStorage.removeItem("ilha_3d"); return avisar("😕 Esse aparelho não abriu o modo 3D. Continue no 2D!", 4500); }
       montando3d = false;
     }
-    modo3d = !!liga && pronto3d;
+    modo3d = !!liga && pronto3d; bloq3d = modo3d ? bloqMapa : null;
     $("tela3d").hidden = !modo3d; $("cam3d").hidden = !modo3d;
     $("b-3d").textContent = modo3d ? "🗺️2D" : "🧊3D";
     localStorage.setItem("ilha_3d", modo3d ? "1" : "0");

@@ -5,8 +5,8 @@
 // Ponto: { x, y, r, acao, txt, banco?: [x0, x1, yAssento] , so?: "professor" }
 (function () {
   const R = (x, y, w, h, c, s, a) => a ? ({ x, y, w, h, c, s: s ? 1 : 0, a }) : ({ x, y, w, h, c, s: s ? 1 : 0 });   // a = altura no 3D (opcional)
-  const mesa = (x, y, cor = "#8a5a32") => [R(x, y, 8, 4, cor, 1), R(x + 1, y + 4, 1, 1, "#5a3a1e"), R(x + 6, y + 4, 1, 1, "#5a3a1e"),
-    R(x - 2, y + 1, 2, 2, "#c84a3a"), R(x + 8, y + 1, 2, 2, "#c84a3a")];
+  const mesa = (x, y, cor = "#8a5a32") => [R(x, y, 8, 4, cor, 1, 2.2), R(x + 1, y + 4, 1, 1, "#5a3a1e", 0, 0.02), R(x + 6, y + 4, 1, 1, "#5a3a1e", 0, 0.02),
+    R(x - 2, y + 1, 2, 2, "#c84a3a", 0, 1.2), R(x + 8, y + 1, 2, 2, "#c84a3a", 0, 1.2), R(x - 2.6, y + 0.8, 0.5, 2.4, "#a83a2a", 0, 2.8), R(x + 10.1, y + 0.8, 0.5, 2.4, "#a83a2a", 0, 2.8)];
   const mesaPonto = (x, y) => ({ x: x + 4, y: y + 7, r: 6, acao: "sentar", txt: "🪑 Sentar à mesa", banco: [x + 1, x + 7, y + 3.5] });
   const vitral = (x, y) => [R(x, y, 6, 8, "#3a3050"), R(x + 1, y + 1, 2, 3, "#e04848"), R(x + 3, y + 1, 2, 3, "#4880e0"),
     R(x + 1, y + 4, 2, 3, "#f0c840"), R(x + 3, y + 4, 2, 3, "#48b060")];
@@ -44,7 +44,7 @@
         R(27, 12, 6, 40, "#a03030"),                                                    // tapete vermelho
         R(19, 12, 22, 5, "#c8b89a", 1), R(24, 12, 12, 3, "#f4f4f4", 1),                 // altar
         R(29.2, 2.5, 1.6, 8, "#e8b830"), R(26.8, 4.5, 6.4, 1.6, "#e8b830"),               // cruz dourada
-        ...[22, 29, 36, 43].flatMap(y => [R(5, y, 19, 2, "#6e4a2a", 1), R(36, y, 19, 2, "#6e4a2a", 1)]),
+        ...[22, 29, 36, 43].flatMap(y => [R(5, y, 19, 2, "#6e4a2a", 1, 1.3), R(36, y, 19, 2, "#6e4a2a", 1, 1.3), R(5, y + 1.7, 19, 0.5, "#5a3a1e", 1, 3), R(36, y + 1.7, 19, 0.5, "#5a3a1e", 1, 3)]),
       ],
       deco: [{ e: "🌷", x: 20, y: 11, tam: 3 }, { e: "🌷", x: 40, y: 11, tam: 3 }],
       velas: [[21.5, 13.5], [23, 13.5], [37, 13.5], [38.5, 13.5]],
@@ -60,7 +60,7 @@
       moveis: [
         R(13, 1, 34, 10, "#6e4a2a"), R(14, 2, 32, 8, "#2f5a3a"),                         // lousa
         R(24, 17, 12, 4, "#8a5a32", 1),                                                   // mesa do professor
-        ...[8, 26, 44].flatMap(x => [27, 34, 41].map(y => R(x, y, 8, 2, "#b07a42", 1))),  // carteiras
+        ...[8, 26, 44].flatMap(x => [27, 34, 41].map(y => R(x, y, 8, 2, "#b07a42", 1, 1.8))),  // carteiras
       ],
       lousa: [16, 4],
       deco: [{ e: "🌎", x: 6, y: 7, tam: 5 }, { e: "🕒", x: 54, y: 6, tam: 4 }, { e: "📚", x: 33, y: 17, tam: 3 }, { e: "🍎", x: 26, y: 17, tam: 2.5 }],
@@ -175,7 +175,7 @@
     bombeiros: {
       nome: "Quartel dos Bombeiros", w: 58, h: 46, parede: 12, cor: "#e8e0d8", faixa: "#d83c3c", chao: ["#a8a8b0", "#9c9ca4"],
       moveis: [
-        R(4, 14, 26, 10, "#d83030", 1), R(4, 14, 26, 2, "#f4f4f4"), R(22, 16, 7, 4, "#9ad0f0"),   // caminhão
+        R(4, 14, 26, 10, "#d83030", 1, 3.4), R(4, 14, 26, 2, "#f4f4f4", 0, 0.12), R(22, 16, 7, 4, "#9ad0f0", 0, 1.2),   // caminhão
         R(6, 12, 18, 1.2, "#c8c8d0"), ...[8, 12, 16, 20].map(x => R(x, 11.6, 0.6, 2, "#c8c8d0")),  // escada
         ...[7, 13, 21, 27].map(x => R(x, 24, 3, 2, "#202024")),                                   // rodas
         R(44, 0, 1.2, 30, "#d8d8e0"),                                                              // poste de descida
@@ -269,7 +269,7 @@
         R(17, 1, 22, 10, "#141414"), R(18, 2, 20, 8, "#3aa04a"), R(27.5, 2, 1, 8, "#f4f4f4"),   // TV com o jogo
         R(4, 16, 4, 20, "#6e4a2a", 1),                                                     // balcão lateral
         ...mesa(16, 30, "#2a5ac8"), ...mesa(34, 30, "#2a5ac8"),
-        ...[18, 24].map(y => R(14, y, 28, 2, "#6e4a2a", 1)),                               // bancos para ver o jogo
+        ...[18, 24].flatMap(y => [R(14, y, 28, 2, "#6e4a2a", 1, 1.3), R(14, y + 1.7, 28, 0.5, "#5a3a1e", 1, 2.8)]),   // bancos para ver o jogo
       ],
       deco: [{ txt: "AVAÍ 2 x 0", x: 28, y: 4.3, c: "#ffffff", tam: 2.2 }, { e: "⚽", x: 23, y: 8.5, tam: 2.5 }, { e: "🏆", x: 46, y: 8, tam: 5 }, { e: "🦁", x: 8, y: 8, tam: 5 }],
       pontos: [
@@ -470,6 +470,74 @@
       };
     })(),
   };
+  // ---------- mobília extra de cada sala (só acrescenta; os pontos de ação continuam nos mesmos lugares) ----------
+  (function () {
+    const S = window.SALAS, add = (id, mv, deco) => { const d = S[id]; if (!d) return; d.moveis.push(...mv); if (deco) d.deco.push(...deco); };
+    const BR = ["#1a9a4a", "#f0d030", "#2a4aa8"], ban = (x, y, c, a) => ({ ...R(x, y, 0.5, 0.5, "#d8d8dc", 1, a || 6), ban: c });
+    const cadeira = (x, y, cor, costas) => [R(x, y, 2, 2, cor, 1, 1.3), R(x, costas < 0 ? y - 0.3 : y + 1.8, 2, 0.5, cor, 1, 3)];
+    // ⛪ Catedral: colunas, castiçais grandes, ambão (púlpito) e pia de água benta
+    add("igreja", [...[18, 30, 40].flatMap(y => [R(2.2, y, 1.6, 1.6, "#f2ece0", 1), R(56.2, y, 1.6, 1.6, "#f2ece0", 1)]),
+      R(16.5, 13, 1, 1, "#d8aa3a", 1, 4.6), R(42.5, 13, 1, 1, "#d8aa3a", 1, 4.6),
+      R(45, 13.5, 3, 3, "#8a6a4a", 1, 3.2), R(45.3, 13.8, 2.4, 2.4, "#c8b89a", 0, 0.2),
+      R(23, 47, 2, 2, "#c8c0b0", 1, 2.2), R(35, 47, 2, 2, "#c8c0b0", 1, 2.2)],
+      [{ e: "🕊️", x: 30, y: 1.2, tam: 3 }, { e: "📖", x: 46.5, y: 14, tam: 2 }, { e: "🕯️", x: 17, y: 13, tam: 1.6 }, { e: "🕯️", x: 43, y: 13, tam: 1.6 }]);
+    // 🏫 Escola: cadeira do professor, cadeirinhas dos alunos, estante, armário, cesto e mapa
+    add("escola", [...cadeira(29, 13.6, "#3a3a44", -1),
+      ...[8, 26, 44].flatMap(x => [27, 34, 41].flatMap(y => [R(x + 1.2, y + 2.6, 2, 1.6, "#3a6ac8", 0, 1.1), R(x + 4.8, y + 2.6, 2, 1.6, "#3a6ac8", 0, 1.1)])),
+      R(2.2, 14, 2.6, 10, "#6e4a2a", 1, 4.4), ...[0, 1, 2, 3].map(k => R(2.4, 14.6 + k * 2.3, 2.2, 1.6, ["#c84a3a", "#3a7ac8", "#e8c040", "#4aa860"][k], 0, 0.5)),
+      R(55.4, 14, 2.6, 7, "#8a8a94", 1, 4.6), R(52, 44, 2, 2, "#3a8a3a", 1, 1.4)],
+      [{ e: "✏️", x: 30, y: 18, tam: 2 }, { e: "🎒", x: 50, y: 47, tam: 2.6 }]);
+    // 🚔 Delegacia: cadeira e computador do delegado, arquivo, bandeira, mural de procurados, banco de espera e catre na cela
+    add("delegacia", [...cadeira(12, 13.2, "#2a2a30", -1), R(8, 16.3, 2.6, 0.5, "#1a1a22", 0, 1.6), R(15, 16.5, 3, 2, "#f4f4f4", 0, 0.12),
+      R(24, 13, 3.4, 2.2, "#7a8090", 1, 3.4), ban(30, 13.5, BR),
+      R(11, 3, 9, 7, "#a87848"), ...[0, 1, 2].map(k => R(12 + k * 2.6, 4, 2, 2.6, "#f4ecd8")), R(12, 7.4, 7, 1.6, "#f4ecd8"),
+      R(8, 38, 12, 2, "#3a4a7a", 1, 1.3), R(8, 39.7, 12, 0.5, "#2a3a6a", 1, 2.8),
+      R(49, 26, 7, 3, "#8a8a94", 1, 1.2), R(53, 13.5, 2, 2, "#f4f4f4", 1, 1.2)],
+      [{ txt: "PROCURADOS", x: 15.5, y: 3.6, c: "#3a2a1a", tam: 1.1 }, { e: "🖥️", x: 9.3, y: 16.5, tam: 2 }, { e: "☕", x: 17, y: 17, tam: 1.6 }]);
+    // 🚒 Bombeiros: escada e giroflex no teto do caminhão, rodas do outro lado, poste de descida, armários, mesa do rádio
+    add("bombeiros", [R(6, 17, 15, 0.5, "#c8c8d0", 0, 0.3), R(6, 20.5, 15, 0.5, "#c8c8d0", 0, 0.3), ...[7, 9, 11, 13, 15, 17, 19].map(x => R(x, 17.5, 0.4, 3, "#c8c8d0", 0, 0.22)),
+      R(23, 15, 6, 1, "#ff3030", 0, 0.5), ...[7, 13, 21, 27].map(x => R(x, 12.6, 3, 1.4, "#202024", 0, 1.6)),
+      R(44.3, 22, 0.7, 0.7, "#d8d8e0", 1),
+      ...[47, 49.6, 52.2, 54.8].map(x => R(x, 13, 2.4, 2, "#b83a3a", 1, 5)),
+      R(4, 32, 9, 4, "#6e4a2a", 1, 2.2), R(5, 32.5, 2.6, 1.6, "#2a2a30", 0, 1), ...cadeira(14.5, 33, "#3a3a44", 1)],
+      [{ e: "🪖", x: 49.5, y: 14, tam: 2.4 }, { e: "🪖", x: 54.5, y: 14, tam: 2.4 }, { e: "📻", x: 6.3, y: 33, tam: 2 }, { e: "🧯", x: 3, y: 42, tam: 3 }]);
+    // 📦 Entregas: pilhas de caixas em paletes, computador e cadeira no balcão, carrinho de carga
+    add("entregas", [...[[3, 25], [3, 33]].flatMap(([x, y]) => [R(x, y, 6, 6, "#a8865a", 1, 0.4), R(x + 0.3, y + 0.3, 2.6, 2.6, "#c89a5a", 1, 2.4), R(x + 3.1, y + 0.3, 2.6, 2.6, "#b88a4a", 1, 1.6),
+        R(x + 0.3, y + 3.1, 2.6, 2.6, "#b88a4a", 1, 1.6), R(x + 3.1, y + 3.1, 2.6, 2.6, "#c89a5a", 1, 3.2)]),
+      R(30, 17.4, 2.6, 0.5, "#1a1a22", 0, 1.6), ...cadeira(30, 13.4, "#2a2a30", -1), R(14, 26, 3, 4, "#4a6ab8", 1, 1.4)],
+      [{ e: "🗺️", x: 50.5, y: 3.5, tam: 3 }, { e: "🖥️", x: 31.3, y: 17.6, tam: 2 }]);
+    // 🥋 Academia: postes do ringue, espelho, rack de halteres, supino, bancos e bebedouro
+    add("academia", [...[[10, 16], [45.4, 16], [10, 37.4], [45.4, 37.4]].map(([x, y]) => R(x, y, 0.6, 0.6, "#c83c3c", 1, 3.4)),
+      R(12, 8, 32, 3, "#cfeaff"), R(3, 27, 3, 9, "#3a3a44", 1, 2.2), ...[0, 1, 2].map(k => R(3.3, 27.6 + k * 3, 2.4, 1.6, "#808088", 0, 0.6)),
+      R(48, 28, 6, 2, "#2a2a30", 1, 1.2), R(47, 27.5, 8, 0.4, "#b8b8c0", 0, 0.3),
+      R(3, 40, 9, 2, "#6e4a2a", 1, 1.3), R(44, 40, 9, 2, "#6e4a2a", 1, 1.3)],
+      [{ e: "🚰", x: 53, y: 37, tam: 3 }, { e: "🏆", x: 50, y: 12.5, tam: 2.4 }]);
+    // 🛡️ Central: monitores na mesa, cadeiras, servidores, mesa de mapa e cofre de armas
+    add("seguranca", [...[6, 10.5, 15, 19.5, 24].map(x => R(x, 16.3, 3, 0.5, "#2a6a8a", 0, 1.8)), ...[8, 14, 20].map(x => R(x, 21.4, 2, 2, "#2a2a30", 0, 1.3)),
+      ...[40, 43, 46].map(x => R(x, 13, 2.6, 2.6, "#1a1e26", 1, 5.2)), ...[40, 43, 46].map(x => R(x + 0.4, 15.6, 1.8, 0.1, "#3af070", 0, 0.05)),
+      R(12, 30, 12, 6, "#20242c", 1, 2.2), R(12.5, 30.5, 11, 5, "#2a6a4a", 0, 0.1)],
+      [{ e: "🗺️", x: 18, y: 32, tam: 3 }, { e: "📡", x: 49, y: 13, tam: 3 }]);
+    // ⚽ Bar do Avaí: prateleira de garrafas, chopeira, banquetas, freezer e bandeira do Avaí
+    add("avai", [R(2, 16, 1.6, 20, "#6e4a2a", 1, 4.6), ...[0, 1, 2, 3, 4, 5, 6].map(k => R(2.2, 17 + k * 2.7, 1.2, 1, ["#3a8a3a", "#8a4a2a", "#e8c040", "#3a5aa8"][k % 4], 0, 0.9)),
+      R(4.8, 20, 2, 1.2, "#c8c8d0", 0, 1.6), ...[28.5, 32.5].map(y => R(9, y, 1.8, 1.8, "#2a5ac8", 1, 1.4)),
+      R(50, 34, 4, 6, "#f4f4f4", 1, 3.4), R(50.3, 34, 3.4, 0.2, "#9ad0f0", 0, 0.05), ban(51, 15, ["#2a5ac8", "#f4f4f4"], 6.5)],
+      [{ e: "🍺", x: 5.8, y: 20.5, tam: 1.8 }, { e: "🥅", x: 52, y: 41, tam: 3 }]);
+    // 🖋️ Tattoo: sofá de espera, prateleira de tintas e segunda cadeira
+    add("tattoo", [R(4, 34, 10, 2.6, "#5a2a50", 1, 1.5), R(4, 36.3, 10, 0.8, "#5a2a50", 1, 3), R(2.2, 14, 2.4, 9, "#2a2230", 1, 4.4),
+      ...[0, 1, 2, 3, 4].map(k => R(2.4, 14.4 + k * 1.7, 2, 1, ["#ff4fa0", "#4af0e8", "#f0d040", "#8a4ac8", "#40c060"][k], 0, 0.6)),
+      R(30, 18, 10, 4, "#1a1a1e", 1, 1.4), R(39, 17, 2, 2, "#1a1a1e", 1, 1.6)],
+      [{ e: "💉", x: 33, y: 18.6, tam: 2 }, { e: "🎨", x: 3.4, y: 13.6, tam: 2 }]);
+    // 🛍️ Shopping: bancos, quiosque de sorvete e lixeiras
+    add("shopping", [R(10, 28, 8, 2, "#8a4ac8", 1, 1.3), R(10, 29.7, 8, 0.5, "#6a2aa8", 1, 2.8), R(54, 28, 8, 2, "#8a4ac8", 1, 1.3), R(54, 29.7, 8, 0.5, "#6a2aa8", 1, 2.8),
+      R(18, 44, 6, 4, "#f8d0e0", 1, 2.4), R(18.4, 44.3, 5.2, 0.8, "#ffffff", 0, 0.6), R(26, 40, 1.4, 1.4, "#5a5a64", 1, 1.6), R(45, 40, 1.4, 1.4, "#5a5a64", 1, 1.6)],
+      [{ e: "🍦", x: 21, y: 45, tam: 2.6 }, { e: "🎈", x: 19, y: 43, tam: 2.4 }]);
+    // 🎤 Espaço de Eventos: bar lateral, mesas altas e sofás do camarote
+    add("eventos", [R(3, 26, 4, 14, "#6e4a2a", 1, 2.4), R(3.3, 26.3, 3.4, 13.4, "#ffcd50", 0, 0.06), ...[40.5, 43.5].map(y => R(10, y, 1.6, 1.6, "#2a2a30", 1, 3.2)),
+      ...[40.5, 43.5].map(y => R(48.4, y, 1.6, 1.6, "#2a2a30", 1, 3.2)), R(50, 21, 8, 2.4, "#6a2a8a", 1, 1.4), R(50, 21, 8, 0.6, "#4a1a6a", 1, 3)],
+      [{ e: "🍹", x: 5, y: 30, tam: 2 }, { e: "🍸", x: 5, y: 36, tam: 2 }]);
+    // 🏦 Banco: canetas nos guichês, sofá e quadro
+    add("banco", [R(2.4, 26, 2.4, 9, "#2a5aa8", 1, 1.5), R(2.2, 26, 0.6, 9, "#1e467e", 1, 3)], [{ e: "🖋️", x: 14, y: 15.4, tam: 1.6 }]);
+  })();
   window.SALAS.escola2 = window.SALAS.escola;          // a Escola Central tem a sala dela (mesmo desenho)
   // ---------------- andares dos sobrados e prédios dos moradores ----------------
   const sofa = (x, y, w, cor, esc) => {           // sofá em pixel art: encosto, assento, braços e almofadas (o boneco senta em y + 4.5)
