@@ -1851,7 +1851,7 @@ window.Ilha3D = (function () {
     gl.uniformMatrix4fv(U_.mdl, false, IDENT);
     gl.uniform4f(U_.furo, 0, 0, 0, 0);                 // o próprio boneco nunca é cortado
     gl.enable(gl.BLEND); gl.depthMask(false);
-    if (o.mostrarEu !== false && eu.n) {                // boneco aparece em dourado quando fica atrás dos prédios
+    if (o.mostrarEu !== false && eu.n && !window.__semOuro) {   // boneco aparece em dourado quando fica atrás dos prédios (gravação de vídeo desliga)
       gl.uniform1f(U_.semLuz, 1);
       gl.depthFunc(gl.GREATER); gl.uniform4f(U_.fixa, 1, 0.8, 0.31, 1); gl.uniform1f(U_.alfa, 0.55); desenhar(eu);
       gl.depthFunc(gl.LESS); gl.uniform4f(U_.fixa, 0, 0, 0, 0); gl.uniform1f(U_.alfa, 1);
