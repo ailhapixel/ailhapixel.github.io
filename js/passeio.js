@@ -1137,15 +1137,24 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   let banidos = new Set(), canal = null, conectado = false, ultimoEnvio = 0, ultimoEstado = "", forcar = false, meuEmo = null;
   const souId = () => (eu && apelido) ? eu.id
     : TESTE ? (sessionStorage.getItem("ilha_teste_id") || (sessionStorage.setItem("ilha_teste_id", "teste-" + Math.random().toString(36).slice(2, 8)), sessionStorage.getItem("ilha_teste_id"))) : null;
+  // quem é cada conexão: confere de novo a cada 45 s (se o boneco foi aberto em outro navegador, a conexão antiga
+  // perde o vínculo e some da tela). Só aparece quem tem boneco ativo, e 1 boneco por morador (o mais recente).
+  const nomesT = {};
   async function resolverNome(id, m) {
-    if (id in nomesOn) return;
-    nomesOn[id] = null;                                          // buscando
+    if (id in nomesOn && (nomesOn[id] === null || performance.now() - (nomesT[id] || 0) < 45000)) return;
+    if (!(id in nomesOn)) nomesOn[id] = null;                    // buscando (na conferência de novo, o nome antigo fica até a resposta)
+    nomesT[id] = performance.now();
     if (TESTE && id.startsWith("teste-")) { nomesOn[id] = { nome: String(m.n || "Teste").slice(0, 20), cargo: String(m.c || "").slice(0, 30) }; return; }
     const [p, v] = await Promise.all([sb.from("perfis").select("apelido").eq("id", id).maybeSingle(),
       sb.from("vinculos").select("insta").eq("user_id", id).eq("status", "aprovado").maybeSingle()]);
-    if (!p.data) { nomesOn[id] = false; return; }                // não é do fórum: não aparece
-    const mor = v.data && porInsta[v.data.insta];
+    if (p.error || v.error) { nomesT[id] = 0; if (nomesOn[id] === null) delete nomesOn[id]; return; }   // erro de rede: tenta de novo depois
+    const ins = v.data && v.data.insta ? v.data.insta.toLowerCase() : "";
+    if (!p.data || !ins || (vinc && vinc.insta && vinc.insta.toLowerCase() === ins && id !== souId())) {   // sem boneco, ou sou eu em outro aparelho
+      nomesOn[id] = false; const o = outros.get(id); if (o) o.ins = ""; return; }
+    const mor = porInsta[ins];
     nomesOn[id] = mor ? { nome: mor.nome, cargo: mor.cargo || mor.profissao || "" } : { nome: p.data.apelido, cargo: "" };
+    const o = outros.get(id); if (o) o.ins = ins;
+    for (const [id2, o2] of outros) if (id2 !== id && o2.ins === ins) { outros.delete(id2); nomesOn[id2] = false; }   // mesmo morador duas vezes: fica só o dono atual
   }
   function receber(m) {
     if (!m || typeof m.id !== "string" || !(TESTE ? m.id.startsWith("teste-") || UUID.test(m.id) : UUID.test(m.id))) return;
