@@ -94,8 +94,12 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const amigo = t => Object.assign(new Error(t), { amigavel: true });
     if (error) { if (String(error.message).includes("LIVRE")) return "LIVRE"; throw amigo(msgSenha(String(error.message))); }
     if (data && data.erro) throw amigo(msgSenha(data.erro, data.restam));
+    setTimeout(() => avisarTroca(i), 1500);
     return true;
   }
+  // entrou aqui com @ + senha: avisa os outros aparelhos. Ninguém confia no aviso: cada um só confere no servidor
+  // se o boneco ainda é dele (conferirDono) e confere de novo quem é cada boneco na tela.
+  function avisarTroca(ins) { try { if (canal && conectado) canal.send({ type: "broadcast", event: "trocou", payload: { id: souId(), ins: String(ins || "").toLowerCase().slice(0, 40) } }); } catch (e) { } }
   $("salvar-senha").onclick = async () => {
     const v = $("nova-senha").value; $("erro-senha").textContent = "";
     if (v.length < 4) return $("erro-senha").textContent = "A senha precisa ter pelo menos 4 letras ou números.";
@@ -116,13 +120,19 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     [nome, cargo = "", profissao = ""] = demo.split("|"); $("eu").textContent = "✅ " + nome;
     profChave2 = new URLSearchParams(location.search).get("prof2") || ""; window.__lug = () => lugares.filter(l => margemLugar(l)).map(l => l.nome).join(" | "); window.__mt = (x, y) => { if (x != null) pos = { x, y }; const t = meuTrabalho(); return [t && t.profNome, t && t.nome, !!(t && t.p2), t && dentro(t.onde), pos, t && t.onde]; }; }
   // o boneco foi aberto em OUTRO celular/navegador (login com senha): este aqui vira visitante na hora (antes ficavam 2 bonecos iguais)
+  let conferindo = false;
   async function conferirDono() {
-    if (!sb || !eu || !(vinc && vinc.status === "aprovado")) return;
-    const { data, error } = await sb.from("vinculos").select("insta,status").eq("user_id", eu.id).maybeSingle();
-    if (error || (data && data.status === "aprovado")) return;
-    if (typeof encerrarTrab === "function") encerrarTrab();
-    await atualizarConta(); if (typeof lerMoedas === "function") lerMoedas(); forcar = true;
-    avisar("🔑 Seu boneco foi aberto em outro celular ou navegador. Para trazer ele de volta pra cá, toque no seu nome e entre com o seu @ e a senha.", 10000);
+    if (conferindo || !sb || !eu || !(vinc && vinc.status === "aprovado")) return;
+    conferindo = true;
+    try {
+      const { data, error } = await sb.from("vinculos").select("insta,status").eq("user_id", eu.id).maybeSingle();
+      if (error || (data && data.status === "aprovado")) return;
+      if (typeof encerrarTrab === "function") encerrarTrab();
+      const idVelho = souId(); try { if (canal && conectado && idVelho) canal.send({ type: "broadcast", event: "sai", payload: { id: idVelho } }); } catch (e) { }
+      if (eu.is_anonymous) { try { await sb.auth.signOut({ scope: "local" }); } catch (e) { } eu = null; }   // conta só do passeio: sai de vez
+      await atualizarConta(); if (typeof lerMoedas === "function") lerMoedas(); forcar = true;
+      avisar("📱 Você entrou com o seu @ em outro aparelho, então este aqui saiu da conta. Para jogar aqui de novo, toque em 🔗 e entre com o seu @ e a senha.", 12000);
+    } finally { conferindo = false; }
   }
   setInterval(conferirDono, 20000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) conferirDono(); });
@@ -1210,6 +1220,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       .on("broadcast", { event: "chute" }, ({ payload: m }) => aoChute(m))
       .on("broadcast", { event: "ola" }, ({ payload: m }) => aoOla(m))
       .on("broadcast", { event: "sai" }, ({ payload: m }) => { if (m && typeof m.id === "string") outros.delete(m.id); })
+      .on("broadcast", { event: "trocou" }, ({ payload: m }) => { if (!m || typeof m.ins !== "string") return;
+        if (vinc && vinc.insta && vinc.insta.toLowerCase() === m.ins && m.id !== souId()) conferirDono();
+        for (const [id2, o2] of outros) if (id2 !== m.id && o2.ins === m.ins) { nomesT[id2] = 0; resolverNome(id2, o2); } })
       .on("broadcast", { event: "oi" }, () => { forcar = true; })      // alguém chegou: todo mundo se apresenta
       .subscribe(st => { if (st === "SUBSCRIBED") { conectado = true; forcar = true; canal.send({ type: "broadcast", event: "oi", payload: {} }); } });
     addEventListener("pagehide", () => { const id = souId(); if (conectado && id) canal.send({ type: "broadcast", event: "sai", payload: { id } }); });
@@ -1453,7 +1466,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       b.disabled = true;
       const { error } = await sb.rpc("recuperar_sem_senha", { p_insta: insta, p_senha: senha });
       if (!error) { b.hidden = true; $(idSenha).value = ""; alvoP.textContent = "";
-        await atualizarConta(); lerMoedas(); lerMochila(); lerCasas(); forcar = true; $("janela").hidden = true;
+        await atualizarConta(); lerMoedas(); lerMochila(); lerCasas(); forcar = true; $("janela").hidden = true; setTimeout(() => avisarTroca(insta), 1500);
         return avisar(`✅ Boneco recuperado com tudo! E a sua senha já está criada: use o ${insta} e essa senha em qualquer celular 🔑`, 6500); }
       const m = String(error.message); b.disabled = false;
       if (m.includes("TEM_SENHA")) { b.hidden = true; return alvoP.textContent = "Esse boneco já tem senha: digite a senha certa no campo 🔑 e toque em entrar. Esqueceu? Fale com a moderação no grupo."; }
