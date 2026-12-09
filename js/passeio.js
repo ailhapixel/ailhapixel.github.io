@@ -224,7 +224,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // ---------- estado do jogador ----------
   const inicio = { x: 123, y: 132 };                 // saída da ponte, na ilha
   let pos = JSON.parse(localStorage.getItem("ilha_pos") || "null");
-  let barco = false, sala = null, sentado = null, atividade = null, fute = null, obraAt = null, cctv = null, arcade = null, treinoT = null;   // sala = dentro de um lugar; fute = jogando futevôlei
+  let barco = false, sala = null, sentado = null, atividade = null, fute = null, surf = null, obraAt = null, cctv = null, arcade = null, treinoT = null;   // sala = dentro de um lugar; fute = jogando futevôlei
   if (!pos || ![1, 3].includes(chao(pos.x, pos.y))) pos = { ...inicio };
   const ok = v => barco ? (v === 2 || v === 3) : (v === 1 || v === 3);
   const anda = (x, y) => sala ? salaAnda(x, y) : ok(chao(x - 1, y)) && ok(chao(x + 1, y)) && ok(chao(x, y - 1));
@@ -303,6 +303,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   tela.addEventListener("pointerdown", e => {
     dedos.set(e.pointerId, [e.clientX, e.clientY]); if (modo3d && dedos.size > 1) alvo = null;
     if (fute) return toqueFute();
+    if (surf) return toqueSurf();
     if (penal) return toquePenal();
     if (cctv) return toqueCCTV(e.clientX, e.clientY);
     if (modo3d) { if (dedos.size > 1) return; const p = window.Ilha3D.tocar(e.clientX, e.clientY, 0); if (p) alvo = { x: p.x, y: p.z }; return; }
@@ -1580,7 +1581,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // ---------- ranking da semana ----------
   async function abrirRanking() {
     let d = null;
-    if (sb) { const r = await sb.rpc("ranking_semana"); if (!r.error) d = r.data; }
+    if (sb) { const r = await sb.rpc("ranking_semana"); if (!r.error) d = r.data;
+      if (d) { const r2 = await sb.rpc("ranking_surf"); if (!r2.error) d.surf = r2.data; } }
     j2("🏆 Ranking da semana", "Só aparece quem tem boneco ativo. Pesca e trabalho zeram toda segunda-feira. No vídeo de cada semana mostramos os campeões!");
     const ul = $("j2-lista"); ul.replaceChildren();
     if (!d) { ul.append(linha("O ranking abre em breve!", [])); return; }
@@ -1588,7 +1590,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const med = k => ["🥇", "🥈", "🥉", "4º", "5º"][k];
     for (const [tit, lista, fmtV] of [["💰 Mais ricos", d.ricos, x => `${fmt(x.moedas)} 🪙`], ["🎣 Maiores pescadores", d.pescadores, x => `${x.peixes} peixes`],
                                       ["💼 Mais trabalhadores", d.trabalhadores, x => `${x.minutos} min`],
-                                      ["🧱 Quem mais ajudou na obra", d.obra, x => `${x.tijolos} tijolos`], ["🏐 Recorde no futevôlei", d.futevolei, x => `${x.fute} toques`],
+                                      ["🧱 Quem mais ajudou na obra", d.obra, x => `${x.tijolos} tijolos`], ["🏐 Recorde no futevôlei", d.futevolei, x => `${x.fute} toques`], ["🏄 Recorde no surf", d.surf, x => `${x.surf} pontos`],
                                       ["🕹️ Recorde no Desvie dos Pombos", d.games, x => `${x.games} s`], ["📜 Mais estudiosos", d.estudiosos, x => `${x.aulas} aulas`]].filter(r => Array.isArray(r[1]))) {
       ul.append(linha(tit, []));
       if (!lista.length) ul.append(linha("   ninguém ainda: seja o primeiro!", []));
@@ -2371,6 +2373,86 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
 
   // =====================================================================
+  // ---------- 🏄 SURF DA ILHA (09/12/2026, ideia do prefeito Leandro): pule entre as colunas de peixes ----------
+  // Na Praia dos Surfistas (SURF). Toque = o surfista pula a onda. Cada coluna passada = 1 ponto. Recorde da semana (surf.sql).
+  // =====================================================================
+  const SURF = { x: 230, y: 420 };
+  let recordeSurf = +(localStorage.getItem("ilha_surf_rec") || 0);
+  function naSurf() { if (sala || barco || pesca || fute || trab || surf) return false; return Math.hypot(SURF.x - pos.x, SURF.y - pos.y) < 12; }
+  async function comecarSurf() {
+    surf = { y: 0.45, vy: 0, cols: [], pts: 0, vel: 0.42, prox: 0.9, rodou: 0, comecou: false, fim: false, msg: "Toque para pular! Passe entre os peixes 🐟", msgAte: performance.now() + 2500, oficial: false };
+    alvo = null; trab = null;
+    if (logado()) { const { error } = await sb.rpc("comecar_surf"); surf.oficial = !error; if (error) avisar("⚠️ " + erroImersao(error) + " (vale como treino)", 4000); }
+  }
+  async function acabarSurf(porque) {
+    const s = surf; if (s.fim) return; s.fim = true; s.fimEm = performance.now();
+    if (s.pts > recordeSurf) { recordeSurf = s.pts; localStorage.setItem("ilha_surf_rec", recordeSurf); }
+    s.msg = `${porque} ${s.pts} ponto${s.pts === 1 ? "" : "s"} · seu recorde: ${recordeSurf}`;
+    if (s.oficial) { const { data, error } = await sb.rpc("fim_surf", { p_pontos: s.pts });
+      if (!error && data) s.msg = `${porque} ${data.pontos} pontos · recorde da semana: ${data.recorde} 🏆`; }
+  }
+  function toqueSurf() {
+    const s = surf; if (!s) return;
+    if (s.fim) { if (performance.now() - s.fimEm > 900) comecarSurf(); return; }
+    s.comecou = true; s.vy = -0.62;
+  }
+  const PEIXES_SURF = [["🐟", "🐠", "🐡"], ["🐠", "🐟"], ["🪼", "🪼"], ["🐡", "🐟", "🐠"], ["🦈"]];
+  function desenharSurf(dt, agora) {
+    const s = surf, Wt = tela.width, Ht = tela.height, U = Ht, larg = Wt / U, sx = Math.min(0.32 * larg, 0.5), R = 0.035, cw = 0.11, MAR = 0.86;
+    dt = Math.min(dt, 0.05);
+    if (!s.fim && s.comecou) {
+      s.vy += 1.7 * dt; s.y += s.vy * dt; s.rodou += dt; s.vel = Math.min(0.75, 0.42 + s.rodou * 0.006);
+      s.prox -= s.vel * dt;
+      if (s.prox <= 0) { const gap = Math.max(0.24, 0.34 - s.pts * 0.004); s.cols.push({ x: larg + 0.05, gc: 0.22 + Math.random() * (MAR - 0.44), gap, tipo: Math.random() * PEIXES_SURF.length | 0, passou: false }); s.prox = 0.62 + Math.random() * 0.12; }
+      for (const c of s.cols) { c.x -= s.vel * dt;
+        if (!c.passou && c.x + cw < sx - R) { c.passou = true; s.pts++; if (s.pts % 5 === 0) { s.msg = ["Que onda!", "Tubo perfeito! 🌊", "Aloha! 🤙", "Irado!", "🔥"][Math.random() * 5 | 0]; s.msgAte = agora + 700; } }
+        if (sx + R > c.x && sx - R < c.x + cw && (s.y - R < c.gc - c.gap / 2 || s.y + R * 0.6 > c.gc + c.gap / 2)) acabarSurf("🐟 Bateu nos peixes!"); }
+      s.cols = s.cols.filter(c => c.x > -0.2);
+      if (s.y > MAR + 0.02) acabarSurf("🌊 Caiu da prancha!");
+      if (s.y < 0.02) { s.y = 0.02; s.vy = 0; }
+      if (modoDemo() && qsDemo.get("autosurf")) { const c = s.cols.find(c => !c.passou); const alvoY = c ? c.gc + c.gap * 0.18 : 0.5; if (s.y > alvoY && s.vy > -0.1) toqueSurf(); }
+    } else if (!s.comecou) s.y = 0.45 + Math.sin(agora / 300) * 0.015;
+    const t = agora / 1000, off = s.fim ? 0 : t * s.vel;
+    // céu, sol, morro ao fundo
+    const g1 = ctx.createLinearGradient(0, 0, 0, Ht); g1.addColorStop(0, "#58b4f4"); g1.addColorStop(0.62, "#bfe8ff"); g1.addColorStop(0.63, "#1e8cc8"); g1.addColorStop(1, "#0d5f9a");
+    ctx.fillStyle = g1; ctx.fillRect(0, 0, Wt, Ht);
+    ctx.fillStyle = "#fff6b0"; ctx.beginPath(); ctx.arc(Wt * 0.8, Ht * 0.16, Ht * 0.06, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ffffffcc"; for (let k = 0; k < 4; k++) { const nx = ((k * 0.37 - t * 0.02) % 1 + 1) % 1 * (Wt + 200) - 100, ny = Ht * (0.1 + k * 0.07);
+      ctx.beginPath(); ctx.ellipse(nx, ny, 48, 14, 0, 0, 7); ctx.ellipse(nx + 30, ny - 8, 30, 14, 0, 0, 7); ctx.fill(); }
+    ctx.fillStyle = "#4f9a6a"; ctx.beginPath(); ctx.moveTo(0, Ht * 0.63);
+    for (let x = 0; x <= Wt; x += 20) ctx.lineTo(x, Ht * (0.63 - 0.06 * Math.max(0, Math.sin((x + off * 30 * U * 0.02) / Wt * 5)) ** 2)); ctx.lineTo(Wt, Ht * 0.63); ctx.fill();
+    // ondas em camadas (a da frente é onde o surfista cai)
+    for (const [yb, amp, vel, cor] of [[0.66, 0.012, 0.3, "#2a9ad4"], [0.74, 0.018, 0.6, "#2186c2"], [MAR, 0.022, 1, "#1b78b4"]]) {
+      ctx.fillStyle = cor; ctx.beginPath(); ctx.moveTo(0, Ht);
+      for (let x = 0; x <= Wt + 10; x += 10) ctx.lineTo(x, Ht * (yb + amp * Math.sin(x / U * 9 + off * 9 * vel + yb * 20)));
+      ctx.lineTo(Wt, Ht); ctx.fill();
+      ctx.strokeStyle = "#ffffffaa"; ctx.lineWidth = 3; ctx.beginPath();
+      for (let x = 0; x <= Wt + 10; x += 10) { const y = Ht * (yb + amp * Math.sin(x / U * 9 + off * 9 * vel + yb * 20)); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+    // colunas de peixes
+    const fs = cw * U * 0.8; ctx.font = `${Math.round(fs)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (const c of s.cols) { const X = c.x * U, top = (c.gc - c.gap / 2) * U, bot = (c.gc + c.gap / 2) * U, P = PEIXES_SURF[c.tipo];
+      ctx.fillStyle = "#ffffff26"; ctx.fillRect(X, 0, cw * U, top); ctx.fillRect(X, bot, cw * U, MAR * U - bot + 20);
+      ctx.fillStyle = "#ffffff66"; ctx.fillRect(X, top - 4, cw * U, 4); ctx.fillRect(X, bot, cw * U, 4);
+      let k = 0; for (let y = top - fs * 0.55; y > -fs; y -= fs * 0.95) ctx.fillText(P[k++ % P.length], X + cw * U / 2, y);
+      k = 0; for (let y = bot + fs * 0.55; y < MAR * U + fs * 0.3; y += fs * 0.95) ctx.fillText(P[k++ % P.length], X + cw * U / 2, y); }
+    ctx.textBaseline = "alphabetic";
+    // surfista na prancha (inclina com o pulo)
+    const c = Math.max(5, Math.round(U / 70)), X = sx * U, Y = s.y * U + c * 1.5;
+    ctx.save(); ctx.translate(X, Y); ctx.rotate(Math.max(-0.5, Math.min(0.7, s.vy * 0.6)));
+    ctx.fillStyle = "#ff8a3a"; ctx.beginPath(); ctx.ellipse(0, 0, c * 4.2, c * 0.9, 0, 0, 7); ctx.fill(); ctx.fillStyle = "#ffffff"; ctx.fillRect(-c * 3.6, -c * 0.15, c * 7.2, c * 0.3);
+    boneco(0, -c * 0.6, c, { v: vis, ol: 1, b: false, ps: s.comecou && !s.fim ? 0 : (agora / 200) | 0, an: false, tt: minhaTattoo() });
+    ctx.restore();
+    if (!s.fim && s.comecou) { ctx.fillStyle = "#ffffff99"; for (let k = 1; k < 5; k++) { ctx.beginPath(); ctx.arc(X - c * 4 - k * c * 1.6, Y + Math.sin(t * 20 + k) * 2, c * 0.5 * (1 - k / 6), 0, 7); ctx.fill(); } }
+    // placar
+    ctx.textAlign = "center"; ctx.fillStyle = "#14182ee6"; ctx.fillRect(Wt / 2 - 120, 56, 240, 54); ctx.strokeStyle = "#4af0e8"; ctx.lineWidth = 2; ctx.strokeRect(Wt / 2 - 120, 56, 240, 54);
+    ctx.fillStyle = "#4af0e8"; ctx.font = "bold 22px monospace"; ctx.fillText(`🏄 ${s.pts}`, Wt / 2, 82);
+    ctx.fillStyle = "#eef0ff"; ctx.font = "12px monospace"; ctx.fillText(`recorde: ${recordeSurf}`, Wt / 2, 100);
+    if (s.fim || !s.comecou || agora < s.msgAte) { const msg = s.fim ? s.msg : !s.comecou ? "Toque para começar e pular! 🤙" : s.msg; ctx.font = "bold 16px monospace"; const w = ctx.measureText(msg).width + 20;
+      ctx.fillStyle = "#14182ef0"; ctx.fillRect(Wt / 2 - w / 2, Ht * 0.3 - 22, w, 32); ctx.fillStyle = "#eef0ff"; ctx.fillText(msg, Wt / 2, Ht * 0.3);
+      if (s.fim) { ctx.font = "12px monospace"; ctx.fillStyle = "#4af0e8"; ctx.fillText("toque para surfar de novo", Wt / 2, Ht * 0.3 + 26); } }
+  }
+
+  // =====================================================================
   // ---------- 🏟️ ESTÁDIO DO AVAÍ por dentro (04/12/2026): pelada ao vivo com robôs, narrador, telão, torcida, ola e pênaltis ----------
   // Quem tem o menor id dentro do estádio "apita" o jogo: simula bola e robôs e manda para os outros (evento "est").
   // =====================================================================
@@ -2842,7 +2924,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // ---------- botões da imersão (a cada quadro) ----------
   function botoesImersao(agora) {
     botoesVoz(agora);
-    document.body.classList.toggle("jogando", !!fute || !!cctv || !!penal);
+    document.body.classList.toggle("jogando", !!fute || !!surf || !!cctv || !!penal);
     document.body.classList.toggle("no-estadio", naEstadio());
     $("arcade-sair").hidden = !arcade && !penal;
     if (treinoT && agora - treinoT.t0 >= 60000) terminarTreino();
@@ -2875,6 +2957,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (sentado && sentado.acao === "jogo" && agora > proxGol) { proxGol = agora + 7000 + Math.random() * 6000; avisar(GOLS[Math.random() * GOLS.length | 0], 3000); }
     const no = naObra() && obraAt && !trab;
     $("obra").hidden = !no; if (no) $("obra").textContent = obraAt.pronta ? `${obraAt.emoji} ${obraAt.nome}: PRONTO! 🎉` : `🧱 Obra do ${obraAt.nome.replace(/ da Ilha$/, "")}: ${obraPct()}%`;
+    $("surf").hidden = !(naSurf() || surf); if (!$("surf").hidden) $("surf").textContent = surf ? "✕ Sair do surf" : `🏄 Surfar (recorde ${recordeSurf})`;
     $("fute").hidden = !(naRede() || fute); if (!$("fute").hidden) $("fute").textContent = fute ? "✕ Sair do futevôlei" : `🏐 Jogar futevôlei (recorde ${recordeFute})`;
     if (sala || fute) for (const id of ["loja"]) $(id).hidden = true;
     if (sp && sp.id !== "tattoo") $("loja").hidden = true;             // lojas com interior: entra pela porta
@@ -2896,6 +2979,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     else irPara({ nome: "Entrega: casa de " + entrega.nome, x: entrega.x, y: entrega.y, e: "📦", entrega: true }); };
   $("obra").onclick = abrirObra;
   $("fute").onclick = () => { if (fute) fute = null; else comecarFute(); };
+  $("surf").onclick = () => { if (surf) surf = null; else comecarSurf(); };
 
 
   // =====================================================================
@@ -2923,6 +3007,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (/^(Praia|Aeroporto|Sul Da Ilha)$|^Terreno/.test(l.nome) || vistos.has(l.nome)) continue;
       vistos.add(l.nome); out.push({ nome: l.nome, x: (l.x0 + l.x1) / 2, y: (l.y0 + l.y1) / 2, e: iconeDe(l.nome), box: [l.x0, l.y0, l.x1, l.y1] });
     }
+    out.push({ nome: "Praia dos Surfistas", x: SURF.x, y: SURF.y, e: "🏄" });
     out.push({ nome: "Rede de Futevôlei", x: (REDE.x0 + REDE.x1) / 2, y: REDE.y + 6, e: "🏐" });
     const ev = lugares.find(l => l.nome === "Espaço de Eventos");
     if (ev) out.push({ nome: "Karaokê (no Espaço de Eventos)", x: (ev.x0 + ev.x1) / 2, y: (ev.y0 + ev.y1) / 2 + 2, e: "🎤" });
@@ -4155,6 +4240,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   function quadro3D(dt, agora) {
     ctx.clearRect(0, 0, tela.width, tela.height);
     if (fute) { desenharFute(dt, agora); return; }
+    if (surf) { desenharSurf(dt, agora); return; }
     if (penal) { desenharPenal(dt, agora); return; }
     if (cctv) { desenharCCTV(agora); return; }
     if (pesca) logicaPesca(agora);
@@ -4279,7 +4365,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       const dx = alvo.x - pos.x, dy = alvo.y - pos.y, d = Math.hypot(dx, dy);
       if (d < 1) alvo = null; else { vx = dx / d; vy = dy / d; }
     }
-    if (pesca || fute || penal) { vx = vy = 0; alvo = null; }
+    if (pesca || fute || penal || surf) { vx = vy = 0; alvo = null; }
     if (embarcado) { vx = vy = 0; alvo = null; seguirCapitao(); }
     if (sentado && (vx || vy)) levantar();
     if (trab && trab.patrulha && (barco || pesca || (sala && sala.lugar !== "Delegacia") || (sala && trab.patrulha.saiu))) { encerrarTrab(); avisar("🚨 Patrulha encerrada (entrou num lugar): farda guardada e viatura devolvida.", 4500); }
@@ -4349,6 +4435,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (pertoBicho) $("carinho").textContent = `❤️ Fazer carinho ${pertoBicho.art || "no"} ${pertoBicho.nome}`;
     const inf = pertoBicho && agora > infoAte ? `${EMOJI[pertoBicho.tipo]} ${pertoBicho.nome} · morador do Parque da Lagoa` : infoPerto();
     if (agora > infoAte && inf !== ultimaInfo) { $("info").textContent = inf; ultimaInfo = inf; }
+    if (surf) for (const b of document.querySelectorAll(".acoes button")) if (b.id !== "surf") b.hidden = true;   // surfando: só o botão de sair
 
     if (modo3d) { quadro3D(dt, agora);
       if (agora - guardado > 2000 && !barco && !sala) { localStorage.setItem("ilha_pos", JSON.stringify(pos)); guardado = agora; }

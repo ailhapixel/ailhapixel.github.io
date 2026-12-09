@@ -125,10 +125,20 @@ window.Ilha3D = (function () {
         vec3 n = normalize(cross(dFdx(vw), dFdy(vw)));
         vec3 ver = normalize(olho - vw);
         if (dot(n, ver) < 0.0) n = -n;
-        if (vag > 0.5) {                                   // água lisa com ondinhas e reflexo do sol
-          float a1 = vw.x * 0.21 + t * 1.1, a2 = vw.z * 0.17 - t * 0.8, a3 = (vw.x + vw.z) * 0.11 + t * 0.6;
-          n = normalize(vec3(cos(a1) * 0.12 + cos(a3) * 0.07, 1.0, sin(a2) * 0.12 + cos(a3) * 0.07));
-          col = mix(col, col * 1.18 + 0.04, 0.5 + 0.5 * sin(a1) * cos(a2));
+        float raso = 0.0;
+        if (vag > 0.5) {                                   // mar: ondas em várias direções, manchas, brilho no raso e espuma andando na areia
+          vec2 q = vw.xz; raso = clamp((vc.r - 0.2) / 0.3, 0.0, 1.0);
+          float a1 = q.x * 0.21 + t * 1.1, a2 = q.y * 0.17 - t * 0.8, a3 = (q.x + q.y) * 0.11 + t * 0.6;
+          float a4 = dot(q, vec2(0.8, -0.6)) * 0.55 + t * 2.1, a5 = dot(q, vec2(-0.3, 0.95)) * 0.9 - t * 2.7, a6 = dot(q, vec2(0.6, 0.8)) * 1.7 + t * 3.3;
+          n = normalize(vec3(cos(a1) * 0.12 + cos(a3) * 0.07 + cos(a4) * 0.06 + cos(a5) * 0.035 + cos(a6) * 0.02, 1.0,
+                             sin(a2) * 0.12 + cos(a3) * 0.07 + sin(a4) * 0.05 + sin(a5) * 0.035 + sin(a6) * 0.02));
+          float pat = sin(q.x * 0.045 + t * 0.05) * sin(q.y * 0.05 - t * 0.04) + 0.5 * sin((q.x - q.y) * 0.09 + t * 0.1);
+          col *= 1.0 + pat * 0.07 * (1.0 - raso);                                       // manchas de fundo (mais escuro / mais claro)
+          col = mix(col, col * 1.15 + 0.03, (0.5 + 0.5 * sin(a1) * cos(a2)) * 0.6);
+          float c1 = sin(q.x * 1.3 + t * 1.7 + sin(q.y * 1.1 + t)) * sin(q.y * 1.4 - t * 1.3 + sin(q.x * 0.9 - t));
+          col += vec3(0.85, 1.0, 1.0) * smoothstep(0.55, 0.95, c1) * 0.16 * raso;        // brilho de sol no fundo do raso
+          if (vc.r > 0.85 && vc.b > 0.9) { float f = 0.5 + 0.5 * sin(q.x * 0.8 + q.y * 0.45 - t * 2.2 + sin(q.y * 0.35 + t * 0.7) * 2.0);
+            col = mix(vec3(0.55, 0.88, 0.9), vec3(1.0), smoothstep(0.2, 0.7, f)); }     // espuma da praia indo e voltando
         }
         vec3 sp = vs.xyz / vs.w * 0.5 + 0.5;
         float dif = max(dot(n, sol), 0.0);
@@ -139,7 +149,10 @@ window.Ilha3D = (function () {
         vec3 cs = mix(mix(vec3(1.0, 0.96, 0.88), vec3(1.0, 0.6, 0.36), dn.y), vec3(0.32, 0.4, 0.62), dn.x) * mix(0.5, 0.22, dn.x);
         vec3 base = col;
         col = col * (amb + cs * dif * sh);
-        if (vag > 0.5) { float sp2 = pow(max(dot(reflect(-sol, n), ver), 0.0), 80.0); col += mix(vec3(1.0, 0.97, 0.9), vec3(0.5, 0.6, 0.9), dn.x) * sp2 * 0.9 * sh * (1.0 - dn.x * 0.6); }
+        if (vag > 0.5) { float sp2 = pow(max(dot(reflect(-sol, n), ver), 0.0), 80.0); col += mix(vec3(1.0, 0.97, 0.9), vec3(0.5, 0.6, 0.9), dn.x) * sp2 * 0.9 * sh * (1.0 - dn.x * 0.6);
+          float fr = pow(1.0 - max(dot(n, ver), 0.0), 3.0); col = mix(col, ceu * mix(1.0, 0.8, dn.x), fr * 0.45);   // reflexo do céu de longe
+          float br = sin(vw.x * 3.1 + t * 4.0) * sin(vw.z * 2.7 - t * 3.3) * sin((vw.x - vw.z) * 1.9 + t * 2.0);
+          col += mix(vec3(1.0, 0.98, 0.9), vec3(0.7, 0.8, 1.0), dn.x) * smoothstep(0.82, 0.98, br) * 0.35 * (1.0 - raso * 0.5) * (1.0 - dn.x * 0.5); }   // brilhinhos
         if (vem > 0.5) { float sat = max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b));   // luz colorida (cruz, giroflex) mantém a cor
           col = mix(col, mix(base, vec3(1.0, 0.84, 0.48), 0.75 * (1.0 - smoothstep(0.45, 0.65, sat))) * 1.15, max(dn.x, dn.y * 0.5)); }   // janelas e lâmpadas acesas
         if (vpis > 0.5) { float k = 0.5 + 0.5 * sin(t * 2.6 + vw.x * 1.7 + vw.z * 1.3);       // luzinhas de Natal piscando
@@ -1239,6 +1252,23 @@ window.Ilha3D = (function () {
       [W + 170, 260, 90, 0.55, 5], [W + 150, 640, 80, 0.6, 6], [-150, 560, 75, 0.5, 7], [-120, 900, 70, 0.55, 8], [W + 140, 980, 95, 0.6, 9]]) {
       bola(mar, hx, AGUA - hr * 0.15, hz, hr, hs, k % 3 === 2 ? [150, 160, 140] : [96, 166, 84], k + 1);
       bola(mar, hx + hr * 0.4, AGUA - hr * 0.1, hz + hr * 0.3, hr * 0.6, hs * 0.9, [110, 178, 92], k + 11); }
+    const ehMar = (x, z) => x >= 0 && z >= 0 && x < W && z < H && tipoA[Math.round(z) * W + Math.round(x)] === 3;
+    // pedras (costão) com espuma em volta
+    for (const [px, pz, pr] of [[249, 252, 2.6], [253, 258, 1.6], [251, 520, 3.0], [255, 527, 1.8], [247, 705, 2.4], [252, 880, 3.2], [257, 873, 1.9], [262, 380, 2.2]]) {
+      if (!ehMar(px, pz)) continue;
+      bola(mar, px, AGUA - pr * 0.25, pz, pr, 0.75, [128, 120, 112], px + pz); bola(mar, px + pr * 0.6, AGUA - pr * 0.2, pz - pr * 0.4, pr * 0.6, 0.8, [150, 142, 132], px * 3);
+      cil(mar, px, pz, AGUA - 0.02, AGUA + 0.05, pr * 1.4, 14, [236, 246, 255]); bloqA(px - pr, pz - pr, px + pr, pz + pr); }
+    // boias vermelhas e brancas marcando a área de banho
+    for (let z = 160; z < 940; z += 70) { const x = 244 + (z % 3); if (!ehMar(x, z)) continue;
+      cil(mar, x, z, AGUA - 0.2, AGUA + 0.35, 0.45, 8, [230, 60, 50]); cil(mar, x, z, AGUA + 0.35, AGUA + 0.6, 0.45, 8, [250, 250, 250]); bola(mar, x, AGUA + 0.75, z, 0.18, 1, [255, 220, 80], z); }
+    // 🏄 Praia dos Surfistas (minijogo do surf): pranchas fincadas na areia, bandeira e guarda-sol
+    { const sx = 230, sz = 420, CORES = [[255, 138, 58], [74, 200, 240], [250, 220, 70], [240, 90, 150], [120, 220, 120]];
+      for (let k = 0; k < 5; k++) { const x = sx - 4 + k * 1.6, z = sz - 3; elip(mar, x, 1.6, z, 0.45, 1.8, 0.12, 0, CORES[k]); caixa(mar, x - 0.05, 0.4, z + 0.1, x + 0.05, 3.2, z + 0.16, [250, 250, 250]); }
+      caixa(mar, sx - 5, 0, sz - 3.6, sx + 3.5, 0.6, sz - 3.3, [150, 110, 70]);
+      cil(mar, sx + 5, sz - 2, 0, 5.5, 0.08, 6, [220, 220, 226]); caixa(mar, sx + 5.08, 4.2, sz - 2.05, sx + 7.6, 5.4, sz - 1.95, [74, 200, 240]);
+      cil(mar, sx + 3, sz + 2, 0, 2.6, 0.06, 6, [240, 240, 240]); cil(mar, sx + 3, sz + 2, 2.6, 3.2, 2.2, 10, [255, 120, 60], 0.05);
+      placasM.push({ txt: "🏄 PRAIA DOS SURFISTAS", x: sx, y: 6, z: sz - 2.6 });
+      bloqA(sx - 5, sz - 3.7, sx + 3.6, sz - 2.8); }
     subir(mar, false);
   }
 
