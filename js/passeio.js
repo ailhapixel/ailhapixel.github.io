@@ -3105,6 +3105,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     out.push({ nome: "Rede de Futevôlei", x: (REDE.x0 + REDE.x1) / 2, y: REDE.y + 6, e: "🏐" });
     const ev = lugares.find(l => l.nome === "Espaço de Eventos");
     if (ev) out.push({ nome: "Karaokê (no Espaço de Eventos)", x: (ev.x0 + ev.x1) / 2, y: (ev.y0 + ev.y1) / 2 + 2, e: "🎤" });
+    const shL = lugares.find(l => l.nome === "Obra do Shopping");
+    if (shL) out.push({ nome: "Loja de Roupas (no Shopping)", x: (shL.x0 + shL.x1) / 2, y: shL.y1 + 2, e: "👕" });
     const sh = lugares.find(l => l.nome === "Obra do Shopping");
     if (sh) out.push({ nome: "Cinema (no Shopping)", x: (sh.x0 + sh.x1) / 2, y: (sh.y0 + sh.y1) / 2 + 2, e: "🎬" });
     const mc = casaMinha(); if (mc) out.push({ nome: "Minha casa", x: mc.x, y: mc.y + 5, e: "🏠", minha: true });
