@@ -1265,8 +1265,9 @@ window.Ilha3D = (function () {
     const praiaL = [];                                                                 // guarda-sóis, cadeiras, toalhas, castelinhos, salva-vidas, chuveiros, conchas, restinga
     { const livre = z => ![[135, 11], [220, 13], [298, 9], [418, 10]].some(([c, r]) => Math.abs(z - c) < r), POSTOS = [185, 355, 515, 690, 860];
       for (let z = 128; z < H - 4; z++) { if (!livre(z)) continue;
-        let sx = -1, wx = -1; for (let x = 205; x < W; x++) { if (sx < 0 && areia(x, z)) sx = x; if (sx >= 0 && (tipoA[z * W + x] === 3)) { wx = x; break; } }
-        if (sx < 0 || wx < 0 || wx - sx < 8) continue; const L = wx - sx, h = hashN(z, 77), longe = (x) => !coqs.some(c => Math.hypot(c[0] - x, c[1] - z) < 3.2);
+        let wx = -1; for (let x = 206; x < W; x++) if (tipoA[z * W + x] === 3 && areia(x - 1, z)) { wx = x; break; }   // só a faixa de areia colada no mar
+        if (wx < 0) continue; let sx = wx - 1; while (sx > 0 && areia(sx - 1, z)) sx--;
+        if (wx - sx < 8) continue; const L = wx - sx, h = hashN(z, 77), longe = (x) => !coqs.some(c => Math.hypot(c[0] - x, c[1] - z) < 3.2);
         if (POSTOS.includes(z)) { praiaL.push(["posto", sx + L * 0.45, z, z]); praiaL.push(["chuveiro", sx + 1.4, z + 6, z]); continue; }
         if (POSTOS.some(p => Math.abs(p - z) < 6)) continue;
         if (z % 9 === 0) { const x = sx + L * (0.35 + h * 0.3); if (longe(x) && h < 0.55) praiaL.push(["guardasol", x, z + h * 2, z]);
@@ -1328,7 +1329,7 @@ window.Ilha3D = (function () {
       }
       for (const [tx, tz, ts] of arvB) if (tz >= z0 && tz < z0 + PEDACO) arvoreBloco(g, tx, tz, ts, tx * 7 + tz);
       for (const [cx_, cz_] of coqs) if (cz_ >= z0 && cz_ < z0 + PEDACO) coqueiro(g, cx_, cz_, cx_ * 3 + cz_);
-      for (const [tp, px, pz, sd] of praiaL) if (pz >= z0 && pz < z0 + PEDACO) coisaPraia(g, tp, px, pz, sd);
+      for (const [tp, px, pz, sd] of praiaL) if (pz >= z0 && pz < z0 + PEDACO && areia(Math.floor(px), Math.floor(pz)) && (tp === "restinga" || tp === "concha" || tp === "chuveiro" || (areia(Math.floor(px - 1), Math.floor(pz)) && areia(Math.floor(px + 1), Math.floor(pz))))) coisaPraia(g, tp, px, pz, sd);
       for (const [tp, ex, ez, hs] of enfeites) { if (ez < z0 || ez >= z0 + PEDACO) continue; const xi = ex | 0, zi = ez | 0;
         if (xi < 0 || zi < 0 || xi >= W || zi >= H) continue; const y0 = topoA[zi * W + xi]; if (y0 < 0 || y0 > 0.5) continue;
         if (tp === "arbusto") { bola(g, ex, y0 + 0.7, ez, 1.1, 0.75, [86, 164, 70], ex + ez);
