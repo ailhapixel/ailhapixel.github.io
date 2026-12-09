@@ -3476,6 +3476,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; a += d * 0.25; rumos.set(id, a); return a; };
   const lerPixels = im => { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
     const x = c.getContext("2d"); x.drawImage(im, 0, 0); return x.getImageData(0, 0, im.width, im.height).data; };
+  const MODELOS3D = { "Hospital": "hospital", "Padaria": "padaria", "Quartel dos Bombeiros": "bombeiros" };   // prédios com modelo 3D próprio (ilha3d.js)
   async function ligar3D(liga) {
     if (liga && !pronto3d) {
       if (montando3d) return; montando3d = true;
@@ -3485,7 +3486,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         const [alt, cor] = await Promise.all([carregarImg("altura.png?" + Date.now()), carregarImg("cores3d.png?" + Date.now())]);
         const troncos = ARV.map(a => [a.x, a.y]), pr = lugares.find(l => l.nome === "Praça da Figueira");
         if (pr) troncos.push([(pr.x0 + pr.x1) / 2, (pr.y0 + pr.y1) / 2, 13]);
-        R3.montarIlha(lerPixels(alt), lerPixels(cor), alt.width, alt.height, troncos, casas.map(c => [c.bx, c.by, niveis[(c.insta || "").toLowerCase()] || 1]));
+        R3.montarIlha(lerPixels(alt), lerPixels(cor), alt.width, alt.height, troncos, casas.map(c => [c.bx, c.by, niveis[(c.insta || "").toLowerCase()] || 1]),
+          lugares.filter(l => MODELOS3D[l.nome]).map(l => [MODELOS3D[l.nome], l.x0, l.y0, l.x1, l.y1]));
         R3.tamanho(innerWidth, innerHeight); pronto3d = true;
         montarMar3D();
       } catch (e) { montando3d = false; localStorage.removeItem("ilha_3d"); return avisar("😕 Esse aparelho não abriu o modo 3D. Continue no 2D!", 4500); }
@@ -3739,6 +3741,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const es = estadio3D(t); if (es) out.push(es);
     const bc = banco3D(); if (bc) out.push(bc);
     const pf = prefeitura3D(); if (pf) out.push(...pf);
+    if (R3.placas) for (const p of R3.placas()) if (Math.abs(p.x - pos.x) < 170 && Math.abs(p.z - pos.y) < 210) out.push(p);
     const ct = lugares.find(l => l.nome === "Canteiro de Obras");                 // o canteiro de obras do centro também ganha vida
     if (ct && Math.abs((ct.x0 + ct.x1) / 2 - pos.x) < 200 && Math.abs((ct.y0 + ct.y1) / 2 - pos.y) < 240) canteiro3D([ct.x0 + 2, ct.y0 + 2, ct.x1 - 2, ct.y1 - 2], t, false, null);
     return out;
