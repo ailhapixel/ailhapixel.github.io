@@ -2389,7 +2389,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (s.pts > recordeSurf) { recordeSurf = s.pts; localStorage.setItem("ilha_surf_rec", recordeSurf); }
     s.msg = `${porque} ${s.pts} ponto${s.pts === 1 ? "" : "s"} · seu recorde: ${recordeSurf}`;
     if (s.oficial) { const { data, error } = await sb.rpc("fim_surf", { p_pontos: s.pts });
-      if (!error && data) s.msg = `${porque} ${data.pontos} pontos · recorde da semana: ${data.recorde} 🏆`; }
+      if (!error && data) { s.msg = `${porque} ${data.pontos} pontos · recorde da semana: ${data.recorde} 🏆` + (data.ganho > 0 ? ` · +${fmt(data.ganho)} 🪙` : data.hoje >= 20 ? " · limite de 20 🪙 hoje" : "");
+        if (data.ganho > 0) { moedas = Number(data.moedas); hud(); } } }
   }
   function toqueSurf() {
     const s = surf; if (!s) return;
@@ -2446,7 +2447,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     // placar
     ctx.textAlign = "center"; ctx.fillStyle = "#14182ee6"; ctx.fillRect(Wt / 2 - 120, 56, 240, 54); ctx.strokeStyle = "#4af0e8"; ctx.lineWidth = 2; ctx.strokeRect(Wt / 2 - 120, 56, 240, 54);
     ctx.fillStyle = "#4af0e8"; ctx.font = "bold 22px monospace"; ctx.fillText(`🏄 ${s.pts}`, Wt / 2, 82);
-    ctx.fillStyle = "#eef0ff"; ctx.font = "12px monospace"; ctx.fillText(`recorde: ${recordeSurf}`, Wt / 2, 100);
+    ctx.fillStyle = "#eef0ff"; ctx.font = "12px monospace"; ctx.fillText(`recorde: ${recordeSurf} · 3 colunas = 1 🪙`, Wt / 2, 100);
     if (s.fim || !s.comecou || agora < s.msgAte) { const msg = s.fim ? s.msg : !s.comecou ? "Toque para começar e pular! 🤙" : s.msg; ctx.font = "bold 16px monospace"; const w = ctx.measureText(msg).width + 20;
       ctx.fillStyle = "#14182ef0"; ctx.fillRect(Wt / 2 - w / 2, Ht * 0.3 - 22, w, 32); ctx.fillStyle = "#eef0ff"; ctx.fillText(msg, Wt / 2, Ht * 0.3);
       if (s.fim) { ctx.font = "12px monospace"; ctx.fillStyle = "#4af0e8"; ctx.fillText("toque para surfar de novo", Wt / 2, Ht * 0.3 + 26); } }

@@ -104,7 +104,7 @@ window.Ilha3D = (function () {
     varying vec3 vc; varying float va; varying vec3 vt; varying float vy; varying vec3 vw; varying float vag; varying vec4 vs; varying float vem; varying float vpis;
     uniform vec2 dn;
     uniform vec3 ceu; uniform float alfa; uniform vec4 furo; uniform vec2 furo2; uniform float t; uniform vec3 olho; uniform vec2 nev; uniform vec3 tinta; uniform float tex;
-    uniform sampler2D smap; uniform float semLuz; uniform vec3 sol; uniform float stam;
+    uniform sampler2D smap; uniform sampler2D prof; uniform vec2 profT; uniform float semLuz; uniform vec3 sol; uniform float stam;
     float unpack(vec4 c) { return dot(c, vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0)); }
     float sombraEm(vec3 sp, float bias) {
       if (sp.x < 0.0 || sp.y < 0.0 || sp.x > 1.0 || sp.y > 1.0 || sp.z > 1.0) return 1.0;
@@ -126,19 +126,34 @@ window.Ilha3D = (function () {
         vec3 ver = normalize(olho - vw);
         if (dot(n, ver) < 0.0) n = -n;
         float raso = 0.0;
-        if (vag > 0.5) {                                   // mar: ondas em várias direções, manchas, brilho no raso e espuma andando na areia
-          vec2 q = vw.xz; raso = clamp((vc.r - 0.2) / 0.3, 0.0, 1.0);
+        if (vag > 0.5) {                                   // mar: cor pela distância da areia (lisa), ondas, espuma de verdade e carneirinhos
+          vec2 q = vw.xz; vec2 uv = q / max(profT, vec2(1.0));
+          float fora = max(max(-q.x, q.x - profT.x), max(-q.y, q.y - profT.y));             // fora do mapa: continua o degradê até o fundo
+          float d = profT.x < 1.0 ? 1.0 : min(1.0, texture2D(prof, clamp(uv, 0.0, 1.0)).r + max(0.0, fora) / 40.0);
+          float wob = sin(q.x * 0.15 + q.y * 0.12 + t * 0.4) * 0.012 + sin(q.x * 0.41 - q.y * 0.33 - t * 0.7) * 0.006;
+          d = max(0.0, d + wob * smoothstep(0.0, 0.2, d));
+          raso = 1.0 - smoothstep(0.0, 0.35, d);
+          col = mix(vec3(0.50, 0.93, 0.85), vec3(0.18, 0.74, 0.86), smoothstep(0.0, 0.1, d));
+          col = mix(col, vec3(0.08, 0.47, 0.78), smoothstep(0.08, 0.38, d));
+          col = mix(col, vec3(0.04, 0.27, 0.58), smoothstep(0.4, 1.0, d));
           float a1 = q.x * 0.21 + t * 1.1, a2 = q.y * 0.17 - t * 0.8, a3 = (q.x + q.y) * 0.11 + t * 0.6;
           float a4 = dot(q, vec2(0.8, -0.6)) * 0.55 + t * 2.1, a5 = dot(q, vec2(-0.3, 0.95)) * 0.9 - t * 2.7, a6 = dot(q, vec2(0.6, 0.8)) * 1.7 + t * 3.3;
-          n = normalize(vec3(cos(a1) * 0.12 + cos(a3) * 0.07 + cos(a4) * 0.06 + cos(a5) * 0.035 + cos(a6) * 0.02, 1.0,
-                             sin(a2) * 0.12 + cos(a3) * 0.07 + sin(a4) * 0.05 + sin(a5) * 0.035 + sin(a6) * 0.02));
+          float fo = mix(1.0, 0.5, raso);
+          n = normalize(vec3((cos(a1) * 0.12 + cos(a3) * 0.07 + cos(a4) * 0.06 + cos(a5) * 0.035 + cos(a6) * 0.02) * fo, 1.0,
+                             (sin(a2) * 0.12 + cos(a3) * 0.07 + sin(a4) * 0.05 + sin(a5) * 0.035 + sin(a6) * 0.02) * fo));
           float pat = sin(q.x * 0.045 + t * 0.05) * sin(q.y * 0.05 - t * 0.04) + 0.5 * sin((q.x - q.y) * 0.09 + t * 0.1);
-          col *= 1.0 + pat * 0.07 * (1.0 - raso);                                       // manchas de fundo (mais escuro / mais claro)
-          col = mix(col, col * 1.15 + 0.03, (0.5 + 0.5 * sin(a1) * cos(a2)) * 0.6);
+          col *= 1.0 + pat * 0.08 * smoothstep(0.2, 0.6, d);                             // manchas no fundo
+          col = mix(col, col * 1.12 + 0.03, (0.5 + 0.5 * sin(a1) * cos(a2)) * 0.5);
           float c1 = sin(q.x * 1.3 + t * 1.7 + sin(q.y * 1.1 + t)) * sin(q.y * 1.4 - t * 1.3 + sin(q.x * 0.9 - t));
-          col += vec3(0.85, 1.0, 1.0) * smoothstep(0.55, 0.95, c1) * 0.16 * raso;        // brilho de sol no fundo do raso
-          if (vc.r > 0.85 && vc.b > 0.9) { float f = 0.5 + 0.5 * sin(q.x * 0.8 + q.y * 0.45 - t * 2.2 + sin(q.y * 0.35 + t * 0.7) * 2.0);
-            col = mix(vec3(0.55, 0.88, 0.9), vec3(1.0), smoothstep(0.2, 0.7, f)); }     // espuma da praia indo e voltando
+          col += vec3(0.85, 1.0, 1.0) * smoothstep(0.5, 0.95, c1) * 0.2 * raso;           // luz dançando no fundo do raso
+          float onda = sin(d * 95.0 - t * 2.3 + sin(q.x * 0.13 + q.y * 0.1) * 2.0);        // ondas chegando na areia
+          float faixa = smoothstep(0.82, 0.97, onda) * (1.0 - smoothstep(0.03, 0.15, d));
+          float borda = 1.0 - smoothstep(0.006, 0.026 + 0.012 * sin(t * 1.4 + q.x * 0.3 + q.y * 0.21), d);   // espuma na beira, vai e volta
+          float wc = sin(q.x * 0.9 + t * 1.3 + sin(q.y * 0.7)) * sin(q.y * 0.8 - t * 1.1 + sin(q.x * 0.5));
+          float esp = max(borda, faixa * 0.85);
+          esp = max(esp, smoothstep(0.92, 0.99, wc) * smoothstep(0.25, 0.6, d) * 0.7);     // carneirinhos no mar aberto
+          col = mix(col, vec3(0.97, 0.99, 1.0), esp);
+          if (esp > 0.5) n = vec3(0.0, 1.0, 0.0);
         }
         vec3 sp = vs.xyz / vs.w * 0.5 + 0.5;
         float dif = max(dot(n, sol), 0.0);
@@ -166,7 +181,7 @@ window.Ilha3D = (function () {
     void main() { gl_Position = lm * mdl * vec4(p, 1.0); }`;
   const FS_S = `precision highp float;
     void main() { vec4 e = fract(gl_FragCoord.z * vec4(1.0, 255.0, 65025.0, 16581375.0)); e -= e.yzww * vec4(1.0 / 255.0, 1.0 / 255.0, 1.0 / 255.0, 0.0); gl_FragColor = e; }`;
-  let progS = null, US = {}, fbS = null, texS = null, TAM_S = 2048;
+  let progS = null, US = {}, fbS = null, texS = null, TAM_S = 2048, profDados = null, texP = null;
   const IDENT = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
   let gl = null, cv = null, prog = null, U_ = {}, A_ = {};
   function compilar(tipo, src) { const s = gl.createShader(tipo); gl.shaderSource(s, src); gl.compileShader(s);
@@ -182,7 +197,7 @@ window.Ilha3D = (function () {
     prog = ligar(VS, FS); progS = ligar(VS_S, FS_S);
     for (const u of ["lm", "mdl"]) US[u] = gl.getUniformLocation(progS, u);
     gl.useProgram(prog);
-    for (const u of ["m", "t", "olho", "nev", "fixa", "ceu", "alfa", "furo", "furo2", "tinta", "tex", "mdl", "lm", "smap", "semLuz", "sol", "stam", "dn"]) U_[u] = gl.getUniformLocation(prog, u);
+    for (const u of ["m", "t", "olho", "nev", "fixa", "ceu", "alfa", "furo", "furo2", "tinta", "tex", "mdl", "lm", "smap", "prof", "profT", "semLuz", "sol", "stam", "dn"]) U_[u] = gl.getUniformLocation(prog, u);
     A_.p = 0; A_.c = 1;
     gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1);
     TAM_S = Math.min(window.__hd ? 4096 : 2048, gl.getParameter(gl.MAX_TEXTURE_SIZE), window.__hd ? 4096 : (window.innerWidth || 800) < 700 ? 1536 : 2048);
@@ -1117,6 +1132,17 @@ window.Ilha3D = (function () {
       const ESC = [[126, 218, 214], [104, 206, 220], [84, 190, 224], [70, 174, 224], [60, 160, 220], [54, 148, 216], [48, 136, 210]];
       for (let i = 0; i < N; i++) { if (tipoA[i] !== 3 && tipoA[i] !== 4) continue; if (corTopo[i][0] === 236) continue;   // espuma da praia fica branca
         const d = Math.min(ESC.length - 1, Math.max(0, dist[i] - 1)); corTopo[i] = tipoA[i] === 4 ? mistura(ESC[Math.min(d, 3)], [120, 200, 230], 0.3) : ESC[d]; } }
+    { const D = new Float32Array(N).fill(40), fila = [];
+      for (let i = 0; i < N; i++) if (tipoA[i] !== 3 && tipoA[i] !== 4) { D[i] = 0; fila.push(i); }
+      for (let q = 0; q < fila.length; q++) { const j = fila[q], x = j % W, z = (j / W) | 0, d = D[j]; if (d >= 40) continue;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, zz = z + dz, k = zz * W + xx;
+          if (xx >= 0 && zz >= 0 && xx < W && zz < H && D[k] > d + 1) { D[k] = d + 1; fila.push(k); } } }
+      let A = D;
+      for (let pass = 0; pass < 2; pass++) { const B = new Float32Array(N);                // suaviza (sem mexer na beira)
+        for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) { const i = z * W + x; if (A[i] <= 1) { B[i] = A[i]; continue; } let sm = 0, c = 0;
+          for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const xx = Math.min(W - 1, Math.max(0, x + dx)), zz = Math.min(H - 1, Math.max(0, z + dz)); sm += A[zz * W + xx]; c++; }
+          B[i] = Math.max(1, sm / c); } A = B; }
+      profDados = new Uint8Array(N); for (let i = 0; i < N; i++) profDados[i] = Math.round(Math.min(40, A[i]) / 40 * 255); texP = null; }
     const casasB = [], enfeites = [], casaM = new Uint8Array(N), lotes = [];
     for (const rx of [8, 62, 116, 170]) for (let k = 0; k < 15; k++) { const rz = 140 + 56 * k;     // postes nas esquinas (ruas do mundo.py)
       for (const [px, pz] of [[rx - 1.2, rz - 1.2], [rx + 7.2, rz + 7.2]]) enfeites.push(["poste", px, pz, 0]); }
@@ -1606,6 +1632,10 @@ window.Ilha3D = (function () {
     gl.useProgram(prog);
     gl.uniformMatrix4fv(U_.m, false, new Float32Array(VP)); gl.uniformMatrix4fv(U_.mdl, false, IDENT); gl.uniformMatrix4fv(U_.lm, false, LMf);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texS); gl.uniform1i(U_.smap, 0);
+    if (profDados && !texP) { texP = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texP); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, W, H, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, profDados); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texP); gl.uniform1i(U_.prof, 1); gl.uniform2f(U_.profT, texP && !s ? W : 0, texP && !s ? H : 0); gl.activeTexture(gl.TEXTURE0);
     gl.uniform3fv(U_.sol, L); gl.uniform1f(U_.stam, TAM_S); gl.uniform1f(U_.semLuz, 0); gl.uniform2f(U_.dn, noite, Math.min(1, crep));
     gl.uniform1f(U_.t, tempo); gl.uniform3fv(U_.olho, olho);
     gl.uniform2f(U_.nev, s ? 1e5 : 120 + dist, s ? 1e5 + 1 : 300 + dist * 1.6); gl.uniform3fv(U_.ceu, ceu); gl.uniform3fv(U_.tinta, tn);
