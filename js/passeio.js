@@ -2457,16 +2457,34 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const pr = presentesNeve(); $("resgate-neve").hidden = !(pr && naPrefeitura());
     if (pr) $("resgate-neve").textContent = `🎁 Resgatar presente da neve (${pr})`;
   }
-  // flocos caindo (na tela, por cima de tudo) e montes de neve
-  const flocos = []; let flocosT = 0;
+  // flocos caindo NO MUNDO (não na tela): cada floco tem lugar na ilha, desce até o chão e deixa um pontinho que some
+  const flocos = [], pousos = []; let flocosT = 0;
+  const NF = 520, CX = 46, CZ = 56, ALT = 30;
+  function novoFloco(f, emCima) { f.x = pos.x + (Math.random() - 0.5) * 2 * CX; f.z = pos.y + (Math.random() - 0.5) * 2 * CZ;
+    f.h = emCima ? ALT * (0.8 + Math.random() * 0.2) : Math.random() * ALT; f.v = 3 + Math.random() * 3; f.f = Math.random() * 6; f.r = 0.6 + Math.random() * 0.8; return f; }
   function desenharFlocos(dt) {
     if (!nevando() || sala) return;
-    while (flocos.length < 150) flocos.push({ x: Math.random(), y: Math.random(), v: 0.04 + Math.random() * 0.08, r: 1 + Math.random() * 2.6, f: Math.random() * 6 });
-    flocosT += dt; ctx.fillStyle = "rgba(255,255,255,0.85)";
-    for (const f of flocos) { f.y += f.v * dt; if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
-      const x = (f.x + Math.sin(flocosT * 0.8 + f.f) * 0.012) * tela.width, y = f.y * tela.height;
-      ctx.beginPath(); ctx.arc(x, y, f.r, 0, 6.283); ctx.fill(); }
+    if (!flocos.length) for (let k = 0; k < NF; k++) flocos.push(novoFloco({}, false));
+    flocosT += dt;
+    for (const f of flocos) { f.h -= f.v * dt; f.x += Math.sin(flocosT * 0.9 + f.f) * 0.6 * dt;
+      if (f.h <= 0) { if (pousos.length < 300) pousos.push({ x: f.x, z: f.z, t: 0 }); novoFloco(f, true); }
+      if (Math.abs(f.x - pos.x) > CX) f.x += Math.sign(pos.x - f.x) * 2 * CX;      // o mundo "anda" por baixo: quem sai de um lado entra do outro
+      if (Math.abs(f.z - pos.y) > CZ) f.z += Math.sign(pos.y - f.z) * 2 * CZ; }
+    for (const p of pousos) p.t += dt;
+    while (pousos.length && pousos[0].t > 2.5) pousos.shift();
+    if (modo3d) {
+      for (const p of pousos) { const q = R3.proj(p.x, 0.05, p.z); if (!q) continue; ctx.fillStyle = `rgba(255,255,255,${0.7 * (1 - p.t / 2.5)})`; ctx.fillRect(q.x - 1.5, q.y - 1, 3, 2); }
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      for (const f of flocos) { const q = R3.proj(f.x, f.h, f.z); if (!q || q.x < -5 || q.y < -5 || q.x > tela.width + 5 || q.y > tela.height + 5) continue;
+        const e = Math.min(5, Math.max(1.3, (R3.escala(f.x, f.h, f.z) || 5) * 0.22 * f.r)); ctx.beginPath(); ctx.arc(q.x, q.y, e, 0, 6.283); ctx.fill(); }
+    } else {                                                        // 2D (visto de cima): o floco cai na direção da câmera, desenhado um pouco acima do ponto onde vai pousar
+      for (const p of pousos) { ctx.fillStyle = `rgba(255,255,255,${0.75 * (1 - p.t / 2.5)})`; ctx.fillRect((p.x - camX) * F - 1, (p.z - camY) * F - 1, Math.max(2, F * 0.35), Math.max(2, F * 0.35)); }
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      for (const f of flocos) { const sx = (f.x - camX) * F, sy = (f.z - camY - f.h * 0.35) * F; if (sx < -5 || sy < -5 || sx > tela.width + 5 || sy > tela.height + 5) continue;
+        ctx.beginPath(); ctx.arc(sx, sy, Math.max(1, F * 0.18 * f.r * (1 + f.h / ALT)), 0, 6.283); ctx.fill(); }
+    }
   }
+
   function desenharPosto2D(agora) {
     if (!postoAberto()) return; const sx = (POSTO.x - camX) * F, sy = (POSTO.y - camY) * F; if (sx < -80 || sy < -80 || sx > tela.width + 80 || sy > tela.height + 80) return;
     ctx.fillStyle = "#c86a1a"; ctx.fillRect(sx - 4 * F, sy - 3 * F, 8 * F, 5 * F); ctx.fillStyle = "#2a2a30"; ctx.fillRect(sx - 3 * F, sy - 0.5 * F, 6 * F, 2.5 * F);
