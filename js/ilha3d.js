@@ -1645,7 +1645,7 @@ window.Ilha3D = (function () {
   // o = { pele, cab, roupa, calca, ps (passo), an (andando), ac (acessório), tt (cor da tatuagem), sem: true = sem pernas (sentado/barco) }
   const lookDe = ac => { if (!ac) return {}; if (!ac.includes(";")) return ac === "🕶️" ? { ros: ac } : { cab: ac };
     const [cab, ros, pes, rp, ge] = ac.split(";"); return { cab, ros, pes, rp, ge }; };
-  const ROUPA3D = { regata: "#f0a030", avai: "#f4f4f4", havaiana: "#f08030", moletom: "#7a7a86", vestido: "#e86aa0", jaqueta: "#3a6aa8", terno: "#202028" };
+  const ROUPA3D = { regata: "#f0a030", avai: "#f4f4f4", havaiana: "#f08030", moletom: "#7a7a86", vestido: "#e86aa0", jaqueta: "#3a6aa8", terno: "#202028", sueter: "#c8282e" };
   function boneco(x, y, z, ang, o, souEu) {
     const g = souEu ? eu : dyn, B = (x0, y0, z0, x1, y1, z1, c) => caixaR(g, x, y, z, ang, x0 * U, y0 * U, z0 * U, x1 * U, y1 * U, z1 * U, c);
     const bal = o.an ? Math.sin(o.ps * Math.PI / 1.0) * 0.9 : 0;          // balanço de braços e pernas
@@ -1666,6 +1666,8 @@ window.Ilha3D = (function () {
     else if (rp === "moletom") { B(-1.3, 5.5, -1.75, 1.3, 7.0, -0.9, "#6a6a74"); B(-0.9, 3.3, 0.9, 0.9, 4.2, 0.97, "#5e5e68"); B(-0.5, 5.2, 0.9, -0.38, 6, 0.98, "#f4f4f4"); B(0.38, 5.2, 0.9, 0.5, 6, 0.98, "#f4f4f4"); }
     else if (rp === "havaiana") for (const [a, b, c] of [[-1.1, 5.0, "#ffe060"], [0.4, 4.1, "#ffe060"], [0.6, 5.3, "#2a9a5a"], [-0.6, 3.5, "#2a9a5a"]]) B(a, b, 0.9, a + 0.5, b + 0.5, 0.97, c);
     else if (vest) { B(-1.0, 5.0, 0.9, -0.5, 5.5, 0.97, "#fff0a0"); B(0.4, 4.0, 0.9, 0.9, 4.5, 0.97, "#f4f4f4"); }
+    else if (rp === "sueter") { B(-1.5, 4.6, -0.95, 1.5, 5.0, 0.95, "#f4f4f4"); for (const xx of [-1.1, -0.2, 0.7]) B(xx, 3.6, 0.9, xx + 0.4, 4.0, 0.97, "#2a8a4a");   // suéter de Natal
+      B(-0.3, 5.2, 0.9, 0.3, 5.7, 0.97, "#2a8a4a"); B(-2.52, 4.0, -0.52 - bal, -1.48, 4.3, 0.52 - bal, "#f4f4f4"); B(1.48, 4.0, -0.52 + bal, 2.52, 4.3, 0.52 + bal, "#f4f4f4"); }
     if (o.tt) B(2.5, 4.4, -0.3 + bal, 2.56, 5.1, 0.3 + bal, o.tt);                  // tatuagem no braço
     B(-1.5, 6, -1.5, 1.5, 8, 1.5, o.pele);                                          // cabeça
     B(-1.5, 8, -1.5, 1.5, 9, 1.5, o.cab);                                           // cabelo
@@ -1677,6 +1679,7 @@ window.Ilha3D = (function () {
     const ac = L.cab;
     if (o.distintivo) B(0.5, 4.8, 0.9, 1.1, 5.4, 0.98, o.distintivo);               // farda: distintivo no peito
     if (o.distintivo) B(-1.55, 2.85, -0.95, 1.55, 3.2, 0.95, "#101014");              // cinto
+    if (L.pes === "cachecol") { B(-1.6, 5.6, -1.0, 1.6, 6.2, 1.05, "#d02a30"); B(-1.62, 5.75, -1.02, 1.62, 5.95, 1.07, "#2a8a4a"); B(0.5, 3.8, 0.95, 1.1, 5.7, 1.2, "#d02a30"); B(0.5, 3.8, 0.95, 1.1, 4.0, 1.22, "#f4f4f4"); }   // cachecol de Natal
     if (L.pes === "cordao") { B(-0.85, 5.8, 0.9, 0.85, 5.95, 0.99, "#f0c030"); B(-0.18, 5.25, 0.92, 0.18, 5.8, 1.02, "#f0c030"); }
     if (L.ros === "🕶️") B(-1.4, 6.8, 1.5, 1.4, 7.6, 1.66, "#141418");
     else if (L.ros === "grau") { for (const s of [-1, 1]) { const a = s < 0 ? -1.35 : 0.25; B(a, 7.45, 1.55, a + 1.1, 7.6, 1.66, "#202028"); B(a, 6.75, 1.55, a + 1.1, 6.88, 1.66, "#202028"); B(a, 6.75, 1.55, a + 0.12, 7.6, 1.66, "#202028"); B(a + 0.98, 6.75, 1.55, a + 1.1, 7.6, 1.66, "#202028"); }
@@ -1690,6 +1693,15 @@ window.Ilha3D = (function () {
     else if (ac === "👑") { B(-1.5, 9, -1.5, 1.5, 9.6, 1.5, "#f0c030"); for (const [a, b] of [[-1.5, -1.5], [1, -1.5], [-1.5, 1], [1, 1]]) B(a, 9.6, b, a + 0.5, 10.4, b + 0.5, "#f0c030"); B(-0.3, 9.1, 1.5, 0.3, 9.6, 1.6, "#e84040"); }
     else if (ac === "touca") { B(-1.65, 8, -1.65, 1.65, 9.6, 1.65, "#d03a4a"); B(-1.7, 7.9, -1.7, 1.7, 8.4, 1.7, "#f4f4f4"); B(-0.4, 9.6, -0.4, 0.4, 10.3, 0.4, "#f4f4f4"); }
     else if (ac === "laco") { B(0.6, 8.7, -0.3, 1.0, 9.3, 0.3, "#f04890"); B(1.0, 8.5, -0.5, 1.9, 9.5, 0.5, "#f04890"); B(-0.3, 8.5, -0.5, 0.6, 9.5, 0.5, "#f04890"); }
+    else if (ac === "noel") { B(-1.7, 7.9, -1.7, 1.7, 8.5, 1.7, "#f4f4f4"); B(-1.5, 8.5, -1.5, 1.5, 9.4, 1.5, "#d0202a"); B(-1.0, 9.4, -1.4, 1.0, 10.1, 0.6, "#d0202a");   // gorro do Noel
+      B(-0.6, 10.1, -1.9, 0.6, 10.5, -0.6, "#d0202a"); B(-0.5, 9.7, -2.6, 0.5, 10.6, -1.7, "#f4f4f4"); }
+    else if (ac === "rena") { for (const s of [-1, 1]) { const a = s * 1.1; B(a - 0.15, 9, -0.15, a + 0.15, 10.6, 0.15, "#8a5a2a"); B(a - 0.15 + s * 0.2, 10.0, -0.15, a + s * 0.9, 10.25, 0.15, "#8a5a2a");   // tiara de rena
+        B(a + s * 0.6 - 0.12, 10.25, -0.12, a + s * 0.6 + 0.12, 10.9, 0.12, "#8a5a2a"); }
+      B(-1.6, 8.95, -0.25, 1.6, 9.2, 0.25, "#6a3a1a"); B(-0.3, 6.9, 1.5, 0.3, 7.4, 1.85, "#e8202a"); }
+    else if (ac === "estrela") { const t = performance.now() / 1000, yy = 15 + Math.sin(t * 2) * 0.5, r = t * 1.5;   // estrela dourada flutuando (brilha à noite)
+      caixaR(g, x, y, z, ang + r, -0.55 * U, yy * U - 2.1 * U, -0.4 * U, 0.55 * U, yy * U + 2.1 * U, 0.4 * U, "#ffd23a", 254);
+      caixaR(g, x, y, z, ang + r, -2.1 * U, yy * U - 0.55 * U, -0.4 * U, 2.1 * U, yy * U + 0.55 * U, 0.4 * U, "#ffd23a", 254);
+      caixaR(g, x, y, z, ang + r + 0.785, -1.2 * U, yy * U - 1.2 * U, -0.36 * U, 1.2 * U, yy * U + 1.2 * U, 0.36 * U, "#fff0a0", 254); }
     else if (ac === "cowboy") { B(-2.7, 8.6, -2.4, 2.7, 8.95, 2.4, "#8a5a2a"); B(-1.55, 8.95, -1.45, 1.55, 10.3, 1.45, "#a06a34"); B(-1.58, 8.95, -1.48, 1.58, 9.3, 1.48, "#3a2414");
       B(-2.7, 8.95, -2.4, -2.3, 9.4, 2.4, "#8a5a2a"); B(2.3, 8.95, -2.4, 2.7, 9.4, 2.4, "#8a5a2a"); }
     if (!o.sem) sombra(x, y, z, 1.6);

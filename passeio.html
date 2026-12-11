@@ -82,6 +82,16 @@
   .mini-bt { font-size: 12px !important; padding: 5px 8px !important; }
   #loja { border-color: #ffb050; color: #ffc878; } #vender { border-color: #6ec8ff; color: #9ad8ff; } #colher { border-color: #8cd860; color: #b4f08c; } #pombo, #entregar { border-color: #b0b0c8; color: #d8d8f0; } #reciclar { border-color: #78c878; color: #a8f0a8; } #dirigir { border-color: #ff9a50; color: #ffc090; } #casa { border-color: #ffcd50; color: #ffe090; }
   #entrar, #sair { border-color: #c8a0ff; color: #dcc4ff; } #sala-acao { border-color: #ff9ad0; color: #ffc0e0; } #obra { border-color: #f0a030; color: #ffc870; } #entrega { border-color: #e8781e; color: #ffb070; } #mic, #telao-mic { border-color: #ff4a8a; color: #ffa0c8; } #ouvir { border-color: #4af0e8; color: #a0fff8; } #fute { border-color: #f4e060; color: #fff0a0; } #surf { border-color: #4af0e8; color: #a0fff8; }
+  #presente { border-color: #ffd23a; color: #fff0a0; background: #5a1a1a; font-weight: bold; animation: pisca-presente 0.8s infinite alternate; }
+  @keyframes pisca-presente { from { box-shadow: 0 0 4px #ffd23a; } to { box-shadow: 0 0 18px #ffd23a; } }
+  .confete { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+  .confete span { position: absolute; top: -40px; animation: cai-confete 3.2s ease-in forwards; }
+  @keyframes cai-confete { to { transform: translateY(110vh) rotate(540deg); } }
+  .premio-presente { text-align: center; padding: 10px 4px 14px; }
+  .premio-presente .e { font-size: 72px; line-height: 1.1; animation: pula-premio 0.9s ease-out; }
+  .premio-presente .n { font-size: 18px; color: #ffd23a; margin-top: 6px; font-weight: bold; }
+  .premio-presente .d { font-size: 12px; color: #e8e0c8; margin-top: 6px; }
+  @keyframes pula-premio { 0% { transform: scale(0.2) rotate(-20deg); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
   .emos { position: fixed; right: 8px; bottom: 215px; z-index: 2; display: flex; flex-direction: column; gap: 4px; }
   .emos[hidden] { display: none; }
   .emos .emo { font-size: 16px; padding: 3px 6px; border-color: var(--borda); }
@@ -129,7 +139,7 @@
 <canvas id="tela"></canvas>
 <div class="cam3d" id="cam3d" hidden><button class="bt" id="c-esq" title="Girar a câmera">⟲</button><button class="bt" id="c-dir" title="Girar a câmera">⟳</button><button class="bt" id="c-mais" title="Aproximar">＋</button><button class="bt" id="c-menos" title="Afastar">－</button></div>
 <div class="barra">
-  <a href="./" title="Mapa">🗺️<span class="tx"> MAPA</span></a><a href="forum.html" title="Fórum">💬<span class="tx"> FÓRUM</span></a><a href="https://docs.google.com/forms/d/e/1FAIpQLSfxFLkMwgvqAb3BQZqD4GaMS6HicBHBYbwc55ydf0VSCYIlYQ/viewform" target="_blank" rel="noopener" title="Mande sua sugestão para a ilha">💡</a><button class="bt" data-app="1" title="Instalar o app da ilha">📲</button><button class="bt" id="b-mochila" title="Mochila">🎒</button><button class="bt" id="b-ranking" title="Ranking">🏆</button><button class="bt" id="b-missoes" title="Missões do dia">📋</button><button class="bt" id="b-lugares" title="Mapa dos lugares">🧭</button><button class="bt" id="b-3d" title="Ver a ilha em 3D (ou voltar ao 2D)" hidden>🧊3D</button>
+  <a href="./" title="Mapa">🗺️<span class="tx"> MAPA</span></a><a href="forum.html" title="Fórum">💬<span class="tx"> FÓRUM</span></a><a href="https://docs.google.com/forms/d/e/1FAIpQLSfxFLkMwgvqAb3BQZqD4GaMS6HicBHBYbwc55ydf0VSCYIlYQ/viewform" target="_blank" rel="noopener" title="Mande sua sugestão para a ilha">💡</a><button class="bt" data-app="1" title="Instalar o app da ilha">📲</button><button class="bt" id="b-mochila" title="Mochila">🎒</button><button class="bt" id="b-ranking" title="Ranking">🏆</button><button class="bt" id="b-missoes" title="Missões do dia">📋</button><button class="bt" id="b-presentes" title="Caça aos Presentes de Natal">🎁</button><button class="bt" id="b-lugares" title="Mapa dos lugares">🧭</button><button class="bt" id="b-3d" title="Ver a ilha em 3D (ou voltar ao 2D)" hidden>🧊3D</button>
   <button class="eu" id="meu"><span id="eu">🚶 Visitante</span> · 🔗</button>
 </div>
 <div id="info"></div>
@@ -209,6 +219,7 @@
   <button class="bt" id="entrega" hidden></button>
   <button class="bt" id="fute" hidden></button>
   <button class="bt" id="surf" hidden></button>
+  <button class="bt" id="presente" hidden></button>
   <button class="bt" id="trabalhar" hidden></button>
   <button class="bt" id="pescar" hidden>🎣 Pescar</button>
   <button class="bt" id="loja" hidden></button>
@@ -264,8 +275,8 @@
 </div>
 <script src="js/supabase-2.119.2.js"></script>
 <script src="js/salas.js?v=20"></script>
-<script src="js/ilha3d.js?v=38"></script>
-<script src="js/passeio.js?v=118"></script>
+<script src="js/ilha3d.js?v=40"></script>
+<script src="js/passeio.js?v=119"></script>
 <script src="js/app.js?v=1"></script>
 </body>
 </html>

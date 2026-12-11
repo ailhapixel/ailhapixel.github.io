@@ -379,6 +379,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     vestido: { c: "#e86aa0", f: p => { p(1, 3, "#fff0a0"); p(3, 4, "#f4f4f4"); } },
     jaqueta: { c: "#3a6aa8", f: p => { p(2, 3, "#f4f4f4"); p(2, 4, "#f4f4f4"); p(2, 5, "#f4f4f4"); } },
     terno: { c: "#202028", calca: "#202028", f: p => { p(2, 3, "#f4f4f4"); p(2, 4, "#d02030"); p(2, 5, "#d02030"); } },
+    sueter: { c: "#c8282e", f: p => { for (const a of [0, 2, 4]) p(a, 4, "#f4f4f4"); p(1, 3, "#2a8a4a"); p(3, 3, "#2a8a4a"); p(2, 5, "#2a8a4a"); } },
   };
   // ---------- desenho do boneco (5 x 9 quadradinhos) ----------
   function boneco(sx, sy, c, o) {    // sx, sy = pés na tela; o = estado de outro jogador (opcional)
@@ -396,6 +397,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     p(0, 5, pele); p(4, 5, pele); for (let a = 1; a < 4; a++) p(a, 5, roupa);
     if (RP && RP.f) RP.f(p, pele, bk);                              // detalhes da roupa da loja
     if (fem) { p(bk, 1, cab); p(bk, 2, cab); p(bk, 3, cab); p(o.ol > 0 ? 1 : 3, 2, cab); }   // cabelo comprido
+    if (L.pes === "cachecol") { p(1, 3, "#d02a30"); p(2, 3, "#2a8a4a"); p(3, 3, "#d02a30"); p(o.ol > 0 ? 3 : 1, 4, "#d02a30"); }
     if (L.pes === "cordao") { ctx.fillStyle = "#f0c030"; ctx.fillRect(sx - 0.75 * c, sy - 5.95 * c, c * 1.5, c * 0.3); ctx.fillRect(sx - 0.15 * c, sy - 5.7 * c, c * 0.3, c * 0.4); }
     const ac = L.cab;
     if (ac) {                                                      // acessório de cabeça (loja do Shopping)
@@ -406,6 +408,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       else if (ac === "👑") { for (let a = 1; a < 4; a++) p(a, -0.8, "#f0c030"); p(1, -1.6, "#f0c030"); p(3, -1.6, "#f0c030"); p(2, -1.8, "#e84040"); }
       else if (ac === "touca") { for (let a = 1; a < 4; a++) { p(a, 0, "#d03a4a"); p(a, -0.4, "#d03a4a"); } p(2, -1.1, "#f4f4f4"); for (let a = 1; a < 4; a++) p(a, 0.55, "#f4f4f4"); }
       else if (ac === "laco") { p(bk === 0 ? 1 : 3, -0.5, "#f04890"); ctx.fillStyle = "#f04890"; ctx.fillRect(sx + ((bk === 0 ? 1 : 3) - 2.5 + (bk === 0 ? -0.6 : 0.6)) * c, sy - 9.4 * c, c, c * 0.8); }
+      else if (ac === "noel") { for (let a = 1; a < 4; a++) { p(a, 0.55, "#f4f4f4"); p(a, -0.3, "#d0202a"); } p(bk === 0 ? 1 : 3, -1.1, "#d0202a"); p(bk === 0 ? 0 : 4, -0.9, "#f4f4f4"); }
+      else if (ac === "rena") { p(1, -0.6, "#8a5a2a"); p(3, -0.6, "#8a5a2a"); p(0.5, -1.4, "#8a5a2a"); p(3.5, -1.4, "#8a5a2a"); p(o.ol > 0 ? 3.6 : 1.4, 1.9, "#e8202a"); }
+      else if (ac === "estrela") { const yy = -2.2 + Math.sin(performance.now() / 300) * 0.3; ctx.font = `${Math.round(c * 2.6)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText("🌟", sx, sy + (yy - 9) * c + c * 2); }
       else if (ac === "cowboy") { for (let a = 0; a < 5; a++) p(a, 0.3, "#8a5a2a"); for (let a = 1; a < 4; a++) { p(a, -0.6, "#a06a34"); } p(2, -0.1, "#3a2414"); }
     }
     if (L.ros === "🕶️") { p(2, 1, "#141418"); p(o.ol > 0 ? 3 : 1, 1, "#141418"); }
@@ -1260,6 +1265,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       .on("broadcast", { event: "trocou" }, ({ payload: m }) => { if (!m || typeof m.ins !== "string") return;
         if (vinc && vinc.insta && vinc.insta.toLowerCase() === m.ins && m.id !== souId()) conferirDono();
         for (const [id2, o2] of outros) if (id2 !== m.id && o2.ins === m.ins) { nomesT[id2] = 0; resolverNome(id2, o2); } })
+      .on("broadcast", { event: "presente" }, ({ payload: m }) => { if (m && Number.isInteger(m.id)) presentes = presentes.filter(p => p.id !== m.id); })
       .on("broadcast", { event: "oi" }, () => { forcar = true; })      // alguém chegou: todo mundo se apresenta
       .subscribe(st => { if (st === "SUBSCRIBED") { conectado = true; forcar = true; canal.send({ type: "broadcast", event: "oi", payload: {} }); } });
     addEventListener("pagehide", () => { const id = souId(); if (conectado && id) canal.send({ type: "broadcast", event: "sai", payload: { id } }); });
@@ -2175,14 +2181,17 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     "Touca de lã": ["cab", "touca"], "Laço de cabelo": ["cab", "laco"], "Chapéu de cowboy": ["cab", "cowboy"],
     "Óculos escuros": ["ros", "🕶️"], "Óculos de grau": ["ros", "grau"], "Cordão de ouro": ["pes", "cordao"],
     "Regata de praia": ["rp", "regata"], "Camisa do Avaí": ["rp", "avai"], "Camisa havaiana": ["rp", "havaiana"], "Moletom com capuz": ["rp", "moletom"],
-    "Vestido florido": ["rp", "vestido"], "Jaqueta jeans": ["rp", "jaqueta"], "Terno elegante": ["rp", "terno"] };
+    "Vestido florido": ["rp", "vestido"], "Jaqueta jeans": ["rp", "jaqueta"], "Terno elegante": ["rp", "terno"],
+    // 🎁 exclusivos da Caça aos Presentes (vêm numerados: "Gorro do Noel #07")
+    "Gorro do Noel": ["cab", "noel"], "Tiara de Rena": ["cab", "rena"], "Estrela Dourada": ["cab", "estrela"], "Cachecol de Natal": ["pes", "cachecol"], "Suéter de Natal": ["rp", "sueter"] };
+  const wearDe = n => n ? (WEAR[n] || WEAR[String(n).replace(/ #\d+$/, "")]) : null;
   const VSLOTS = [["cab", "🧢 Cabeça"], ["ros", "👓 Rosto"], ["pes", "📿 Pescoço"], ["rp", "👕 Roupa"]];
   let look = JSON.parse(localStorage.getItem("ilha_look") || "null");            // null = nunca abriu o guarda-roupa (veste o acessório mais caro, como antes)
   let genero = localStorage.getItem("ilha_genero") || "", generoInfo = { trocas: +(localStorage.getItem("ilha_genero_trocas") || 0), liberado: false };
   const tenho = n => !!n && itens.some(x => x.item === n);
   // o acessório vai junto no campo "ac" (cabeça;rosto;pescoço;roupa;gênero): quem tem versão antiga do site só vê o chapéu
   const meuAcessorio = () => { let cab = "", ros = "", pes = "", rp = "";
-    if (look) { for (const [sl] of VSLOTS) if (tenho(look[sl]) && WEAR[look[sl]]) { const k = WEAR[look[sl]][1]; if (sl === "cab") cab = k; else if (sl === "ros") ros = k; else if (sl === "pes") pes = k; else rp = k; } }
+    if (look) { for (const [sl] of VSLOTS) if (tenho(look[sl]) && wearDe(look[sl])) { const k = wearDe(look[sl])[1]; if (sl === "cab") cab = k; else if (sl === "ros") ros = k; else if (sl === "pes") pes = k; else rp = k; } }
     else for (const [n, e] of ACESS) if (tenho(n)) { if (e === "🕶️") ros = e; else cab = e; }
     if (!ros && !pes && !rp && genero !== "f") return cab;
     return [cab, ros, pes, rp, genero === "f" ? "f" : ""].join(";"); };
@@ -2221,12 +2230,112 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       [["♂️ Masculino", () => escolherGenero("m").then(abrirGuardaRoupa)], ["♀️ Feminino", () => escolherGenero("f").then(abrirGuardaRoupa)]]));
     if (!look) { look = {}; for (const [n, e] of ACESS) if (tenho(n)) look[e === "🕶️" ? "ros" : "cab"] = n; }
     for (const [sl, tit] of VSLOTS) {
-      const meus = Object.keys(WEAR).filter(n => WEAR[n][0] === sl && tenho(n));
+      const meus = [...new Set(Object.keys(WEAR).filter(n => WEAR[n][0] === sl && tenho(n)).concat(itens.map(x => x.item).filter(n => !WEAR[n] && wearDe(n) && wearDe(n)[0] === sl)))];
       ul.append(linha(`${tit}${meus.length ? "" : " · nada ainda"}`, look[sl] ? [["Tirar", async () => { delete look[sl]; await salvarLook(); abrirGuardaRoupa(); }]] : []));
       for (const n of meus) { const e = (itens.find(x => x.item === n) || {}).emoji || "";
         ul.append(linha(`   ${e} ${n}${look[sl] === n ? " ✅" : ""}`, look[sl] === n ? [] : [["Vestir", async () => { look[sl] = n; await salvarLook(); abrirGuardaRoupa(); }]])); }
     }
     $("j2-rodape").textContent = "🛍️ Roupas e acessórios: Loja de Roupas no Shopping da Ilha";
+  }
+
+  // =====================================================================
+  // 🎁 CAÇA AOS PRESENTES DE NATAL (natal_presentes.sql): o banco sorteia onde e quando cada presente cai.
+  // Dentro vem um item exclusivo e numerado (ex.: "Estrela Dourada #01"). 1 presente por pessoa por dia.
+  let presentes = [], presentesVistos = new Set(), presenteOcupado = false;
+  const demoPresente = () => { const q = qsDemo.get("presente"); if (!q) return [];
+    const abertos = JSON.parse(localStorage.getItem("ilha_presentes_demo") || "[]");
+    return q.split(";").map((t, k) => { const [x, y] = t.split(",").map(Number); return { id: 900 + k, x, y, dourado: k === 0 && qsDemo.get("dourado") !== "0" }; }).filter(p => !abertos.includes(p.id)); };
+  function dicaPresente(p) {
+    let m = null, dm = 1e9;
+    for (const l of lugares) { const d = Math.hypot((l.x0 + l.x1) / 2 - p.x, (l.y0 + l.y1) / 2 - p.y); if (d < dm) { dm = d; m = l; } }
+    let bm = null, db = 1e9; for (const c of casas) { const d = Math.hypot(c.bx - p.x, c.by - p.y); if (d < db) { db = d; bm = c; } }
+    const bairro = bm && bm.bairro ? " (" + bm.bairro + ")" : "";
+    return m && dm < 45 ? "perto de " + m.nome.replace(/^Obra d[oa] /, "") + (bm && bm.bairro && m.nome.toLowerCase().includes(bm.bairro.toLowerCase()) ? "" : bairro) : bairro ? "no bairro " + bm.bairro : "em algum canto da ilha";
+  }
+  function jingle() { let ac; try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    [659, 659, 659, 0, 659, 659, 659, 0, 659, 784, 523, 587, 659].forEach((f, k) => { if (!f) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + k * 0.14;
+      o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.13); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.14); }); }
+  async function lerPresentes() {
+    let lista;
+    if (modoDemo()) lista = demoPresente();
+    else if (sb) { const { data, error } = await sb.rpc("presentes_ativos"); if (error) return; lista = data || []; }
+    else return;
+    const novos = lista.filter(p => !presentesVistos.has(p.id));
+    presentes = lista; lista.forEach(p => presentesVistos.add(p.id));
+    if (novos.length && lerPresentes.ja) { const p = novos[0]; jingle();
+      avisar(`${p.dourado ? "🌟 CAIU UM PRESENTE DOURADO" : "🎁 CAIU UM PRESENTE"} ${dicaPresente(p)}! Corre!`, 9000); }
+    else if (lista.length && !lerPresentes.ja) avisar(`🎁 Tem ${lista.length} presente${lista.length > 1 ? "s" : ""} perdido${lista.length > 1 ? "s" : ""} na ilha! Um está ${dicaPresente(lista[0])}.`, 8000);
+    lerPresentes.ja = true;
+  }
+  setTimeout(() => lerPresentes().catch(() => {}), 1500); setInterval(() => lerPresentes().catch(() => {}), 30000);
+  const presentePerto = () => !sala && !barco && presentes.find(p => Math.hypot(p.x - pos.x, p.y - pos.y) < 7);
+  function confete(dourado) {
+    const box = document.createElement("div"); box.className = "confete";
+    for (let k = 0; k < 46; k++) { const e = document.createElement("span"); e.textContent = (dourado ? ["🌟", "✨", "⭐", "🎉"] : ["🎉", "✨", "🎁", "❄️"])[k % 4];
+      e.style.left = Math.random() * 100 + "%"; e.style.animationDelay = Math.random() * 0.9 + "s"; e.style.fontSize = 16 + Math.random() * 18 + "px"; box.append(e); }
+    document.body.append(box); setTimeout(() => box.remove(), 4200);
+  }
+  async function abrirPresente() {
+    const p = presentePerto(); if (!p || presenteOcupado) return;
+    presenteOcupado = true;
+    try {
+      let r;
+      if (modoDemo() && !logado()) { const nome = p.dourado ? "Estrela Dourada" : ["Gorro do Noel", "Tiara de Rena", "Cachecol de Natal", "Suéter de Natal"][p.id % 4];
+        r = { item: nome + " #0" + (p.id % 9 + 1), emoji: p.dourado ? "🌟" : { "Gorro do Noel": "🎅", "Tiara de Rena": "🦌", "Cachecol de Natal": "🧣", "Suéter de Natal": "🎄" }[nome], dourado: p.dourado, insta: (demo || "você").split("|")[0] };
+        const ab = JSON.parse(localStorage.getItem("ilha_presentes_demo") || "[]"); ab.push(p.id); localStorage.setItem("ilha_presentes_demo", JSON.stringify(ab));
+        const l = demoMochila(); if (!l.some(x => x.item === r.item)) l.push({ item: r.item, emoji: r.emoji, qtd: 1 }); salvarDemo(l); }
+      else if (!logado()) return avisar("🔗 Entre com o seu @ para abrir presentes!", 4000);
+      else { const { data, error } = await sb.rpc("pegar_presente", { p_id: p.id, p_x: Math.round(pos.x), p_y: Math.round(pos.y) });
+        if (error) { const m = error.message || "";
+          if (/JA_PEGO:|SEM_PRESENTE/.test(m)) { presentes = presentes.filter(x => x.id !== p.id); return avisar("😱 Alguém abriu esse presente antes de você!", 5000); }
+          return avisar("⚠️ " + (/function/.test(m) ? "A caça aos presentes ainda não começou." : m.replace(/^[A-Z_]+: /, "")), 5000); }
+        r = data; }
+      presentes = presentes.filter(x => x.id !== p.id);
+      try { if (canal && conectado) canal.send({ type: "broadcast", event: "presente", payload: { id: p.id } }); } catch (e) { }
+      await lerMochila(); confete(r.dourado); jingle();
+      j2(r.dourado ? "🌟 PRESENTE DOURADO!" : "🎁 Você abriu um presente!", "Item exclusivo e numerado: não existe à venda e é só seu.");
+      const ul = $("j2-lista"); ul.replaceChildren();
+      const big = document.createElement("div"); big.className = "premio-presente";
+      big.innerHTML = `<div class="e"></div><div class="n"></div><div class="d"></div>`;
+      big.querySelector(".e").textContent = r.emoji; big.querySelector(".n").textContent = r.item;
+      big.querySelector(".d").textContent = `Só existe 1 "${r.item}" no mundo inteiro, e é de ${r.insta}. Para sempre.`;
+      ul.append(big);
+      const w = wearDe(r.item);
+      if (w) ul.append(linha("🪞 Quer usar agora?", [["Vestir agora", async () => { look = look || {}; look[w[0]] = r.item; await salvarLook(); $("janela2").hidden = true; avisar("✨ Todo mundo na ilha vai ver!", 3000); }]]));
+      $("j2-rodape").textContent = "🎁 Amanhã caem mais presentes. Fique de olho!";
+    } finally { presenteOcupado = false; }
+  }
+  async function abrirMuralPresentes() {
+    let m;
+    if (sb && !modoDemo()) { const { data, error } = await sb.rpc("presentes_mural"); if (!error) m = data; }
+    if (!m) m = { achados: [], faltam_hoje: 6, faltam: 84, total: 84 };
+    j2("🎁 Caça aos Presentes de Natal", `Até 24/12 caem 6 presentes por dia na ilha, em horários e lugares secretos. Faltam ${m.faltam_hoje} hoje.`);
+    const ul = $("j2-lista"); ul.replaceChildren();
+    ul.append(linha(`🎁 Já caíram ${m.total - m.faltam} de ${m.total} · ${presentes.length} perdido${presentes.length === 1 ? "" : "s"} agora`, []));
+    if (!m.achados.length) ul.append(linha("Ninguém achou nenhum presente ainda. Será que vai ser você?", []));
+    for (const a of m.achados.slice(0, 40)) ul.append(linha(`${a.emoji} ${a.item} · ${((porInsta[(a.insta || "").toLowerCase()] || {}).nome || a.insta)}${a.dourado ? " 🌟" : ""}`, []));
+    $("j2-rodape").textContent = "Dentro de cada presente vem um item exclusivo e numerado. 1 por pessoa por dia.";
+  }
+  $("b-presentes").onclick = abrirMuralPresentes;
+  $("presente").onclick = abrirPresente;
+  function desenharPresentes(agora) {
+    for (const p of presentes) { const sx = (p.x - camX) * F, sy = (p.y - camY) * F;
+      if (sx < -60 || sy < -200 || sx > tela.width + 60 || sy > tela.height + 60) continue;
+      const pul = Math.abs(Math.sin(agora / 260)) * F * 0.8, g = ctx.createLinearGradient(0, sy - 160, 0, sy);
+      g.addColorStop(0, "rgba(255,225,110,0)"); g.addColorStop(1, p.dourado ? "rgba(255,210,60,0.55)" : "rgba(255,255,255,0.45)");
+      ctx.fillStyle = g; ctx.fillRect(sx - F * 1.2, sy - 160, F * 2.4, 160);
+      ctx.font = `${Math.round(F * (p.dourado ? 4.2 : 3.4))}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+      ctx.fillText(p.dourado ? "🌟" : "🎁", sx, sy - pul); if (p.dourado) { ctx.font = `${Math.round(F * 3)}px sans-serif`; ctx.fillText("🎁", sx, sy + F - pul * 0.5); } }
+  }
+  function presentes3D(agora) {
+    const t = agora / 1000;
+    for (const p of presentes) { if (Math.abs(p.x - pos.x) > 200 || Math.abs(p.y - pos.y) > 260) continue;
+      const cx = p.x, cz = p.y, y = 0.4 + Math.abs(Math.sin(t * 2.4)) * 0.6, a = t * 1.2, cor = p.dourado ? "#f0c030" : "#d0202a", fita = p.dourado ? "#fff4c0" : "#f0c030";
+      R3.caixaR(cx, y, cz, a, -1.1, 0, -1.1, 1.1, 1.9, 1.1, cor); R3.caixaR(cx, y, cz, a, -1.25, 1.9, -1.25, 1.25, 2.35, 1.25, cor);
+      R3.caixaR(cx, y, cz, a, -0.22, 0, -1.28, 0.22, 2.4, 1.28, fita); R3.caixaR(cx, y, cz, a, -1.28, 0, -0.22, 1.28, 2.4, 0.22, fita);
+      R3.caixaR(cx, y, cz, a + 0.7, -0.7, 2.35, -0.18, 0.7, 2.9, 0.18, fita); R3.caixaR(cx, y, cz, a - 0.7, -0.7, 2.35, -0.18, 0.7, 2.9, 0.18, fita);
+      R3.luzCaixa(cx - 0.7, 0, cz - 0.7, cx + 0.7, 90, cz + 0.7, p.dourado ? "#ffd23a" : "#fff0b0", 70);
+      R3.poca(cx, cz, 3.2, p.dourado ? "#ffd23a" : "#fff0b0", 120); }
   }
   // ---------- desenho da sala ----------
   function desenharSala(agora) {
@@ -4389,7 +4498,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         bicho3D("pombo", q.x, Math.abs(Math.sin(agora / 180 + p.fase)) * 0.3, q.y, Math.cos(agora / 1300 + p.fase) > 0 ? Math.PI / 2 : -Math.PI / 2, agora / 1000, true, 0, 0, 1.4); }
       for (const a of ARV) { const n = frutasN[a.id] || 0; if (!n || Math.abs(a.x - pos.x) > 140 || Math.abs(a.y - pos.y) > 180) continue;
         [[-2, -2], [2, -1], [0, 2]].slice(0, n).forEach(([dx, dy]) => R3.caixa(a.x + dx * 1.3 - 0.5, 3.0, a.y + dy * 1.3 - 0.5, a.x + dx * 1.3 + 0.5, 4.0, a.y + dy * 1.3 + 0.5, FRUTA_COR[a.fruta] || "#e04040")); }   // frutas penduradas embaixo da copa
-      casas3D(); mar3D(agora);
+      casas3D(); mar3D(agora); presentes3D(agora);
       { const lc = lugares.find(l => l.nome === "Catedral");                                   // pombinhos ciscando na frente da Catedral
         if (lc && Math.abs((lc.x0 + lc.x1) / 2 - pos.x) < 120 && Math.abs(lc.y1 - pos.y) < 150) { const t = agora / 1000, cx = (lc.x0 + lc.x1) / 2;
           [[-7, -1.5], [-4.5, 0.2], [5, -0.8], [8, 0.6], [-11, -4]].forEach(([dx, dz], k) => {
@@ -4531,6 +4640,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (pertoBicho) $("carinho").textContent = `❤️ Fazer carinho ${pertoBicho.art || "no"} ${pertoBicho.nome}`;
     const inf = pertoBicho && agora > infoAte ? `${EMOJI[pertoBicho.tipo]} ${pertoBicho.nome} · morador do Parque da Lagoa` : infoPerto();
     if (agora > infoAte && inf !== ultimaInfo) { $("info").textContent = inf; ultimaInfo = inf; }
+    { const pp = presentePerto(); $("presente").hidden = !pp; if (pp) $("presente").textContent = pp.dourado ? "🌟 ABRIR PRESENTE DOURADO!" : "🎁 ABRIR PRESENTE!"; }
     if (surf) for (const b of document.querySelectorAll(".acoes button")) if (b.id !== "surf") b.hidden = true;   // surfando: só o botão de sair
 
     if (modo3d) { quadro3D(dt, agora);
@@ -4547,7 +4657,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (alvo) { ctx.strokeStyle = "#ffcd50"; ctx.lineWidth = 2; ctx.strokeRect((alvo.x - camX) * F - 4, (alvo.y - camY) * F - 4, 8, 8); }
     const naTela = bichos.filter(b => Math.abs(b.x - pos.x) < tela.width / F && Math.abs(b.y - pos.y) < tela.height / F);
     naTela.filter(b => b.y <= pos.y).forEach(b => desenharBicho(b, agora));
-    desenharCasas(); desenharObra(agora); desenharRede(); desenharFrutas(); desenharPombos(agora);
+    desenharCasas(); desenharObra(agora); desenharRede(); desenharFrutas(); desenharPombos(agora); desenharPresentes(agora);
     desenharOutros(agora, c, o => !o.sa);
     let topo = sy - 9 * c;
     if (barco && embarcado) { const b = Math.sin(agora / 1000 * 3) * F * 0.3; boneco(sx, sy - F + b, c); topo = sy - 9 * F + b; }
