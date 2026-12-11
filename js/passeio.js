@@ -649,6 +649,19 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (sala && /^escola/.test(sala.id) && souProfessor() && minhaMateria === null) minhaMateria = Math.random() * MATERIAS.length | 0;
     avisar(`${info.emoji} Trabalhando! Salário de ${info.profNome}: ${info.salario} 🪙 a cada 1 minuto`);
   };
+  // 💼 GABINETE DA PREFEITURA: prefeito, vice e vereadores ganham salário trabalhando no gabinete (forum\gabinete.sql)
+  const SAL_CARGO = { prefeito: 15, vice: 13, vereador: 12 };
+  const meuCargo = () => { const c = sem(cargo || ""); return /prefeit/.test(c) ? "prefeito" : /vice/.test(c) ? "vice" : /vereador/.test(c) ? "vereador" : ""; };
+  async function trabalharGabinete(g) {
+    if (trab) { encerrarTrab(); return avisar("Você parou de trabalhar no gabinete. 👋"); }
+    const mc = meuCargo(), mod = souModerador();
+    if (!mod && mc !== g) return avisar(g === "prefeito" ? "🏛️ Só o Prefeito trabalha neste gabinete." : g === "vice" ? "🏛️ Só o Vice-prefeito trabalha neste gabinete."
+      : "🏛️ Os gabinetes são dos vereadores eleitos. Quer ser vereador? Fique de olho na próxima eleição!", 4500);
+    if (online) { const { error } = await sb.rpc("comecar_trabalho"); if (error) return avisar("⚠️ " + erroTrab(error)); }
+    const nomeC = { prefeito: "Prefeito", vice: "Vice-prefeito", vereador: "Vereador(a)" }[g];
+    trab = { t0: performance.now(), info: { emoji: "💼", acao: "trabalhando no gabinete", salario: SAL_CARGO[g], profNome: nomeC, rpc: "trabalhar_cargo", gabinete: true, onde: [{ nome: "Prefeitura" }] } }; alvo = null;
+    avisar(`💼 Trabalhando no gabinete! Salário de ${nomeC}: ${SAL_CARGO[g]} 🪙 a cada 1 minuto. Fique aqui na sala (andar pela sala não para o trabalho).`, 5500);
+  }
   // no PC, com a aba em segundo plano o desenho para (e o salário parava junto): este relógio continua pagando o trabalho parado
   // aba escondida no PC: o navegador freia setTimeout/setInterval (1 vez por minuto) e para o desenho; um Worker continua batendo a cada 1 s
   function tickEscondido() {
@@ -666,7 +679,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     pagando = true;
     try {
       const antes = moedas;
-      if (online) { const { data, error } = await sb.rpc(trab.info.p2 ? "trabalhar_prof2" : "trabalhar");
+      if (online) { const { data, error } = await sb.rpc(trab.info.rpc || (trab.info.p2 ? "trabalhar_prof2" : "trabalhar"));
         if (error) { trab = null; return avisar("⚠️ " + erroTrab(error)); }
         moedas = Number(data); }
       else { const v = vitAgora(), meia = v && (v.fome === 0 || v.sede === 0);
@@ -1948,6 +1961,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (sentado) return levantar();
     switch (p.acao) {
       case "sentar": sentar(p, ""); return avisar("🪑 Você sentou. Pode comer o que tem na mochila 🎒", 3000);
+      case "gabinete": return trabalharGabinete(p.g);
       case "rezar": sentar(p, "🙏"); return avisar("🙏 Você sentou para rezar. Paz na ilha! 🕊️", 3500);
       case "jogo": sentar(p, "📺"); proxGol = performance.now() + 4000; return avisar("📺 Avaí em campo! Vai começar o jogo ⚽", 3000);
       case "deitar": sentar(p, "💤"); return avisar("🛏️ Você deitou para descansar. Sinta-se em casa! 💤", 3500);
@@ -5360,7 +5374,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (sentado && (vx || vy)) levantar();
     if (trab && trab.patrulha && (barco || pesca || (sala && sala.lugar !== "Delegacia") || (sala && trab.patrulha.saiu))) { encerrarTrab(); avisar("🚨 Patrulha encerrada (entrou num lugar): farda guardada e viatura devolvida.", 4500); }
     if (trab && trab.patrulha && !sala) trab.patrulha.saiu = true;
-    if (trab && !trab.patrulha && (vx || vy) && !(modo3d && sala && sala.def === SALAS.fazenda)) { trab = null; avisar("Você saiu do trabalho. 👋"); }   // na fazenda 3D dá para andar trabalhando (tarefas)
+    if (trab && trab.info.gabinete && (!sala || sala.id !== "prefeitura")) { trab = null; avisar("Você saiu do gabinete: o trabalho parou. 👋"); }
+    if (trab && !trab.patrulha && !trab.info.gabinete && (vx || vy) && !(modo3d && sala && sala.def === SALAS.fazenda)) { trab = null; avisar("Você saiu do trabalho. 👋"); }   // na fazenda 3D dá para andar trabalhando (tarefas)
     if (trab && trab.patrulha) { const pt = trab.patrulha; if (!sala) pt.andou += Math.hypot(pos.x - pt.ux, pos.y - pt.uy); pt.ux = pos.x; pt.uy = pos.y; }
     if (trab && performance.now() - trab.t0 >= MINUTO) (trab.obra ? pagarObra() : pagar());
     const m = Math.hypot(vx, vy); if (m > 1) { vx /= m; vy /= m; }

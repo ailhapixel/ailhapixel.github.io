@@ -320,7 +320,8 @@
       deco.push({ txt: "GABINETE DO PREFEITO", x: 60, y: 10.5, c: "#d8aa3a", tam: 2.6 }, { e: "🏆", x: 66, y: 19.5, tam: 2.4 }, { e: "☕", x: 80.5, y: 22.6, tam: 2 });
       planta(36.5, 14); planta(84, 14); planta(36.5, 31.5);
       pontos.push({ x: 60, y: 18.5, r: 6, acao: "sentar", txt: "👑 Sentar na cadeira do prefeito", banco: [60, 60.4, 16.4, 0] },
-        { x: 80.5, y: 25, r: 5, acao: "sentar", txt: "🛋️ Sentar no sofá", banco: [77, 84, 27.2] });
+        { x: 80.5, y: 25, r: 5, acao: "sentar", txt: "🛋️ Sentar no sofá", banco: [77, 84, 27.2] },
+        { x: 66.5, y: 17.5, r: 3.5, acao: "gabinete", g: "prefeito", txt: "💼 Trabalhar no gabinete do Prefeito" });
       // gabinete do Vice
       mv.push(R(9, 17, 16, 12, "#2a4a7a"));
       mv.push(R(12, 19, 10, 3, "#6e4a2a", 1, 2.2), R(14, 19.5, 2.4, 0.5, "#1a1a22", 0, 1.6), R(16.2, 15.4, 2.2, 2.2, "#2a2a30", 1, 1.4), R(16.2, 14.9, 2.2, 0.5, "#2a2a30", 1, 3.8));
@@ -328,7 +329,8 @@
       mv.push(...prateleira(3, 2, 8, ["#c83c3c", "#e8b830", "#3a6ac8"]), R(22, 3, 6, 5, "#f4f4f4"), R(22.6, 3.6, 4.8, 3.8, "#48a060"));   // estante e quadro
       mv.push(R(3, 27, 2.5, 6, "#2a3a6a", 1, 1.6));
       deco.push({ txt: "GABINETE DO VICE", x: 17, y: 10.5, c: "#d8aa3a", tam: 2.4 }); planta(31.5, 14); planta(3.5, 14);
-      pontos.push({ x: 17, y: 18, r: 6, acao: "sentar", txt: "🪑 Sentar na cadeira do vice", banco: [17.2, 17.4, 16.4, 0] });
+      pontos.push({ x: 17, y: 18, r: 6, acao: "sentar", txt: "🪑 Sentar na cadeira do vice", banco: [17.2, 17.4, 16.4, 0] },
+        { x: 23.5, y: 17, r: 3.5, acao: "gabinete", g: "vice", txt: "💼 Trabalhar no gabinete do Vice" });
       // sala do Produtor de Eventos
       mv.push(R(90, 16, 26, 14, "#3a2a4a"));
       mv.push(R(96, 18.5, 14, 3, "#22222a", 1, 2.0));                                                // mesa de som
@@ -368,7 +370,8 @@
         mv.push(R(c[0] + 1.6, cima ? 58.2 : 61.2, 4, 1.2, "#6e4a2a", 1, 4.2));                     // armário
         planta(c[1] - 2.2, cima ? 58.6 : 61.8);
         deco.push({ txt: `GABINETE ${n}`, x: cx, y: yPor, c: "#ffffff", tam: 2 });
-        pontos.push({ x: cx, y: cima ? yCad - 1 : yCad + 3, r: 5, acao: "sentar", txt: `🪑 Sentar no Gabinete ${n}`, banco: [cx, cx + 0.1, cima ? yCad + 1 : yCad + 1.2, cima ? Math.PI : 0] });
+        pontos.push({ x: cx, y: cima ? yCad - 1 : yCad + 3, r: 5, acao: "sentar", txt: `🪑 Sentar no Gabinete ${n}`, banco: [cx, cx + 0.1, cima ? yCad + 1 : yCad + 1.2, cima ? Math.PI : 0] },
+          { x: cx + 3.6, y: cima ? yCad + 0.6 : yCad + 1.2, r: 2.6, acao: "gabinete", g: "vereador", txt: `💼 Trabalhar no Gabinete ${n}` });
       });
       deco.push({ txt: "VEREADORES", x: 60, y: 43.5, c: "#d8aa3a", tam: 1.6 });
       for (const y of [48, 58, 68]) planta(57, y);
