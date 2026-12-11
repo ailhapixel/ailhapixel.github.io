@@ -2751,7 +2751,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // Travessia de 20 min reais com o jogo aberto (piloto automático ou conduzir na rota = mais rápido).
   // Em Terra Nova (terra virgem): escolher em qual obra entregar. Para buscar mais, travessia de volta.
   const MADEIREIRA = { x0: 223, y0: 276, x1: 237, y1: 292 }, PORTO_TN = { x: 236, y: 299 };
-  const navMeta = () => modoDemo() && new URLSearchParams(location.search).get("rapida") ? 40 : 1200, CARGA_MAX = 20;
+  const navMeta = () => souModerador() ? 15 : modoDemo() && new URLSearchParams(location.search).get("rapida") ? 40 : 1200, CARGA_MAX = 20;   // moderação chega em 15 s
   let tn = { local: "ilha", dir: null, nav: 0, carga: { madeira: 0, pedra: 0 } }, obrasTN = [], coletaAuto = null, proxColeta = 0, coletando = false;
   const OBRAS_TN_POS = { porto: [82, 64, 22, 14], armazem: [20, 58, 24, 16], farol: [106, 8, 16, 16], capela: [8, 8, 20, 20], prefeitura: [46, 8, 38, 26] };
   const OBRAS_TN_DEMO = [["porto", "Porto de Terra Nova", "⚓", 120, 60], ["armazem", "Armazém", "📦", 160, 80], ["farol", "Farol", "🗼", 80, 200], ["capela", "Capela", "⛪", 150, 150], ["prefeitura", "Prefeitura de Terra Nova", "🏛️", 300, 300]];
