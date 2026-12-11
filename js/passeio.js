@@ -473,6 +473,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   };
   const bichos = (dados.animais || []).map((a, k) => { const ar = a.area.map(v => v / ESC);
     return { ...a, ar, x: (ar[0] + ar[2]) / 2 + k, y: (ar[1] + ar[3]) / 2, alvo: null, espera: Math.random() * 2, lado: 1, carinho: 0, passo: 0 }; });
+  if (lagoCongelado()) for (let k = bichos.length - 1; k >= 0; k--) if (bichos[k].agua) bichos.splice(k, 1);   // lago congelado: o patinho foi passar o inverno longe
   const EMOJI = { cachorro: "🐕", cachorro2: "🐕", gato: "🐈", capivara: "🦫", pato: "🦆" };
   let carinhos = +(localStorage.getItem("ilha_carinhos") || 0), pertoBicho = null;
   function moverBichos(dt) {
