@@ -2775,10 +2775,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // =====================================================================
   // 🏝️ TERRA NOVA + ⛴️ TRAVESSIA + 🪵 MADEIREIRA DO PORTO (terranova.sql)
   // Na Ilha Pixel: cortar madeira / quebrar pedra (até 20 por viagem) e embarcar no porto (só com passaporte).
-  // Travessia de 20 min reais com o jogo aberto (piloto automático ou conduzir na rota = mais rápido).
+  // Travessia de 3 min reais com o jogo aberto (piloto automático ou conduzir na rota = mais rápido).
   // Em Terra Nova (terra virgem): escolher em qual obra entregar. Para buscar mais, travessia de volta.
   const MADEIREIRA = { x0: 223, y0: 276, x1: 237, y1: 292 }, PORTO_TN = { x: 236, y: 299 };
-  const navMeta = () => souModerador() ? 15 : modoDemo() && new URLSearchParams(location.search).get("rapida") ? 40 : 1200, CARGA_MAX = 20;   // moderação chega em 15 s
+  const navMeta = () => souModerador() ? 15 : modoDemo() && new URLSearchParams(location.search).get("rapida") ? 40 : 180, CARGA_MAX = 20;   // moderação chega em 15 s
   let tn = { local: "ilha", dir: null, nav: 0, carga: { madeira: 0, pedra: 0 } }, obrasTN = [], coletaAuto = null, proxColeta = 0, coletando = false;
   const OBRAS_TN_POS = { porto: [82, 64, 22, 14], armazem: [20, 58, 24, 16], farol: [106, 8, 16, 16], capela: [8, 8, 20, 20], prefeitura: [46, 8, 38, 26] };
   const OBRAS_TN_DEMO = [["porto", "Porto de Terra Nova", "⚓", 120, 60], ["armazem", "Armazém", "📦", 160, 80], ["farol", "Farol", "🗼", 80, 200], ["capela", "Capela", "⛪", 150, 150], ["prefeitura", "Prefeitura de Terra Nova", "🏛️", 300, 300]];
@@ -2855,7 +2855,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       $("quebrar").textContent = coletaAuto === "pedra" ? `⛏️ Quebrando... ${cargaTot()}/${CARGA_MAX} (parar)` : `⛏️ Quebrar pedra`;
       if (coletaAuto && agora > proxColeta) { proxColeta = agora + 5000; coletar(coletaAuto); } }
     const pt = noPortoTN() && tn.local === "ilha" && !trav; $("embarcar-tn").hidden = !pt; if (trav) { $("acao").hidden = true; $("pescar").hidden = true; }
-    if (pt) $("embarcar-tn").textContent = `⛴️ Travessia para Terra Nova (20 min) · 🪵${tn.carga.madeira || 0} 🪨${tn.carga.pedra || 0}`;
+    if (pt) $("embarcar-tn").textContent = `⛴️ Travessia para Terra Nova (3 min) · 🪵${tn.carga.madeira || 0} 🪨${tn.carga.pedra || 0}`;
   }
   function madeireira2D(agora) {
     const M = MADEIREIRA, sx = (M.x0 - camX) * F, sy = (M.y0 - camY) * F, w = (M.x1 - M.x0) * F, h = (M.y1 - M.y0) * F;
