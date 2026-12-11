@@ -2992,10 +2992,12 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       mar3d.push({ tipo, x: pos.x + 30 + Math.cos(a) * 25, z: pos.y + Math.sin(a) * 30, f: Math.random() * 20, trav: true }); }
     mar3d = mar3d.filter(m => !m.trav || Math.hypot(m.x - pos.x, m.z - pos.y) < 260);
     // painel de cima
-    const resta = Math.max(0, meta - tn.nav - T.pend), mm = Math.floor(resta / 60), ss = Math.floor(resta % 60);
+    const distFim = tn.dir === "volta" ? (pos.x > DESVIO.x ? Math.hypot(pos.x - DESVIO.x, pos.y - DESVIO.y) + Math.hypot(DESVIO.x - TRAPICHE_P.x, DESVIO.y - TRAPICHE_P.y) : Math.hypot(pos.x - TRAPICHE_P.x, pos.y - TRAPICHE_P.y))
+      : (pos.x < DESVIO.x ? Math.hypot(pos.x - DESVIO.x, pos.y - DESVIO.y) + Math.hypot(DOCA.x - DESVIO.x, DOCA.y - DESVIO.y) : Math.hypot(pos.x - DOCA.x, pos.y - DOCA.y));
+    const resta = Math.max(0, meta - tn.nav - T.pend, distFim / (ROTA_TOTAL() / meta)), mm = Math.floor(resta / 60), ss = Math.floor(resta % 60);
     $("trav-info").textContent = `⛴️ ${tn.dir === "volta" ? "Terra Nova → Ilha Pixel" : "Ilha Pixel → Terra Nova"} · faltam ${mm}:${String(ss).padStart(2, "0")} · 🪵 ${tn.carga.madeira || 0} 🪨 ${tn.carga.pedra || 0}` +
       (T.fator >= 1.25 ? " · ✅ rumo certo: +25%" : T.fator === 0 ? " · ⏸️ parado" : T.fator < 1 ? " · ⚠️ fora do rumo: mais lento" : "");
-    $("trav-barra").style.width = Math.round(prog * 100) + "%";
+    $("trav-barra").style.width = Math.round(Math.max(0, 1 - resta / meta) * 100) + "%";
     $("trav-dica").textContent = document.visibilityState === "visible" ? "Não feche o jogo: a travessia só anda com a tela aberta e o barco navegando." : "⏸️ Pausado";
   }
   // a ilha do destino aparecendo no horizonte no fim da viagem de ida
@@ -5329,7 +5331,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // ---------- laço do jogo ----------
   let antes = performance.now(), guardado = 0, ultimaInfo = "";
   function quadro(agora) {
-    const dt = Math.min(0.05, (agora - antes) / 1000); antes = agora;
+    const dt = Math.min(trav ? 0.25 : 0.05, (agora - antes) / 1000); antes = agora;   // na travessia o tempo é o real (PC/celular lento não atrasa a viagem)
     let vx = 0, vy = 0;
     for (const k in teclas) { vx += T[k][0]; vy += T[k][1]; }
     for (const k in botoes) { const [a, b] = k.split(",").map(Number); vx += a; vy += b; }
@@ -5366,7 +5368,14 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     } else if (vx || vy) {
       const vv = velAgora(), nx = pos.x + vx * vv * dt, ny = pos.y + vy * vv * dt;
       let moveu = false;
-      if (anda(nx, ny)) { pos.x = nx; pos.y = ny; moveu = true; }
+      if (trav && barco) {                                     // travessia: passos curtinhos (não pula por cima de nada nem para longe do cais)
+        let falta = vv * dt; if (alvo) falta = Math.min(falta, Math.hypot(alvo.x - pos.x, alvo.y - pos.y));
+        while (falta > 0.01) { const st = Math.min(1.5, falta), ax = pos.x + vx * st, ay = pos.y + vy * st; falta -= st;
+          if (navTrav(ax, ay)) { pos.x = ax; pos.y = ay; moveu = true; }
+          else if (vx && navTrav(ax, pos.y)) { pos.x = ax; moveu = true; }
+          else if (vy && navTrav(pos.x, ay)) { pos.y = ay; moveu = true; }
+          else break; } }
+      else if (anda(nx, ny)) { pos.x = nx; pos.y = ny; moveu = true; }
       else if (vx && anda(nx, pos.y)) { pos.x = nx; moveu = true; }
       else if (vy && anda(pos.x, ny)) { pos.y = ny; moveu = true; }
       if (!moveu && alvo) alvo = null;
