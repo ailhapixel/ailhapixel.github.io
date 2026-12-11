@@ -34,6 +34,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const chao = (x, y) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return 0;
     for (const r of BLOQ) if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) return 0;
     if (bloq3d && bloq3d[y * W + x]) return 0;                    // no 3D: carros, mesas, bancas e cercas dos prédios novos são sólidos
+    if (bloq3d && livre3d && livre3d[y * W + x]) return 1;        // no 3D: a faixa do lote fora da cerca vira corredor (11/12)
     return Math.round(px[(y * W + x) * 4] / 60); };
 
   // ---------- visual do boneco (fica guardado no aparelho) ----------
@@ -4566,7 +4567,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; a += d * 0.25; rumos.set(id, a); return a; };
   const lerPixels = im => { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
     const x = c.getContext("2d"); x.drawImage(im, 0, 0); return x.getImageData(0, 0, im.width, im.height).data; };
-  let bloqMapa = null;
+  let bloqMapa = null, livreMapa = null, livre3d = null;
   const MODELOS3D = { "Hospital": "hospital", "Padaria": "padaria", "Quartel dos Bombeiros": "bombeiros", "Mercado Público": "mercado", "Catedral": "catedral",
     "Escola da Ilha": "escola", "Escola Central": "escola2", "Delegacia": "delegacia", "Bar do Avaí": "avai", "Concessionária": "concessionaria", "Fazenda da Ilha": "fazenda",
     "Academia de Lutas": "academia", "Central de Segurança": "central", "Escritório de Entregas": "entregas", "Barraca do Peixe": "barraca", "Bella Pizza": "pizzaria",
@@ -4590,13 +4591,18 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
           if (ob) { const x0 = ob.x0 + 6, x1 = ob.x1 - 6, z1 = ob.y1 - 10, cx = (x0 + x1) / 2, rx0 = x1 - 10, rx1 = x1 - 2;
             marca(cx - 7, z1, cx + 7, z1 + 3); for (const s of [-1, 1]) { marca(cx + s * 9.3 - 0.4, z1 + 6.9, cx + s * 9.3 + 0.4, z1 + 7.7); marca(cx + s * 13 - 2.5, z1 + 4, cx + s * 13 + 2.5, z1 + 5.4); }
             marca(rx0 - 0.5, z1, rx0, z1 + 9); marca(rx1, z1, rx1 + 0.5, z1 + 9); marca((rx0 + rx1) / 2 - 3.4, z1 + 1.6, (rx0 + rx1) / 2 + 0.2, z1 + 5.6); }
-          bloqMapa = m; }
+          bloqMapa = m;
+          const lv = new Uint8Array(W * H);                     // 11/12: corredores entre as casas (a cerca agora fica colada no lote)
+          for (const c of casas) { const x0 = Math.round(c.bx) - 4, z0 = Math.round(c.by) - 3;
+            for (let z = z0 - 1; z <= z0 + 8; z++) for (let x = x0 - 1; x <= x0 + 8; x++) { if (x < 0 || z < 0 || x >= W || z >= H) continue;
+              if (x >= x0 && x <= x0 + 7 && z >= z0 && z <= z0 + 7) continue; lv[z * W + x] = 1; } }
+          livreMapa = lv; }
         R3.tamanho(innerWidth, innerHeight); pronto3d = true;
         montarMar3D();
       } catch (e) { montando3d = false; localStorage.removeItem("ilha_3d"); return avisar("😕 Esse aparelho não abriu o modo 3D. Continue no 2D!", 4500); }
       montando3d = false;
     }
-    modo3d = !!liga && pronto3d; bloq3d = modo3d ? bloqMapa : null;
+    modo3d = !!liga && pronto3d; bloq3d = modo3d ? bloqMapa : null; livre3d = modo3d ? livreMapa : null;
     $("tela3d").hidden = !modo3d; $("cam3d").hidden = !modo3d;
     $("b-3d").textContent = modo3d ? "🗺️2D" : "🧊3D";
     localStorage.setItem("ilha_3d", modo3d ? "1" : "0");
@@ -4887,9 +4893,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (Math.abs(m.bx - pos.x) > 170 || Math.abs(m.by - pos.y) > 220) continue;
       const x0 = Math.round(m.bx) - 4, z0 = Math.round(m.by) - 3;
       if (m.novo && R3.cercado) R3.cercado(x0, z0);                                   // casa de quem se cadastrou sozinho: cercadinho também
-      if (nv < 2) { R3.casa(x0 - 0.4, z0 - 0.4, x0 + 8.4, z0 + 7.2, 1, ["#b05434", "#8c3e2a", "#78463c", "#966e50", "#5a6e96"][(m.insta || "").length % 5]); continue; }
-      if (nv === 2) R3.casa(x0 - 0.4, z0 - 0.4, x0 + 8.4, z0 + 7.2, 2, "#c0503c");
-      else R3.predio(x0 - 0.6, z0 - 0.6, x0 + 8.6, z0 + 7.6, 20);
+      if (nv < 2) { R3.casa(x0 + 0.6, z0 + 0.2, x0 + 7.4, z0 + 6.4, 1, ["#b05434", "#8c3e2a", "#78463c", "#966e50", "#5a6e96"][(m.insta || "").length % 5]); continue; }
+      if (nv === 2) R3.casa(x0 + 0.6, z0 + 0.2, x0 + 7.4, z0 + 6.4, 2, "#c0503c");
+      else R3.predio(x0 + 0.4, z0 + 0.1, x0 + 7.6, z0 + 6.6, 20);
     }
   }
   const PX_POMBO = ["...#b", "#ccg.", ".##.."], COR_POMBO = { "#": "#8a8a98", c: "#a0a0b0", g: "#7a9a8a", b: "#e0a040" };
