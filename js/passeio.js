@@ -650,7 +650,14 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     avisar(`${info.emoji} Trabalhando! Salário de ${info.profNome}: ${info.salario} 🪙 a cada 1 minuto`);
   };
   // no PC, com a aba em segundo plano o desenho para (e o salário parava junto): este relógio continua pagando o trabalho parado
-  setInterval(() => { if (document.hidden && trab && !trab.patrulha && performance.now() - trab.t0 >= MINUTO) (trab.obra ? pagarObra() : pagar()); }, 5000);
+  // aba escondida no PC: o navegador freia setTimeout/setInterval (1 vez por minuto) e para o desenho; um Worker continua batendo a cada 1 s
+  function tickEscondido() {
+    if (!document.hidden) return;
+    if (trab && !trab.patrulha && performance.now() - trab.t0 >= MINUTO) (trab.obra ? pagarObra() : pagar());
+    if (pesca) logicaPesca(performance.now());
+    else if (pescaAuto && !terminandoPesca && performance.now() - ultimaPesca > 1300) jogarLinha(false);
+  }
+  try { new Worker("js/relogio.js").onmessage = tickEscondido; } catch (e) { setInterval(tickEscondido, 1000); }
   async function pagar() {
     if (pagando || !trab) return;
     if (trab.patrulha && trab.patrulha.andou < 40) { trab.t0 = performance.now(); trab.patrulha.andou = 0;
@@ -711,7 +718,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     pescaAuto = true; pescados = 0; pescaIni = performance.now(); pescaBonus = 0; jogarLinha(true);
   };
   const repescar = () => { if (pescaAuto) setTimeout(() => { if (pescaAuto && !pesca) jogarLinha(false); }, 1300); };
-  async function terminarPesca() {
+  let terminandoPesca = false, ultimaPesca = 0;
+  async function terminarPesca() { terminandoPesca = true; try { return await terminarPesca0(); } finally { terminandoPesca = false; ultimaPesca = performance.now(); } }
+  async function terminarPesca0() {
     const p = pesca; pesca = null;
     if (p.req) {                                   // logado: o banco sorteia e guarda na mochila
       const { data, error } = await p.req;
@@ -2657,7 +2666,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (modoDemo() && !logado()) { const d = demoXP(), g = XP_DEMO[acao] || 0; d.xp += g; d.camp.c[acao] = (d.camp.c[acao] || 0) + 1;
         localStorage.setItem("ilha_xp_demo", JSON.stringify(d)); meuXP = { ...d, nivel: nivelDe(d.xp) }; if (g) mostrarXP(g); }
       else if (logado()) { const { data, error } = await sb.rpc("xp_acao", { p_acao: acao }); if (error || !data) return;
-        meuXP = { ...meuXP, xp: data.xp, nivel: data.nivel, camp: data.camp }; if (data.ganho) mostrarXP(data.ganho); }
+        meuXP = { ...meuXP, xp: data.xp, nivel: data.nivel, camp: data.camp, hoje: data.hoje, teto: data.teto }; if (data.ganho) mostrarXP(data.ganho);
+        if (data.teto && data.hoje >= data.teto && !ganharXP.avisou) { ganharXP.avisou = true;     // limite de XP do dia (zera à meia-noite de Brasília)
+          avisar(`⭐ Você bateu o limite de XP de hoje (${data.teto.toLocaleString("pt-BR")} XP)! Moedas e peixes continuam valendo; o XP volta à meia-noite (horário de Brasília).`, 8000); } }
       else return;
       if (meuXP.nivel > antes) subiuNivel(meuXP.nivel);
     } catch (e) { }
@@ -2699,6 +2710,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     j2("🛂 Campanha do Passaporte", "");
     const ul = $("j2-lista"); ul.replaceChildren();
     ul.append(linha(`⭐ Nível ${n} · ${tituloDe(n)} · ${meuXP.xp} XP` + (n < 50 ? ` · faltam ${prox - meuXP.xp} para o nível ${n + 1}` : ""), []));
+    if (meuXP.teto) ul.append(linha(`📅 XP de hoje: ${Math.min(meuXP.hoje || 0, meuXP.teto)}/${meuXP.teto}` + ((meuXP.hoje || 0) >= meuXP.teto ? " · limite do dia atingido, volta à meia-noite (Brasília)" : " (limite por dia)"), []));
     const barra = document.createElement("div"); barra.className = "barra-xp"; barra.innerHTML = `<div style="width:${pct}%"></div>`; ul.append(barra);
     const tot = dados.moradores_total || dados.moradores.length;
     ul.append(linha(`✈️ Aeroporto: ${tot}/150 moradores${tot >= 150 ? " · LIBERADO!" : ` · faltam ${150 - tot}`} · ⛴️ Porto: viagens em breve`, []));
@@ -5198,7 +5210,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       hud(); setTimeout(() => avisar("🪙 +3 moedas de bônus pela tarefa da fazenda!", 3000), 1800);
     } catch (e) { }
   }
-  if (modoDemo()) { window.__faz = () => tarefaF; window.__ir = (x, y) => { alvo = { x, y }; }; window.__pos = () => pos; window.__dbg = () => ({ alvo, destino, dir: { ...dir }, auto: trav && trav.auto }); window.__parque = () => bichos; window.__bichos = () => BICHOS_FAZ.map(b => ({ tipo: b.tipo, ...posBichoFaz(b, performance.now() / 1000 - (b.pausa || 0)) })); }   // teste no PC
+  if (modoDemo()) { window.__faz = () => tarefaF; window.__ir = (x, y) => { alvo = { x, y }; }; window.__pos = () => pos; window.__neve = () => neveMontes; window.__perto = () => { let m = null, d = 1e9; for (const n of neveMontes) { const k = Math.hypot(n.x - pos.x, n.y - pos.y); if (k < d) { d = k; m = n; } } if (m) { pos.x = m.x + 2; pos.y = m.y; } return m; }; window.__dbg = () => ({ alvo, destino, dir: { ...dir }, auto: trav && trav.auto }); window.__parque = () => bichos; window.__bichos = () => BICHOS_FAZ.map(b => ({ tipo: b.tipo, ...posBichoFaz(b, performance.now() / 1000 - (b.pausa || 0)) })); }   // teste no PC
   function fazendaHUD() {
     if (!tarefaF || !trab) return;
     const tf = tarefaF, txt = tf.entregar ? "🧺 Leve até a barraca" : `${tf.txt}  ${tf.feitos}/${tf.n}`;
