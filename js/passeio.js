@@ -744,11 +744,14 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         pescaAuto = false; return avisar("⚠️ " + erroLoja(error) + (m.includes("MOCHILA") ? " · a pesca parou" : ""), 4500); }
       await lerMochila();
       pescaBonus = data.bonus || 0; if (data.moedas !== undefined && data.moedas !== null) { moedas = Number(data.moedas); hud(); }
+      let zerou = false;                                   // o banco é quem conta a pesca seguida: se ele zerou (30 s sem puxar, app em segundo plano), o botão acompanha
+      if (typeof data.minutos === "number") { const loc = Math.floor((performance.now() - pescaIni) / 60000);
+        if (data.minutos < loc) { zerou = loc >= 1; pescaIni = performance.now() - data.minutos * 60000; } }
       if (data.isca && equip.iscas) { equip.iscas[data.isca] = data.iscas_resto; if (data.iscas_resto === 0) setTimeout(() => avisar(`🪱 Acabou a isca (${catP(data.isca).nome.replace(" (20)", "")}). Compre mais na Barraca do Peixe 🛒`, 4000), 4600); }
       const lixo = /Bota|Chinelo|Garrafa/.test(data.nome); pescados++; ganharXP("pesca"); repescar();
       return avisar(lixo ? `${data.emoji} Puxou: ${data.nome}! Foi para a mochila (dá para descartar) 😅`
         : data.vendido ? `${data.emoji} ${data.nome}! Mochila cheia: vendido na hora (+${(+data.ganho).toFixed(2).replace(".", ",")} 🪙)${textoBonus(pescaBonus, 0)}`
-        : `${data.emoji} Você pescou: ${data.nome}! Está na sua mochila 🎒${textoBonus(pescaBonus, data.ganho)}`, 4500);
+        : `${data.emoji} Você pescou: ${data.nome}! Está na sua mochila 🎒${textoBonus(pescaBonus, data.ganho)}` + (zerou ? " · ⏱️ a pesca seguida zerou (ficou 30 s sem puxar peixe) e começou de novo" : ""), 4500);
     }
     const ch = chancesPesca(p.tipo);              // alto mar, vara, barco e isca: menos lixo e mais peixe raro (igual ao pesca_loja.sql)
     const r = Math.random(), lixo = r < ch.lixo, raro = !lixo && r < ch.lixo + ch.raro;
