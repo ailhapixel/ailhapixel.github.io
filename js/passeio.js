@@ -2709,8 +2709,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const prox = xpDoNivel(n + 1), atual = xpDoNivel(n), pct = n >= 50 ? 100 : Math.round(100 * (meuXP.xp - atual) / (prox - atual));
     j2("🛂 Campanha do Passaporte", "");
     const ul = $("j2-lista"); ul.replaceChildren();
-    ul.append(linha(`⭐ Nível ${n} · ${tituloDe(n)} · ${meuXP.xp} XP` + (n < 50 ? ` · faltam ${prox - meuXP.xp} para o nível ${n + 1}` : ""), []));
-    if (meuXP.teto) ul.append(linha(`📅 XP de hoje: ${Math.min(meuXP.hoje || 0, meuXP.teto)}/${meuXP.teto}` + ((meuXP.hoje || 0) >= meuXP.teto ? " · limite do dia atingido, volta à meia-noite (Brasília)" : " (limite por dia)"), []));
+    const teto = meuXP.teto || 3000, hj = Math.min(meuXP.hoje || 0, teto);
+    ul.append(linha(`⭐ Nível ${n} · ${tituloDe(n)} · ${meuXP.xp} XP` + (n < 50 ? ` · faltam ${prox - meuXP.xp} para o nível ${n + 1}` : "") +
+      ` (limite diário: ${hj.toLocaleString("pt-BR")} de ${teto.toLocaleString("pt-BR")})` + (hj >= teto ? " · ⏳ volta à meia-noite (Brasília)" : ""), []));
     const barra = document.createElement("div"); barra.className = "barra-xp"; barra.innerHTML = `<div style="width:${pct}%"></div>`; ul.append(barra);
     const tot = dados.moradores_total || dados.moradores.length;
     ul.append(linha(`✈️ Aeroporto: ${tot}/150 moradores${tot >= 150 ? " · LIBERADO!" : ` · faltam ${150 - tot}`} · ⛴️ Porto: viagens em breve`, []));
