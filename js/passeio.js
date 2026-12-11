@@ -2285,7 +2285,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
   // =====================================================================
   // 🎁 CAÇA AOS PRESENTES DE NATAL (natal_presentes.sql): o banco sorteia onde e quando cada presente cai.
-  // Dentro vem um item exclusivo e numerado (ex.: "Estrela Dourada #01"). 1 presente por pessoa por dia.
+  // Dentro vem um item exclusivo e numerado (ex.: "Estrela Dourada #01"). até 3 presentes por pessoa por dia (15 caem por dia).
   let presentes = [], presentesVistos = new Set(), presenteOcupado = false;
   const demoPresente = () => { const q = qsDemo.get("presente"); if (!q) return [];
     const abertos = JSON.parse(localStorage.getItem("ilha_presentes_demo") || "[]");
@@ -2354,13 +2354,13 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     let m;
     if (sb && !modoDemo()) { const { data, error } = await sb.rpc("presentes_mural"); if (!error) m = data; }
     if (!m) m = { achados: [], faltam_hoje: 6, faltam: 84, total: 84 };
-    j2("🎁 Caça aos Presentes de Natal", `Até 24/12 caem 6 presentes por dia na ilha, em horários e lugares secretos. Faltam ${m.faltam_hoje} hoje.`);
+    j2("🎁 Caça aos Presentes de Natal", `Até 24/12 caem 15 presentes por dia na ilha, em horários e lugares secretos. Faltam ${m.faltam_hoje} hoje.`);
     const ul = $("j2-lista"); ul.replaceChildren();
     ul.append(linha(`🎁 Já caíram ${m.total - m.faltam} de ${m.total} · ${presentes.length} perdido${presentes.length === 1 ? "" : "s"} agora`, []));
     if (!m.achados.length) ul.append(linha("Ninguém achou nenhum presente ainda. Será que vai ser você?", []));
     for (const a of m.achados.slice(0, 40)) ul.append(linha(`${a.emoji} ${a.item} · ${((porInsta[(a.insta || "").toLowerCase()] || {}).nome || a.insta)}${a.dourado ? " 🌟" : ""}`, []));
     ul.append(linha(`❄️ Montes de neve na cidade: ${neveMontes.length} · você já limpou ${neveMeu.metros} metros`, []));
-    $("j2-rodape").textContent = "Dentro de cada presente vem um item exclusivo e numerado. 1 por pessoa por dia.";
+    $("j2-rodape").textContent = "Dentro de cada presente vem um item exclusivo e numerado. Até 3 por pessoa por dia.";
   }
   $("b-presentes").onclick = abrirMuralPresentes;
   $("presente").onclick = abrirPresente;
