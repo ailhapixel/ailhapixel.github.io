@@ -16,7 +16,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const px = cx2.getImageData(0, 0, W, H).data;
   window.__chao = (x, y) => chao(x, y);
   let neveMontes = [], neveCarroOK = false, avisoAtolou = 0;      // ❄️ montes de neve (neve.sql); altura 3 atola carro e moto
-  function atolou(x, y) { if (!neveCarroOK || !dirigindo || barco) return false;
+  let tratorAte = 0;                                              // 🚜 trator limpa-neve alugado até (Date.now())
+  function atolou(x, y) { if (!neveCarroOK || !dirigindo || barco || tratorAte > Date.now()) return false;
     for (const m of neveMontes) if (m.altura >= 3 && Math.abs(m.x - x) < 3 && Math.abs(m.y - y) < 3) { const t = performance.now();
       if (t > avisoAtolou) { avisoAtolou = t + 4000; avisar("🚗❄️ Atolou na neve! Desça do carro e limpe a rua com a pá.", 3500); } return true; }
     return false; }
@@ -1482,9 +1483,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
 
   // ---------- veículos (comprados na Concessionária): andam mais rápido ----------
-  const VEIC = { "Bicicleta": 1.3, "Moto": 1.6, "Fusca": 1.8, "Carro esportivo": 2.2, "Viatura da GCM": 1.95, "Viatura da Segurança": 1.96, "Viatura da Polícia": 1.97 };
+  const VEIC = { "Trator limpa-neve": 1.45, "Bicicleta": 1.3, "Moto": 1.6, "Fusca": 1.8, "Carro esportivo": 2.2, "Viatura da GCM": 1.95, "Viatura da Segurança": 1.96, "Viatura da Polícia": 1.97 };
   let dirigindo = false;
-  const meuVeiculo = () => { if (trab && trab.patrulha) { const P0 = PATRULHA[trab.patrulha.k]; return { item: P0.viatura, emoji: P0.e }; }
+  const meuVeiculo = () => { if (tratorAte > Date.now()) return { item: "Trator limpa-neve", emoji: "🚜" }; if (trab && trab.patrulha) { const P0 = PATRULHA[trab.patrulha.k]; return { item: P0.viatura, emoji: P0.e }; }
     let m = null; for (const it of itens) if (VEIC[it.item] && (!m || VEIC[it.item] > VEIC[m.item])) m = it; return m; };
   $("dirigir").onclick = () => { const v = meuVeiculo(); if (!v) return; dirigindo = !dirigindo;
     avisar(dirigindo ? `${v.emoji} Bora de ${v.item}! ${VEIC[v.item].toFixed(1).replace(".", ",")}x mais rápido` : "🚶 Andando a pé", 3000); forcar = true; };
@@ -2356,8 +2357,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (modoDemo()) { if (!lerNeve.demo) { lerNeve.demo = true; const n = +(qsDemo.get("neve") || 0);
         const salvo = JSON.parse(localStorage.getItem("ilha_neve_demo") || "null");
         if (salvo && !qsDemo.get("neveNova")) neveMontes = salvo;
-        else { neveMontes = []; let id = 1; for (let k = 0; k < 400 && neveMontes.length < (n > 1 ? n : 30); k++) {
-          const x = Math.round(pos.x + (Math.random() - 0.5) * 90), y = Math.round(pos.y + (Math.random() - 0.5) * 90);
+        else { neveMontes = []; let id = 1; const R = n > 60 ? 220 : 90; for (let k = 0; k < 6000 && neveMontes.length < (n > 1 ? n : 30); k++) {
+          const x = Math.round(pos.x + (Math.random() - 0.5) * R), y = Math.round(pos.y + (Math.random() - 0.5) * R);
           if (chao(x, y) === 1 && !neveMontes.some(m => Math.hypot(m.x - x, m.y - y) < 6)) neveMontes.push({ id: id++, x, y, altura: 1 + (Math.random() * 3 | 0) }); } }
         neveMeu = JSON.parse(localStorage.getItem("ilha_neve_meu_demo") || '{"metros":0,"resgates":0}'); } return; }
     if (!sb) return; const { data, error } = await sb.rpc("neve_lista"); if (!error && Array.isArray(data)) neveMontes = data;
@@ -2410,7 +2411,44 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     } finally { paOcupada = false; }
   }
   $("resgate-neve").onclick = resgatarNeve;
+  // 🚜 POSTO LIMPA-NEVE (neve_trator.sql): abre com 120+ montes; trator por 30 moedas e 5 min; passa por cima = limpa o monte inteiro
+  const POSTO = { x: 20, y: 302 }, LIMITE_NEVE = 120;
+  const postoAberto = () => neveMontes.length >= LIMITE_NEVE;
+  const noPosto = () => !sala && !barco && Math.hypot(POSTO.x - pos.x, POSTO.y + 5 - pos.y) < 9;
+  let avisoPosto = false, tratorOcupado = false, proxTrator = 0;
+  async function alugarTrator() {
+    if (tratorAte > Date.now()) { tratorAte = 0; dirigindo = false; forcar = true; if (logado()) sb.rpc("devolver_trator"); return avisar("🚜 Trator devolvido. Obrigado por ajudar a ilha!", 3000); }
+    if (!postoAberto()) return avisar("🚜 O posto só abre quando a ilha passa de 120 montes de neve.", 3500);
+    if (modoDemo() && !logado()) tratorAte = Date.now() + 5 * 60000;
+    else if (!logado()) return avisar("🔗 Entre com o seu @ para dirigir o trator.", 3500);
+    else { const { data, error } = await sb.rpc("pegar_trator"); if (error) return avisar("⚠️ " + (/function/.test(error.message) ? "O posto ainda não está ligado." : error.message.replace(/^[A-Z_]+: /, "")), 4000);
+      tratorAte = new Date(data.ate).getTime(); lerMoedas(); }
+    dirigindo = true; forcar = true; avisar("🚜 Trator ligado! Passe por cima dos montes de neve para limpar. 5 minutos!", 4000);
+  }
+  $("trator").onclick = alugarTrator;
+  async function tratorLimpa(m) {
+    tratorOcupado = true;
+    try {
+      let r;
+      if (modoDemo() && !logado()) { neveMontes = neveMontes.filter(x => x !== m); neveMeu.metros += m.altura; r = { limpou: m.altura };
+        localStorage.setItem("ilha_neve_demo", JSON.stringify(neveMontes)); localStorage.setItem("ilha_neve_meu_demo", JSON.stringify(neveMeu)); }
+      else { const { data, error } = await sb.rpc("limpar_neve_trator", { p_id: m.id, p_x: Math.round(pos.x), p_y: Math.round(pos.y) });
+        if (error) { if (/SEM_MONTE/.test(error.message)) neveMontes = neveMontes.filter(x => x.id !== m.id);
+          else if (/SEM_TRATOR/.test(error.message)) { tratorAte = 0; dirigindo = false; avisar("🚜 O aluguel do trator acabou.", 3000); } return; }
+        r = data; neveMeu = { metros: data.metros, resgates: data.resgates }; neveMontes = neveMontes.filter(x => x.id !== m.id); }
+      for (let k = 0; k < 26; k++) neveFx.push({ x: m.x + (Math.random() - 0.5) * 3, y: m.y + (Math.random() - 0.5) * 3, vx: (Math.random() - 0.5) * 14, vy: -6 - Math.random() * 8, t: 0 });
+      const pres = presentesNeve(); avisar(`🚜 +${r.limpou} metros! ${pres ? "🎁 " + pres + " presente(s) na Prefeitura" : "faltam " + (20 - neveMeu.metros % 20) + " para o próximo presente"}`, 2500);
+    } finally { tratorOcupado = false; }
+  }
   function botoesNeve(agora) {
+    if (postoAberto() && !avisoPosto && temporadaNeve()) { avisoPosto = true; setTimeout(() => avisar(`🚨 NEVE DEMAIS NA ILHA (${neveMontes.length} montes)! A Prefeitura abriu o 🚜 Posto Limpa-Neve. Ajude a limpar!`, 8000), 4000); }
+    const tr = tratorAte > Date.now();
+    if (!tr && tratorAte) { tratorAte = 0; dirigindo = false; forcar = true; avisar("🚜 Acabou o tempo do trator. Valeu pela ajuda!", 3500); }
+    $("trator").hidden = !(tr || (postoAberto() && noPosto()));
+    if (tr) { const s = Math.max(0, Math.ceil((tratorAte - Date.now()) / 1000)); $("trator").textContent = `🚜 Trator ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} · devolver`; }
+    else if (!$("trator").hidden) $("trator").textContent = "🚜 Alugar trator limpa-neve (30 🪙 · 5 min)";
+    if (tr && !tratorOcupado && agora > proxTrator) { const m = neveMontes.find(m => Math.hypot(m.x - pos.x, m.y - pos.y) < 4.5);
+      if (m) { proxTrator = agora + 900; tratorLimpa(m); } }
     const pm = montePerto();
     if (!pm && paAuto) { paAuto = false; avisar("❄️ Pá guardada. Ande até outro monte de neve para continuar.", 2500); }
     $("pa").hidden = !pm;
@@ -2429,7 +2467,15 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       const x = (f.x + Math.sin(flocosT * 0.8 + f.f) * 0.012) * tela.width, y = f.y * tela.height;
       ctx.beginPath(); ctx.arc(x, y, f.r, 0, 6.283); ctx.fill(); }
   }
+  function desenharPosto2D(agora) {
+    if (!postoAberto()) return; const sx = (POSTO.x - camX) * F, sy = (POSTO.y - camY) * F; if (sx < -80 || sy < -80 || sx > tela.width + 80 || sy > tela.height + 80) return;
+    ctx.fillStyle = "#c86a1a"; ctx.fillRect(sx - 4 * F, sy - 3 * F, 8 * F, 5 * F); ctx.fillStyle = "#2a2a30"; ctx.fillRect(sx - 3 * F, sy - 0.5 * F, 6 * F, 2.5 * F);
+    ctx.fillStyle = Math.sin(agora / 150) > 0 ? "#ffd23a" : "#f08a20"; ctx.fillRect(sx - 0.6 * F, sy - 4 * F, 1.2 * F, F);
+    ctx.font = `${Math.round(F * 3)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText("🚜", sx + 6 * F, sy + 2 * F);
+    ctx.font = `bold ${Math.max(9, Math.round(F * 1.4))}px monospace`; ctx.fillStyle = "#fff0a0"; ctx.fillText("POSTO LIMPA-NEVE", sx, sy - 5 * F);
+  }
   function desenharNeve2D(dt) {
+    desenharPosto2D(performance.now());
     for (const m of neveMontes) { const sx = (m.x - camX) * F, sy = (m.y - camY) * F; if (sx < -40 || sy < -40 || sx > tela.width + 40 || sy > tela.height + 40) continue;
       const r = F * (1.3 + m.altura * 0.55);
       ctx.fillStyle = "#c8d8ec"; ctx.beginPath(); ctx.ellipse(sx, sy + r * 0.15, r, r * 0.55, 0, 0, 6.283); ctx.fill();
@@ -2441,6 +2487,12 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     neveFx = neveFx.filter(p => p.t < 0.7);
   }
   function neve3D(dt) {
+    if (postoAberto() && Math.abs(POSTO.x - pos.x) < 160 && Math.abs(POSTO.y - pos.y) < 200) { const x = POSTO.x, z = POSTO.y, t = performance.now() / 1000;
+      R3.caixa(x - 5, 0, z - 4, x + 5, 4.5, z + 1, "#c86a1a"); R3.caixa(x - 5.3, 4.5, z - 4.3, x + 5.3, 5, z + 1.3, "#7a3a12");
+      R3.caixa(x - 3.5, 0, z + 0.9, x + 3.5, 3.4, z + 1.05, "#2a2a30"); R3.caixa(x - 4.6, 5, z - 0.4, x + 4.6, 6.4, z - 0.2, "#ffd23a");
+      R3.luzCaixa(x - 0.5, 5, z - 0.5, x + 0.5, 6, z + 0.5, Math.sin(t * 6) > 0 ? "#ffb020" : "#ff6010", 120);
+      if (!(tratorAte > Date.now())) R3.veiculo(1.45, x + 8, 0, z + 2, Math.PI / 2, false);
+      const p = R3.proj(x, 7.5, z); if (p) { ctx.font = "bold 12px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillStyle = "#000c"; ctx.fillRect(p.x - 66, p.y - 13, 132, 18); ctx.fillStyle = "#ffd23a"; ctx.fillText("🚜 POSTO LIMPA-NEVE", p.x, p.y); } }
     for (const m of neveMontes) { if (Math.abs(m.x - pos.x) > 160 || Math.abs(m.y - pos.y) > 200) continue;
       const a = m.altura, k = m.id * 1.7;
       R3.elip(m.x, 0, m.y, 1.4 + a * 0.6, 0.45 + a * 0.4, 1.2 + a * 0.5, k, "#eef4fc");
@@ -3328,6 +3380,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const ev = lugares.find(l => l.nome === "Espaço de Eventos");
     if (ev) out.push({ nome: "Karaokê (no Espaço de Eventos)", x: (ev.x0 + ev.x1) / 2, y: (ev.y0 + ev.y1) / 2 + 2, e: "🎤" });
     const shL = lugares.find(l => l.nome === "Obra do Shopping");
+    if (typeof postoAberto === "function" && postoAberto()) out.push({ nome: "🚨 Posto Limpa-Neve", x: POSTO.x, y: POSTO.y + 6, e: "🚜" });
     if (shL) out.push({ nome: "Loja de Roupas (no Shopping)", x: (shL.x0 + shL.x1) / 2, y: shL.y1 + 2, e: "👕" });
     const sh = lugares.find(l => l.nome === "Obra do Shopping");
     if (sh) out.push({ nome: "Cinema (no Shopping)", x: (sh.x0 + sh.x1) / 2, y: (sh.y0 + sh.y1) / 2 + 2, e: "🎬" });
@@ -4735,7 +4788,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     $("casa").hidden = !pc;
     if (pc) $("casa").textContent = `🏗️ Virar ${NOME_NIVEL[nivelMeu() + 1]} (${CUSTO_CASA[nivelMeu()]} 🪙)`;
     const mv = meuVeiculo(); if (!mv) dirigindo = false;
-    $("dirigir").hidden = !mv || barco || !!pesca || (!!trab && !trab.patrulha) || !!sala || !!fute;
+    $("dirigir").hidden = !mv || barco || !!pesca || (!!trab && !trab.patrulha) || !!sala || !!fute || tratorAte > Date.now();
     if (mv) $("dirigir").textContent = dirigindo ? "🚶 Andar a pé" : `${mv.emoji} Ir de ${mv.item}`;
     $("pombo").hidden = !pomboPerto();
     $("entregar").hidden = !(naPrefeitura() && qtdPombos() > 0);

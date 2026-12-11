@@ -1743,7 +1743,7 @@ window.Ilha3D = (function () {
       luzCaixa(ax - 0.35, y + 0.85, az - 0.35, ax + 0.35, y + 1.45, az + 0.35, "#fff6d0", 170); }
   }
   const VEIC = { 1.3: ["#2a8a4a", "bici"], 1.6: ["#d83c3c", "moto"], 1.8: ["#3a7ac8", "carro"], 2.2: ["#e83030", "esporte"],
-    1.95: ["#f4f4f8", "viatura_gcm"], 1.96: ["#1c1c22", "viatura_seg"], 1.97: ["#f4f4f8", "viatura_pm"] };
+    1.45: ["#f08a20", "trator"], 1.95: ["#f4f4f8", "viatura_gcm"], 1.96: ["#1c1c22", "viatura_seg"], 1.97: ["#f4f4f8", "viatura_pm"] };
   function veiculo(mult, x, y, z, ang, souEu) {          // souEu: vai junto com o boneco (não é cortado pelo furo)
     const g = souEu ? eu : dyn, v = VEIC[mult] || VEIC[1.3], B = (x0, y0, z0, x1, y1, z1, c) => caixaR(g, x, y, z, ang, x0, y0, z0, x1, y1, z1, c);
     const roda = (zz, r) => B(-0.35, 0, zz - r, 0.35, r * 2, zz + r, "#18181c");
@@ -1753,6 +1753,16 @@ window.Ilha3D = (function () {
       B(-0.15, 1.2, 1.8, 0.15, 3.2, 2.1, "#888898"); B(-1.0, 3.0, 1.8, 1.0, 3.25, 2.1, "#888898");   // guidão
       if (v[1] === "moto") { B(-0.3, 1.6, 2.1, 0.3, 2.1, 2.2, "#fff6c0"); farois(x, y + 0.6, z, ang, [0], 1.7); }
       return v[1] === "moto" ? 1.2 : 1.1;
+    }
+    if (v[1] === "trator") {                                                      // 🚜 trator limpa-neve: rodas grandes atrás, cabine, lâmina na frente, giroflex âmbar
+      const t = performance.now() / 1000;
+      for (const s of [-1, 1]) { B(s * 1.7 - 0.5, 0, -2.2, s * 1.7 + 0.5, 2.6, -0.6, "#18181c"); B(s * 1.6 - 0.4, 0, 1.0, s * 1.6 + 0.4, 1.6, 2.2, "#18181c"); }
+      B(-1.2, 1.0, -2.0, 1.2, 2.4, 2.6, v[0]); B(-1.3, 2.4, -2.1, 1.3, 4.6, -0.2, v[0]); B(-1.15, 2.9, -2.0, 1.15, 4.2, -0.3, "#9ad0f0");
+      B(-1.4, 4.6, -2.2, 1.4, 4.85, -0.1, "#2a2a30"); B(-2.6, 0.1, 3.0, 2.6, 1.7, 3.4, "#ffd23a"); B(-2.6, 0.1, 3.0, 2.6, 0.4, 3.6, "#c8c8d0");
+      B(-0.3, 1.0, 2.5, 0.3, 1.4, 3.0, "#30303a"); B(0.4, 2.4, 1.4, 0.7, 3.6, 1.7, "#30303a");
+      caixaR(g, x, y, z, ang, -0.35, 4.85, -1.3, 0.35, 5.4, -0.8, Math.sin(t * 8) > 0 ? "#ffb020" : "#ff6010", 254);
+      farois(x, y + 0.4, z, ang, [-0.9, 0.9], 3.0);
+      return 2.4;
     }
     if (v[1] === "viatura_gcm" || v[1] === "viatura_seg" || v[1] === "viatura_pm") {   // viatura da patrulha: pintura, faixa, giroflex piscando
       const pm = v[1] === "viatura_pm", gcm = v[1] === "viatura_gcm" || pm, alto = 1.9, t = performance.now() / 1000;
