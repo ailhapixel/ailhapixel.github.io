@@ -26,7 +26,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     for (const m of neveMontes) if (m.altura >= 3 && Math.abs(m.x - x) < 3 && Math.abs(m.y - y) < 3) { const t = performance.now();
       if (t > avisoAtolou) { avisoAtolou = t + 4000; avisar("🚗❄️ Atolou na neve! Desça do carro e limpe a rua com a pá.", 3500); } return true; }
     return false; }
-  const BLOQ = []; let bloq3d = null;                  // bloq3d: mapa dos objetos sólidos do 3D (só vale no modo 3D)                                   // terrenos com prédio só no desenho (Estádio e Shopping prontos): ninguém atravessa, nem de carro
+  const MISTERIO = { x: 91.5, y: 394.5, r: 3.6, h: 7.5 };        // ❓ caixa misteriosa no Parque da Lagoa (entre o lago e o Hospital; surpresa do usuário)
+  const BLOQ = [[88, 391, 95, 398]]; let bloq3d = null;                  // bloq3d: mapa dos objetos sólidos do 3D (só vale no modo 3D)                                   // terrenos com prédio só no desenho (Estádio e Shopping prontos): ninguém atravessa, nem de carro
   const chao = (x, y) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return 0;
     for (const r of BLOQ) if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) return 0;
     if (bloq3d && bloq3d[y * W + x]) return 0;                    // no 3D: carros, mesas, bancas e cercas dos prédios novos são sólidos
@@ -338,6 +339,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     return l._m;
   }
   function infoPerto() {
+    if (!sala && Math.hypot(pos.x - MISTERIO.x, pos.y - MISTERIO.y) < 12) return "❓ Uma caixa misteriosa apareceu no parque... ninguém sabe o que tem dentro. Ainda.";
     if (sala) return "📍 " + sala.def.nome + (sentado ? "" : " · ande até os móveis para interagir");
     if (barco) return "⛵ Navegando no mar da ilha";
     let melhor = null, dm = 9;
@@ -2572,6 +2574,42 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const t = performance.now(); rastro = rastro.filter(r => t - r.t < 6000);
     for (const r of rastro) R3.caixa(r.x - 0.25, y, r.y - 0.08, r.x + 0.25, y + 0.03, r.y + 0.08, "#ffffff");
   }
+
+  // ❓ CAIXA MISTERIOSA (Parque da Lagoa): preta, laços vermelhos, ponto de interrogação dourado
+  const PERGUNTA = [".###.", "#...#", "....#", "...#.", "..#..", ".....", "..#.."];
+  function misterio2D(agora) {
+    const M = MISTERIO, sx = (M.x - camX) * F, sy = (M.y - camY) * F; if (sx < -80 || sy < -80 || sx > tela.width + 80 || sy > tela.height + 80) return;
+    const r = M.r * F, pul = Math.sin(agora / 400) * F * 0.15;
+    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(sx - r + F * 0.6, sy - r + F * 0.6, r * 2, r * 2);
+    ctx.fillStyle = "#121216"; ctx.fillRect(sx - r, sy - r - pul, r * 2, r * 2);
+    ctx.fillStyle = "#d0202a"; ctx.fillRect(sx - F * 0.55, sy - r - pul, F * 1.1, r * 2); ctx.fillRect(sx - r, sy - F * 0.55 - pul, r * 2, F * 1.1);
+    ctx.beginPath(); ctx.ellipse(sx - F * 1.1, sy - pul - F * 0.6, F * 1.2, F * 0.7, -0.5, 0, 6.283); ctx.ellipse(sx + F * 1.1, sy - pul - F * 0.6, F * 1.2, F * 0.7, 0.5, 0, 6.283); ctx.fill();
+    ctx.font = `bold ${Math.round(F * 3.6)}px monospace`; ctx.textAlign = "center"; ctx.fillStyle = "#ffd23a";
+    ctx.shadowColor = "#ffd23a"; ctx.shadowBlur = 10 + Math.sin(agora / 300) * 6; ctx.fillText("?", sx, sy - r - F * 1.2 - Math.abs(Math.sin(agora / 500)) * F); ctx.shadowBlur = 0;
+  }
+  function misterio3D(agora) {
+    const M = MISTERIO; if (Math.abs(M.x - pos.x) > 180 || Math.abs(M.y - pos.y) > 220) return;
+    const t = agora / 1000, x = M.x, z = M.y, r = M.r, h = M.h;
+    R3.caixa(x - r, 0, z - r, x + r, h, z + r, "#131318");                                         // caixa preta
+    R3.caixa(x - r - 0.25, h, z - r - 0.25, x + r + 0.25, h + 1.2, z + r + 0.25, "#18181e");        // tampa
+    for (const s of [-1, 1]) { R3.caixa(x - 0.35, 0, z + s * r - 0.05, x + 0.35, h + 1.25, z + s * r + s * 0.06, "#d0202a");   // fitas vermelhas nos 4 lados
+      R3.caixa(x + s * r - 0.05, 0, z - 0.35, x + s * r + s * 0.06, h + 1.25, z + 0.35, "#d0202a"); }
+    R3.caixa(x - 0.6, h + 1.2, z - r - 0.3, x + 0.6, h + 1.35, z + r + 0.3, "#d0202a"); R3.caixa(x - r - 0.3, h + 1.2, z - 0.6, x + r + 0.3, h + 1.35, z + 0.6, "#d0202a");
+    R3.elip(x - 1.3, h + 2.1, z, 1.5, 0.75, 0.6, 0.5, "#e02a34"); R3.elip(x + 1.3, h + 2.1, z, 1.5, 0.75, 0.6, -0.5, "#e02a34"); R3.elip(x, h + 1.9, z, 0.6, 0.6, 0.6, 0, "#b81822");   // laço
+    // "?" dourado em cada face da caixa (pixels pequenos)
+    const px = 0.95, py = 0.8;
+    for (let j = 0; j < 7; j++) for (let i = 0; i < 5; i++) if (PERGUNTA[j][i] === "#") { const u = (i - 2) * px, v = h * 0.5 + (3 - j) * py;
+      R3.caixa(x + u - px / 2, v - py / 2, z + r + 0.02, x + u + px / 2, v + py / 2, z + r + 0.16, "#ffd23a");
+      R3.caixa(x - u - px / 2, v - py / 2, z - r - 0.16, x - u + px / 2, v + py / 2, z - r - 0.02, "#ffd23a");
+      R3.caixa(x + r + 0.02, v - py / 2, z - u - px / 2, x + r + 0.16, v + py / 2, z - u + px / 2, "#ffd23a");
+      R3.caixa(x - r - 0.16, v - py / 2, z + u - px / 2, x - r - 0.02, v + py / 2, z + u + px / 2, "#ffd23a"); }
+    // "?" grande flutuando e girando em cima, com brilho
+    const yy = h + 6 + Math.sin(t * 1.6) * 0.6, a = t * 0.9, P = 0.8;
+    for (let j = 0; j < 7; j++) for (let i = 0; i < 5; i++) if (PERGUNTA[j][i] === "#") { const u = (i - 2) * P, v = yy + (3 - j) * P;
+      R3.caixaR(x, 0, z, a, u - P / 2, v - P / 2, -0.35, u + P / 2, v + P / 2, 0.35, "#ffd23a"); }
+    R3.luzCaixa(x - 2.5, h + 2.5, z - 2.5, x + 2.5, yy + 4, z + 2.5, "#ffd23a", 40 + Math.sin(t * 3) * 15);
+    R3.poca(x, z, r * 2.2, "#ffd23a", 60);
+  }
   // ---------- desenho da sala ----------
   function desenharSala(agora) {
     const d = sala.def;
@@ -4734,7 +4772,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         bicho3D("pombo", q.x, Math.abs(Math.sin(agora / 180 + p.fase)) * 0.3, q.y, Math.cos(agora / 1300 + p.fase) > 0 ? Math.PI / 2 : -Math.PI / 2, agora / 1000, true, 0, 0, 1.4); }
       for (const a of ARV) { const n = frutasN[a.id] || 0; if (!n || Math.abs(a.x - pos.x) > 140 || Math.abs(a.y - pos.y) > 180) continue;
         [[-2, -2], [2, -1], [0, 2]].slice(0, n).forEach(([dx, dy]) => R3.caixa(a.x + dx * 1.3 - 0.5, 3.0, a.y + dy * 1.3 - 0.5, a.x + dx * 1.3 + 0.5, 4.0, a.y + dy * 1.3 + 0.5, FRUTA_COR[a.fruta] || "#e04040")); }   // frutas penduradas embaixo da copa
-      casas3D(); mar3D(agora); presentes3D(agora); neve3D(dt); gelo3D();
+      casas3D(); mar3D(agora); presentes3D(agora); neve3D(dt); gelo3D(); misterio3D(agora);
       { const lc = lugares.find(l => l.nome === "Catedral");                                   // pombinhos ciscando na frente da Catedral
         if (lc && Math.abs((lc.x0 + lc.x1) / 2 - pos.x) < 120 && Math.abs(lc.y1 - pos.y) < 150) { const t = agora / 1000, cx = (lc.x0 + lc.x1) / 2;
           [[-7, -1.5], [-4.5, 0.2], [5, -0.8], [8, 0.6], [-11, -4]].forEach(([dx, dz], k) => {
@@ -4907,7 +4945,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (alvo) { ctx.strokeStyle = "#ffcd50"; ctx.lineWidth = 2; ctx.strokeRect((alvo.x - camX) * F - 4, (alvo.y - camY) * F - 4, 8, 8); }
     const naTela = bichos.filter(b => Math.abs(b.x - pos.x) < tela.width / F && Math.abs(b.y - pos.y) < tela.height / F);
     naTela.filter(b => b.y <= pos.y).forEach(b => desenharBicho(b, agora));
-    desenharCasas(); desenharObra(agora); desenharRede(); desenharFrutas(); desenharGelo2D(agora); desenharPombos(agora); desenharNeve2D(dt); desenharPresentes(agora);
+    desenharCasas(); desenharObra(agora); desenharRede(); desenharFrutas(); desenharGelo2D(agora); misterio2D(agora); desenharPombos(agora); desenharNeve2D(dt); desenharPresentes(agora);
     desenharOutros(agora, c, o => !o.sa);
     let topo = sy - 9 * c;
     if (barco && embarcado) { const b = Math.sin(agora / 1000 * 3) * F * 0.3; boneco(sx, sy - F + b, c); topo = sy - 9 * F + b; }
