@@ -16,6 +16,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const px = cx2.getImageData(0, 0, W, H).data;
   window.__chao = (x, y) => chao(x, y);
   let neveMontes = [], neveCarroOK = false, avisoAtolou = 0;      // ❄️ montes de neve (neve.sql); altura 3 atola carro e moto
+  let meuXP = { xp: 0, nivel: 1, camp: { cap: 1, c: {} }, passaporte: null };   // ⭐ nível e 🛂 campanha (passaporte.sql)
+  const meuNivelTxt = () => meuXP.nivel > 1 ? " ⭐" + meuXP.nivel : "";
   let patins = false, gelV = { x: 0, y: 0 }, rastro = [];             // ⛸️ patinando no lago congelado
   const LAGO = { x0: 13, y0: 369, x1: 62, y1: 420 };
   const lagoCongelado = () => { const d = new Date(), m = d.getMonth() + 1, dia = d.getDate(); return (m === 12 && dia >= 10) || (m === 1 && dia <= 6) || /neve=|gelo=1/.test(location.search); };
@@ -661,7 +663,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         moedas = Number(data); }
       else { const v = vitAgora(), meia = v && (v.fome === 0 || v.sede === 0);
         moedas = Math.round((moedas + trab.info.salario / (meia ? 2 : 1)) * 100) / 100; localStorage.setItem("ilha_moedas_demo", moedas); }
-      if (trab) { trab.t0 = performance.now(); hud(); bonusDoProdutor(); const v2 = vitAgora(), meia2 = v2 && (v2.fome === 0 || v2.sede === 0);
+      if (trab) { trab.t0 = performance.now(); hud(); bonusDoProdutor(); ganharXP("trabalho"); const v2 = vitAgora(), meia2 = v2 && (v2.fome === 0 || v2.sede === 0);
         avisar(`${trab.info.emoji} +${fmt(moedas - antes)} 🪙 por 1 minuto ${trab.info.acao}!` + (meia2 ? " (metade: coma e beba algo!)" : "") + ` Você tem ${fmt(moedas)} 🪙`, 4500);
         if (/bichinhos/.test(trab.info.acao)) bichos.forEach(b => { if (Math.hypot(b.x - pos.x, b.y - pos.y) < 25) b.carinho = 1.6; }); }
     } finally { pagando = false; }
@@ -718,7 +720,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       await lerMochila();
       pescaBonus = data.bonus || 0; if (data.moedas !== undefined && data.moedas !== null) { moedas = Number(data.moedas); hud(); }
       if (data.isca && equip.iscas) { equip.iscas[data.isca] = data.iscas_resto; if (data.iscas_resto === 0) setTimeout(() => avisar(`🪱 Acabou a isca (${catP(data.isca).nome.replace(" (20)", "")}). Compre mais na Barraca do Peixe 🛒`, 4000), 4600); }
-      const lixo = /Bota|Chinelo|Garrafa/.test(data.nome); pescados++; repescar();
+      const lixo = /Bota|Chinelo|Garrafa/.test(data.nome); pescados++; ganharXP("pesca"); repescar();
       return avisar(lixo ? `${data.emoji} Puxou: ${data.nome}! Foi para a mochila (dá para descartar) 😅`
         : data.vendido ? `${data.emoji} ${data.nome}! Mochila cheia: vendido na hora (+${(+data.ganho).toFixed(2).replace(".", ",")} 🪙)${textoBonus(pescaBonus, 0)}`
         : `${data.emoji} Você pescou: ${data.nome}! Está na sua mochila 🎒${textoBonus(pescaBonus, data.ganho)}`, 4500);
@@ -734,7 +736,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (ganhoD) { moedas = Math.round((moedas + ganhoD) * 100) / 100; localStorage.setItem("ilha_moedas_demo", moedas); hud(); }
       await lerMochila(); }
     else if (!lixo) { peixes++; localStorage.setItem("ilha_peixes", peixes); hud(); }
-    pescados++; repescar();
+    pescados++; ganharXP("pesca"); repescar();
     avisar(lixo ? `Puxou ${nomeP}! Não foi dessa vez 😅` : `🐟 Você pescou: ${nomeP}!` + (vendidoD ? " Mochila cheia: vendido na hora" : modoDemo() ? " Está na mochila 🎒" : " (entre com o seu @ para ganhar moedas)") + textoBonus(pescaBonus, ganhoD), 4500);
   }
   function desenharPesca(sx, sy, c, agora) {
@@ -1166,7 +1168,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (logado()) { const { data, error } = await sb.rpc("comprar", { p_id: p.id }); if (error) throw error; moedas = Number(data); }
       else if (modoDemo()) { if (moedas < p.preco) throw new Error("SEM_MOEDAS"); demoDar(p.nome, p.emoji); moedas -= p.preco; localStorage.setItem("ilha_moedas_demo", moedas); }
       else throw new Error("ENTRE");
-      avisar(`🛍️ Você comprou: ${p.emoji} ${p.nome}! Está na sua mochila 🎒`); await abrirLoja(id); }]]));
+      avisar(`🛍️ Você comprou: ${p.emoji} ${p.nome}! Está na sua mochila 🎒`); ganharXP("compra"); await abrirLoja(id); }]]));
   }
   function naBarraca() { if (sala || fute || barco || pesca || trab) return false; const ls = lugares.filter(l => l.nome === "Barraca do Peixe");
     return ls.some(l => pos.x >= l.x0 - 7 && pos.x <= l.x1 + 7 && pos.y >= l.y0 - 7 && pos.y <= l.y1 + 7); }
@@ -1234,7 +1236,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const agoraR = performance.now(), eraP = !!o.p, eraEmb = o.emb;
     if (!eraP && m.p) o.pIni = agoraR;
     if (eraP && !m.p) o.pegouEm = agoraR;               // terminou de pescar: mostra o peixe pulando
-    o.bx = num(m.bx, 0, W) ? m.bx : null; o.by = num(m.by, 0, H) ? m.by : null;
+    o.bx = num(m.bx, 0, W) ? m.bx : null; o.by = num(m.by, 0, H) ? m.by : null; o.nv = Number.isInteger(m.nv) && m.nv > 1 && m.nv <= 50 ? m.nv : 0;
     Object.assign(o, { id: m.id, x: m.x, y: m.y, vx: num(m.vx, -1, 1) ? m.vx : 0, vy: num(m.vy, -1, 1) ? m.vy : 0,
       ax: num(m.ax, 0, W) ? m.ax : null, ay: num(m.ay, 0, H) ? m.ay : null, b: !!m.b, p: !!m.p,
       t: typeof m.t === "string" ? m.t.slice(0, 4) : "", ol: m.ol === -1 ? -1 : 1,
@@ -1298,7 +1300,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
     const m = { id, x: r1(pos.x), y: r1(pos.y), vx: r2(dir.x), vy: r2(dir.y), ax: alvo ? r1(alvo.x) : null, ay: alvo ? r1(alvo.y) : null,
       b: barco ? 1 : 0, p: pesca ? 1 : 0, t: trab ? trab.info.emoji : atividade && agora < atividade.ate ? atividade.e : "", v: [vis.pele, vis.cabelo, vis.roupa], ol: olhando };
-    if (sala) m.sa = sala.id; if (sentado) m.st = 1; const tt = minhaTattoo(); if (tt) m.tt = tt; const ac = meuAcessorio(); if (ac) m.ac = ac;
+    if (meuXP.nivel > 1) m.nv = meuXP.nivel; if (sala) m.sa = sala.id; if (sentado) m.st = 1; const tt = minhaTattoo(); if (tt) m.tt = tt; const ac = meuAcessorio(); if (ac) m.ac = ac;
     if (trab && sala && minhaMateria !== null) m.lo = minhaMateria;
     if (pesca) { m.bx = r1(pesca.bx); m.by = r1(pesca.by); }
     const vm = dirigindo ? meuVeiculo() : null; if (vm) { m.ve = vm.emoji; m.vm = VEIC[vm.item]; }
@@ -1361,7 +1363,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       const icone = o.emo && agora < o.emoAte ? o.emo : o.t;
       if (icone) { ctx.font = `${Math.max(16, F * 3.5)}px sans-serif`; ctx.textAlign = "center";
         ctx.fillText(icone, sx, topo - 26 - (nm.cargo ? 18 : 0) - Math.abs(Math.sin(agora / 250)) * F * 1.5); }
-      etiqueta(sx, topo - 4, nm.nome + (o.tt ? " " + o.tt : ""));
+      etiqueta(sx, topo - 4, nm.nome + (o.tt ? " " + o.tt : "") + (o.nv ? " ⭐" + o.nv : ""));
       if (nm.cargo) etiqueta(sx, topo - 22, nm.cargo);
     }
   }
@@ -1688,7 +1690,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     else { const dd = JSON.parse(localStorage.getItem("ilha_missoes_demo") || "null") || { resg: {}, seq: 2 }; dd.resg[id] = 1;
       const todas = DEMO_MISSOES.every(([k]) => dd.resg[k]); r = { ganho: 15, bonus: todas ? 10 * Math.min(7, dd.seq + 1) : 0, seq: todas ? dd.seq + 1 : dd.seq, todas };
       if (todas) dd.seq++; localStorage.setItem("ilha_missoes_demo", JSON.stringify(dd)); moedas += r.ganho + r.bonus; localStorage.setItem("ilha_moedas_demo", moedas); }
-    hud();
+    hud(); ganharXP("missao");
     avisar(r.todas && r.bonus ? `🔥 Missões do dia completas! Sequência de ${r.seq} dia${r.seq > 1 ? "s" : ""} · +${r.ganho + r.bonus} 🪙` : `🎁 Missão concluída! +${r.ganho} 🪙`, 4500);
     await abrirMissoes();
   }
@@ -1919,7 +1921,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       else { const falta = 35000 - (performance.now() - entrega.t0);
         if (falta > 0) throw new Error(`CEDO: chegou rápido demais! Espere ${Math.ceil(falta / 1000)} segundos.`);
         ganho = /entregador/.test(sem(profissao || "")) ? 5 : 2.5; moedas = Math.round((moedas + ganho) * 100) / 100; localStorage.setItem("ilha_moedas_demo", moedas); }
-      avisar(`📦 Entregue para ${entrega.nome}! +${fmt(ganho)} 🪙 · Volte ao Escritório de Entregas para pegar outra`, 5500);
+      avisar(`📦 Entregue para ${entrega.nome}! +${fmt(ganho)} 🪙 · Volte ao Escritório de Entregas para pegar outra`, 5500); ganharXP("entrega");
       entrega = null; destino = null; hud();
     } catch (e) { const m = String(e && e.message || e);
       if (m.includes("CEDO")) avisar("⏱️ " + m.replace(/^.*CEDO: /, ""), 3500);
@@ -2308,7 +2310,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         r = data; }
       presentes = presentes.filter(x => x.id !== p.id);
       try { if (canal && conectado) canal.send({ type: "broadcast", event: "presente", payload: { id: p.id } }); } catch (e) { }
-      await lerMochila(); confete(r.dourado); jingle();
+      await lerMochila(); confete(r.dourado); jingle(); ganharXP("presente");
       j2(r.dourado ? "🌟 PRESENTE DOURADO!" : "🎁 Você abriu um presente!", "Item exclusivo e numerado: não existe à venda e é só seu.");
       const ul = $("j2-lista"); ul.replaceChildren();
       const big = document.createElement("div"); big.className = "premio-presente";
@@ -2392,6 +2394,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
           paAuto = false; return avisar("⚠️ " + (/function/.test(t) ? "A limpeza de neve ainda não está ligada." : t.replace(/^[A-Z_]+: /, "")), 4000); }
         r = data; neveMeu = { metros: r.metros, resgates: r.resgates };
         if (r.altura <= 0) neveMontes = neveMontes.filter(x => x.id !== m.id); else m.altura = r.altura; }
+      ganharXP("neve");
       for (let k = 0; k < 14; k++) neveFx.push({ x: m.x + (Math.random() - 0.5) * 2, y: m.y + (Math.random() - 0.5) * 2, vx: (Math.random() - 0.5) * 8, vy: -4 - Math.random() * 6, t: 0 });
       const falta = 20 - (neveMeu.metros % 20), pres = presentesNeve();
       avisar(pres ? `❄️ +1 metro limpo! 🎁 Você tem ${pres} presente${pres > 1 ? "s" : ""} para buscar na Prefeitura!` : `❄️ +1 metro limpo · faltam ${falta} para o próximo presente na Prefeitura`, 3000);
@@ -2407,7 +2410,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         if (r.item) { const l = demoMochila(); l.push({ item: r.item, emoji: "❄️", qtd: 1 }); salvarDemo(l); } }
       else { const { data, error } = await sb.rpc("resgatar_neve"); if (error) return avisar("⚠️ " + (error.message || "").replace(/^[A-Z_]+: /, ""), 4000);
         r = data; neveMeu.resgates++; }
-      await lerMochila(); lerMoedas(); confete(!!r.item); jingle();
+      await lerMochila(); lerMoedas(); confete(!!r.item); jingle(); ganharXP("resgate_neve");
       j2("🎁 Presente da Prefeitura", "Obrigado por limpar a neve da ilha! ❄️");
       const ul = $("j2-lista"); ul.replaceChildren();
       const big = document.createElement("div"); big.className = "premio-presente"; big.innerHTML = `<div class="e"></div><div class="n"></div><div class="d"></div>`;
@@ -2619,6 +2622,124 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     R3.luzCaixa(x - 8, h + 10, z - 8, x + 8, yy + 12, z + 8, "#ffd23a", 35 + Math.sin(t * 3) * 12);
     R3.poca(x, z, Math.max(rx, rz) * 1.5, "#ffd23a", 45);
   }
+
+  // =====================================================================
+  // ⭐ NÍVEL DO MORADOR + 🛂 CAMPANHA DO PASSAPORTE (passaporte.sql). O Prefeito Leandro dá as missões na Prefeitura.
+  const nivelDe = x => Math.min(50, Math.floor((1 + Math.sqrt(1 + 8 * Math.max(0, x) / 100)) / 2));
+  const xpDoNivel = n => 100 * n * (n - 1) / 2;
+  const TITULOS = [[50, "Lenda da Ilha"], [40, "Ídolo da Ilha"], [30, "Lenda Local"], [20, "Figura da Ilha"], [15, "Veterano"], [10, "Trabalhador"], [6, "Cidadão"], [3, "Morador"], [1, "Novato"]];
+  const tituloDe = n => TITULOS.find(t => n >= t[0])[1];
+  const XP_DEMO = { pesca: 6, trabalho: 20, entrega: 30, missao: 40, compra: 4, gol: 15, surf: 10, neve: 5, presente: 120, resgate_neve: 30 };
+  const CAPS = [null,
+    { t: "Capítulo 1 · Recém-chegado", fala: "Bem-vindo à ilha! Antes de tudo, mostre que você sabe se virar por aqui.", tarefas: [["pesca", 5, "🎣 Pescar 5 peixes"], ["trabalho", 3, "💼 Trabalhar 3 minutos"], ["compra", 1, "🛍️ Comprar 1 coisa em qualquer loja"]], premio: "+50 🪙 e +200 XP" },
+    { t: "Capítulo 2 · Cidadão", fala: "Agora você precisa do seu RG da Ilha. Chegue ao nível 3 e pague a taxa aqui na Prefeitura.", nivel: 3, taxa: 30, premio: "🪪 RG da Ilha e +150 XP" },
+    { t: "Capítulo 3 · Trabalhador", fala: "Quem quer passaporte precisa provar que trabalha. Mostre serviço!", tarefas: [["trabalho", 15, "💼 Trabalhar 15 minutos"], ["pesca", 20, "🎣 Pescar 20 peixes"], ["entrega", 2, "📦 Fazer 2 entregas (Escritório de Entregas)"]], premio: "+100 🪙 e +500 XP" },
+    { t: "Capítulo 4 · O Passaporte", fala: "Em breve teremos outras ilhas e cidades. A hora de tirar o passaporte já começou! Nível 10, taxa de 300 🪙 e uma entrevista.", nivel: 10, taxa: 300, quiz: true, premio: "🛂 Passaporte da Ilha numerado e +1000 XP" }];
+  const QUIZ = [["Quem é o prefeito da ilha?", ["Fernando", "Tokyo", "Leandro", "Juninho"]], ["Qual foi a primeira obra construída pelos moradores?", ["Shopping", "Estádio", "Usina", "Aeroporto"]],
+    ["De qual time é o estádio da ilha?", ["Figueirense", "Grêmio", "Flamengo", "Avaí"]], ["Quantas profissões dá para escolher no cadastro?", ["1", "2", "3", "5"]],
+    ["Onde dá para patinar no gelo no Natal?", ["Na praia", "Na Lagoa congelada", "No Shopping", "No Mercado"]]];
+  const demoXP = () => JSON.parse(localStorage.getItem("ilha_xp_demo") || "null") || { xp: 0, camp: { cap: 1, c: {} }, passaporte: null };
+  async function lerNivel() {
+    if (modoDemo() && !logado()) { const d = demoXP(); meuXP = { ...d, nivel: nivelDe(d.xp) }; return; }
+    if (!logado()) return; const { data, error } = await sb.rpc("meu_nivel"); if (!error && data) meuXP = { ...data, nivel: data.nivel || nivelDe(data.xp) };
+  }
+  setTimeout(() => lerNivel().catch(() => {}), 1500);
+  function mostrarXP(g) { const d = document.createElement("div"); d.className = "xp-voa"; d.textContent = `+${g} XP`; document.body.append(d); setTimeout(() => d.remove(), 1400); }
+  function subiuNivel(n) { confete(n % 5 === 0); jingle(); forcar = true;
+    avisar(`⭐ SUBIU PARA O NÍVEL ${n}! Agora você é: ${tituloDe(n)}`, 6000); }
+  async function ganharXP(acao) {
+    try {
+      const antes = meuXP.nivel;
+      if (modoDemo() && !logado()) { const d = demoXP(), g = XP_DEMO[acao] || 0; d.xp += g; d.camp.c[acao] = (d.camp.c[acao] || 0) + 1;
+        localStorage.setItem("ilha_xp_demo", JSON.stringify(d)); meuXP = { ...d, nivel: nivelDe(d.xp) }; if (g) mostrarXP(g); }
+      else if (logado()) { const { data, error } = await sb.rpc("xp_acao", { p_acao: acao }); if (error || !data) return;
+        meuXP = { ...meuXP, xp: data.xp, nivel: data.nivel, camp: data.camp }; if (data.ganho) mostrarXP(data.ganho); }
+      else return;
+      if (meuXP.nivel > antes) subiuNivel(meuXP.nivel);
+    } catch (e) { }
+  }
+  const capPronto = () => { const cap = (meuXP.camp || {}).cap || 1, C = CAPS[cap]; if (!C) return false; const k = (meuXP.camp || {}).c || {};
+    return (!C.tarefas || C.tarefas.every(([a, n]) => (k[a] || 0) >= n)) && (!C.nivel || meuXP.nivel >= C.nivel); };
+  async function concluirCap(resp) {
+    const cap = (meuXP.camp || {}).cap || 1, C = CAPS[cap];
+    let r;
+    if (modoDemo() && !logado()) { const d = demoXP();
+      if (C.quiz && JSON.stringify(resp) !== "[2,0,3,1,1]") return avisar("❌ REPROVADO na entrevista: alguma resposta está errada. Tente de novo em 10 minutos.", 5000);
+      if (C.taxa) { if (moedas < C.taxa) return avisar(`🪙 A taxa é ${C.taxa} moedas.`, 3500); moedas -= C.taxa; localStorage.setItem("ilha_moedas_demo", moedas); }
+      d.xp += [0, 200, 150, 500, 1000][cap]; d.camp = { cap: cap + 1, c: {} };
+      if (cap === 2) demoDar("RG da Ilha", "🪪");
+      if (cap === 4) { d.passaporte = 7; demoDar("Passaporte da Ilha Nº 007", "🛂"); }
+      localStorage.setItem("ilha_xp_demo", JSON.stringify(d)); r = { premio: C.premio, passaporte: d.passaporte }; meuXP = { ...d, nivel: nivelDe(d.xp) }; }
+    else { const { data, error } = await sb.rpc("concluir_capitulo", { p_resp: resp || null });
+      if (error) return avisar("⚠️ " + (/function/.test(error.message) ? "A campanha ainda não está ligada." : error.message.replace(/^[A-Z_]+: /, "")), 5000);
+      r = data; meuXP = { ...meuXP, xp: data.xp, nivel: data.nivel, camp: data.camp, passaporte: data.passaporte }; moedas = Number(data.moedas); }
+    hud(); await lerMochila(); confete(cap === 4); jingle(); forcar = true;
+    if (cap === 4) return abrirPassaporte();
+    avisar(`🏛️ ${C.t} concluído! Você ganhou: ${r.premio}`, 6000); abrirCampanha();
+  }
+  function abrirPassaporte() {
+    const n = String(meuXP.passaporte || 0).padStart(3, "0");
+    j2("🛂 PASSAPORTE DA ILHA", "Você é um dos primeiros cidadãos com passaporte. Em breve: outras ilhas e cidades!");
+    const ul = $("j2-lista"); ul.replaceChildren();
+    const big = document.createElement("div"); big.className = "premio-presente passaporte";
+    big.innerHTML = `<div class="e">🛂</div><div class="n"></div><div class="d"></div>`;
+    big.querySelector(".n").textContent = `Passaporte da Ilha Nº ${n}`;
+    big.querySelector(".d").textContent = `${nome} · ⭐ nível ${meuXP.nivel} (${tituloDe(meuXP.nivel)}) · ${meuInsta() || ""}`;
+    ul.append(big);
+    $("j2-rodape").textContent = "⛴️ O porto e as viagens abrem em breve. Só embarca quem tem passaporte!";
+  }
+  async function abrirCampanha() {
+    await lerNivel();
+    const cap = (meuXP.camp || {}).cap || 1, C = CAPS[cap], k = (meuXP.camp || {}).c || {}, n = meuXP.nivel;
+    const prox = xpDoNivel(n + 1), atual = xpDoNivel(n), pct = n >= 50 ? 100 : Math.round(100 * (meuXP.xp - atual) / (prox - atual));
+    j2("🛂 Campanha do Passaporte", "");
+    const ul = $("j2-lista"); ul.replaceChildren();
+    ul.append(linha(`⭐ Nível ${n} · ${tituloDe(n)} · ${meuXP.xp} XP` + (n < 50 ? ` · faltam ${prox - meuXP.xp} para o nível ${n + 1}` : ""), []));
+    const barra = document.createElement("div"); barra.className = "barra-xp"; barra.innerHTML = `<div style="width:${pct}%"></div>`; ul.append(barra);
+    const tot = dados.moradores_total || dados.moradores.length;
+    ul.append(linha(`✈️ Aeroporto: ${tot}/150 moradores${tot >= 150 ? " · LIBERADO!" : ` · faltam ${150 - tot}`} · ⛴️ Porto: viagens em breve`, []));
+    if (!C) { ul.append(linha(`🎉 Campanha completa! Você tem o Passaporte Nº ${String(meuXP.passaporte || 0).padStart(3, "0")}`, [["🛂 Ver passaporte", abrirPassaporte]])); }
+    else {
+      ul.append(linha(`🏛️ ${C.t}`, []));
+      ul.append(linha(`🗣️ Prefeito Leandro: "${C.fala}"`, []));
+      for (const [a, q, txt] of C.tarefas || []) ul.append(linha(`${(k[a] || 0) >= q ? "✅" : "⬜"} ${txt} · ${Math.min(q, k[a] || 0)}/${q}`, []));
+      if (C.nivel) ul.append(linha(`${n >= C.nivel ? "✅" : "⬜"} ⭐ Chegar ao nível ${C.nivel} · você está no ${n}`, []));
+      if (C.taxa) ul.append(linha(`🪙 Taxa: ${C.taxa} moedas (você tem ${fmt(moedas)})`, []));
+      ul.append(linha(`🎁 Prêmio: ${C.premio}`, []));
+      const sels = [];
+      if (C.quiz && capPronto()) { ul.append(linha("🛃 Entrevista da imigração: responda certo as 5 perguntas", []));
+        QUIZ.forEach(([pg, ops], i) => { const li = document.createElement("li"); li.className = "quiz";
+          const lb = document.createElement("div"); lb.textContent = `${i + 1}. ${pg}`; const se = document.createElement("select");
+          se.append(new Option("escolha...", "-1")); ops.forEach((o, j) => se.append(new Option(o, j))); sels.push(se); li.append(lb, se); ul.append(li); }); }
+      const perto = naPrefeitura() || pertoPrefeito();
+      if (capPronto()) ul.append(linha(perto ? "Tudo pronto! Conclua aqui com o Prefeito:" : "Tudo pronto! Vá até o Prefeito Leandro na frente da Prefeitura 🏛️❗",
+        perto ? [[C.quiz ? "🛂 Fazer a entrevista" : "✅ Concluir capítulo", () => concluirCap(C.quiz ? sels.map(s => +s.value) : null)]] : [["🧭 Ir até lá", () => { $("janela2").hidden = true; irPara({ nome: "Prefeito Leandro", x: PREFEITO.x, y: PREFEITO.y + 4, e: "🏛️" }); }]]));
+    }
+    if (sb) { const { data } = await sb.rpc("passaportes_lista"); if (Array.isArray(data) && data.length) {
+      ul.append(linha("🛂 Primeiros passaportes da ilha:", []));
+      for (const p of data.slice(0, 10)) ul.append(linha(`   Nº ${String(p.num).padStart(3, "0")} · ${((porInsta[(p.insta || "").toLowerCase()] || {}).nome || p.insta)}`, [])); } }
+    $("j2-rodape").textContent = "⭐ Tudo dá XP: pescar, trabalhar, entregas, gols, surf, neve, presentes e missões do dia.";
+  }
+  $("b-passaporte").onclick = abrirCampanha;
+  // 🏛️ o Prefeito Leandro fica na frente da Prefeitura, com ❗ quando tem capítulo para entregar
+  const PREFEITO = { x: 44, y: 309.5 };
+  const pertoPrefeito = () => !sala && !barco && Math.hypot(PREFEITO.x - pos.x, PREFEITO.y - pos.y) < 8;
+  $("prefeito").onclick = abrirCampanha;
+  function botoesPrefeito() { const p = pertoPrefeito(); $("prefeito").hidden = !p;
+    if (p) $("prefeito").textContent = capPronto() ? "❗ Falar com o Prefeito: capítulo pronto!" : "🏛️ Falar com o Prefeito Leandro"; }
+  const VIS_PREF = { pele: 1, cabelo: 0, roupa: 0 };
+  function prefeito2D(agora) {
+    const sx = (PREFEITO.x - camX) * F, sy = (PREFEITO.y - camY) * F; if (sx < -40 || sy < -60 || sx > tela.width + 40 || sy > tela.height + 40) return;
+    const c = Math.max(2, Math.round(F * 0.6));
+    boneco(sx, sy, c, { v: VIS_PREF, ol: 1, b: false, ps: 0, an: false, tt: "", ac: ";;;terno;" });
+    etiqueta(sx, sy - 9 * c - 4, "Prefeito Leandro"); ctx.font = `${Math.round(F * 2.6)}px sans-serif`; ctx.textAlign = "center";
+    ctx.fillText(capPronto() || ((meuXP.camp || {}).cap || 1) === 1 ? "❗" : "🏛️", sx, sy - 9 * c - 20 - Math.abs(Math.sin(agora / 250)) * F);
+  }
+  function prefeito3D(agora) {
+    if (Math.abs(PREFEITO.x - pos.x) > 160 || Math.abs(PREFEITO.y - pos.y) > 200) return;
+    const [x, y, z] = boneco3D("prefeito", PREFEITO.x, PREFEITO.y, { v: [VIS_PREF.pele, VIS_PREF.cabelo, VIS_PREF.roupa], ac: ";;;terno;", ang: 0, ps: 0, an: false }, false);
+    rotulos3D([x, y, z], "Prefeito Leandro", "", capPronto() || ((meuXP.camp || {}).cap || 1) === 1 ? "❗" : "🏛️", false, agora);
+  }
   // ---------- desenho da sala ----------
   function desenharSala(agora) {
     const d = sala.def;
@@ -2672,7 +2793,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         const topo = sy - 9 * c, ic = o.emo && agora < o.emoAte ? o.emo : o.t;
         if (ic) { ctx.font = `${Math.max(16, G * 3.5)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText(ic, sx, topo - 26 - (it.nm.cargo ? 18 : 0) - Math.abs(Math.sin(agora / 250)) * G * 1.5); }
         if (o.t === "🎤") notas(sx, topo, agora, G);
-        etiqueta(sx, topo - 4, it.nm.nome + (o.tt ? " " + o.tt : "")); if (it.nm.cargo) etiqueta(sx, topo - 22, it.nm.cargo);
+        etiqueta(sx, topo - 4, it.nm.nome + (o.tt ? " " + o.tt : "") + (o.nv ? " ⭐" + o.nv : "")); if (it.nm.cargo) etiqueta(sx, topo - 22, it.nm.cargo);
       }
     }
     if (sala.id === "estadio") narracaoHUD(Math.min(tela.height - 300, oy + (d.h + 3) * G));
@@ -2872,6 +2993,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const s = surf; if (s.fim) return; s.fim = true; s.fimEm = performance.now();
     if (s.pts > recordeSurf) { recordeSurf = s.pts; localStorage.setItem("ilha_surf_rec", recordeSurf); }
     s.msg = `${porque} ${s.pts} ponto${s.pts === 1 ? "" : "s"} · seu recorde: ${recordeSurf}`;
+    if (s.pts >= 3) ganharXP("surf");
     if (s.oficial) { const { data, error } = await sb.rpc("fim_surf", { p_pontos: s.pts });
       if (!error && data) { s.msg = `${porque} ${data.pontos} pontos · recorde da semana: ${data.recorde} 🏆` + (data.ganho > 0 ? ` · +${fmt(data.ganho)} 🪙` : data.hoje >= 20 ? " · limite de 20 🪙 hoje" : "");
         if (data.ganho > 0) { moedas = Number(data.moedas); hud(); } } }
@@ -3057,6 +3179,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   async function pagarGol() {
     if (!logado()) { if (modoDemo()) { moedas = Math.round((moedas + 3) * 100) / 100; localStorage.setItem("ilha_moedas_demo", moedas); hud(); }
       return avisar(modoDemo() ? "⚽ GOLAÇO! +3 🪙" : "⚽ GOLAÇO! Entre com o seu @ para ganhar moedas pelos gols", 3500); }
+    ganharXP("gol");
     try { const { data, error } = await sb.rpc("gol_estadio"); if (error) return avisar("⚽ GOLAÇO! " + erroImersao(error), 3500);
       if (data.moedas !== undefined && data.moedas !== null) { moedas = Number(data.moedas); hud(); }
       avisar(data.ganho > 0 ? `⚽ GOLAÇO! +${fmt(data.ganho)} 🪙 · ${data.gols_semana} gol${data.gols_semana > 1 ? "s" : ""} na semana`
@@ -4781,7 +4904,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         bicho3D("pombo", q.x, Math.abs(Math.sin(agora / 180 + p.fase)) * 0.3, q.y, Math.cos(agora / 1300 + p.fase) > 0 ? Math.PI / 2 : -Math.PI / 2, agora / 1000, true, 0, 0, 1.4); }
       for (const a of ARV) { const n = frutasN[a.id] || 0; if (!n || Math.abs(a.x - pos.x) > 140 || Math.abs(a.y - pos.y) > 180) continue;
         [[-2, -2], [2, -1], [0, 2]].slice(0, n).forEach(([dx, dy]) => R3.caixa(a.x + dx * 1.3 - 0.5, 3.0, a.y + dy * 1.3 - 0.5, a.x + dx * 1.3 + 0.5, 4.0, a.y + dy * 1.3 + 0.5, FRUTA_COR[a.fruta] || "#e04040")); }   // frutas penduradas embaixo da copa
-      casas3D(); mar3D(agora); presentes3D(agora); neve3D(dt); gelo3D(); misterio3D(agora);
+      casas3D(); mar3D(agora); presentes3D(agora); neve3D(dt); gelo3D(); misterio3D(agora); prefeito3D(agora);
       { const lc = lugares.find(l => l.nome === "Catedral");                                   // pombinhos ciscando na frente da Catedral
         if (lc && Math.abs((lc.x0 + lc.x1) / 2 - pos.x) < 120 && Math.abs(lc.y1 - pos.y) < 150) { const t = agora / 1000, cx = (lc.x0 + lc.x1) / 2;
           [[-7, -1.5], [-4.5, 0.2], [5, -0.8], [8, 0.6], [-11, -4]].forEach(([dx, dz], k) => {
@@ -4827,11 +4950,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (o.p && o.bx !== null && o.bx !== undefined) pesca3D(cab, o.bx, o.by, agora - (o.pIni || agora), agora);
       if (o.pegouEm && agora - o.pegouEm < 900) { const t = (agora - o.pegouEm) / 900, p = R3.proj(cab[0], cab[1] + Math.sin(t * Math.PI) * 4, cab[2]);
         if (p) { ctx.font = "20px sans-serif"; ctx.textAlign = "center"; ctx.fillText("🐟", p.x, p.y); } }
-      rotulos3D(cab, nm.nome + (o.tt ? " " + o.tt : ""), nm.cargo, o.emo && agora < o.emoAte ? o.emo : o.t, o.t === "🎤", agora);
+      rotulos3D(cab, nm.nome + (o.tt ? " " + o.tt : "") + (o.nv ? " ⭐" + o.nv : ""), nm.cargo, o.emo && agora < o.emoAte ? o.emo : o.t, o.t === "🎤", agora);
     }
     if (pesca) pesca3D(cabEu, pesca.bx, pesca.by, agora - pesca.t0, agora, fisgaMs());
     const ic = meuEmo && agora - meuEmo.t < 3500 ? meuEmo.e : trab ? trab.info.emoji : atividade && agora < atividade.ate ? atividade.e : "";
-    rotulos3D(cabEu, nome + (minhaTattoo() ? " " + minhaTattoo() : ""), cargo, ic, !!(atividade && atividade.e === "🎤" && agora < atividade.ate), agora);
+    rotulos3D(cabEu, nome + (minhaTattoo() ? " " + minhaTattoo() : "") + meuNivelTxt(), cargo, ic, !!(atividade && atividade.e === "🎤" && agora < atividade.ate), agora);
     const mc3 = !sala && casaMinha();
     if (mc3) { const nv = niveis[meuInsta()] || 1, pp = R3.proj(mc3.x, nv >= 3 ? 30 : nv === 2 ? 17 : 12, mc3.y); if (pp) placaCasa(pp.x, pp.y, agora); }
     if (sala) desenharVozSala();
@@ -4936,7 +5059,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (pertoBicho) $("carinho").textContent = `❤️ Fazer carinho ${pertoBicho.art || "no"} ${pertoBicho.nome}`;
     const inf = pertoBicho && agora > infoAte ? `${EMOJI[pertoBicho.tipo]} ${pertoBicho.nome} · morador do Parque da Lagoa` : infoPerto();
     if (agora > infoAte && inf !== ultimaInfo) { $("info").textContent = inf; ultimaInfo = inf; }
-    botoesNeve(agora); botoesPatins();
+    botoesNeve(agora); botoesPatins(); botoesPrefeito();
     { const pp = presentePerto(); $("presente").hidden = !pp; if (pp) $("presente").textContent = pp.dourado ? "🌟 ABRIR PRESENTE DOURADO!" : "🎁 ABRIR PRESENTE!"; }
     if (surf) for (const b of document.querySelectorAll(".acoes button")) if (b.id !== "surf") b.hidden = true;   // surfando: só o botão de sair
 
@@ -4954,7 +5077,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (alvo) { ctx.strokeStyle = "#ffcd50"; ctx.lineWidth = 2; ctx.strokeRect((alvo.x - camX) * F - 4, (alvo.y - camY) * F - 4, 8, 8); }
     const naTela = bichos.filter(b => Math.abs(b.x - pos.x) < tela.width / F && Math.abs(b.y - pos.y) < tela.height / F);
     naTela.filter(b => b.y <= pos.y).forEach(b => desenharBicho(b, agora));
-    desenharCasas(); desenharObra(agora); desenharRede(); desenharFrutas(); desenharGelo2D(agora); misterio2D(agora); desenharPombos(agora); desenharNeve2D(dt); desenharPresentes(agora);
+    desenharCasas(); desenharObra(agora); desenharRede(); desenharFrutas(); desenharGelo2D(agora); misterio2D(agora); prefeito2D(agora); desenharPombos(agora); desenharNeve2D(dt); desenharPresentes(agora);
     desenharOutros(agora, c, o => !o.sa);
     let topo = sy - 9 * c;
     if (barco && embarcado) { const b = Math.sin(agora / 1000 * 3) * F * 0.3; boneco(sx, sy - F + b, c); topo = sy - 9 * F + b; }
@@ -4970,7 +5093,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       ctx.fillText(trab.info.emoji, sx, topo - 26 - Math.abs(Math.sin(agora / 250)) * F * 2 - (cargo ? 18 : 0)); }
     if (meuEmo && agora - meuEmo.t < 3500) { ctx.font = `${Math.max(16, F * 3.5)}px sans-serif`; ctx.textAlign = "center";
       ctx.fillText(meuEmo.e, sx, topo - 26 - (cargo ? 18 : 0) - (trab ? 24 : 0) - Math.abs(Math.sin(agora / 250)) * F * 1.5); }
-    etiqueta(sx, topo - 4, nome + (minhaTattoo() ? " " + minhaTattoo() : ""));
+    etiqueta(sx, topo - 4, nome + (minhaTattoo() ? " " + minhaTattoo() : "") + meuNivelTxt());
     if (cargo) etiqueta(sx, topo - 22, cargo);
     $("emos").hidden = !souId();
     const mc2 = !sala && casaMinha();
