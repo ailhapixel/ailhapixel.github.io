@@ -18,6 +18,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   let neveMontes = [], neveCarroOK = false, avisoAtolou = 0;      // ❄️ montes de neve (neve.sql); altura 3 atola carro e moto
   let meuXP = { xp: 0, nivel: 1, camp: { cap: 1, c: {} }, passaporte: null };   // ⭐ nível e 🛂 campanha (passaporte.sql)
   const meuNivelTxt = () => meuXP.nivel > 1 ? " ⭐" + meuXP.nivel : "";
+  let trav = null;                                                  // ⛴️ travessia em andamento (Terra Nova)
   let patins = false, gelV = { x: 0, y: 0 }, rastro = [];             // ⛸️ patinando no lago congelado
   const LAGO = { x0: 13, y0: 369, x1: 62, y1: 420 };
   const lagoCongelado = () => { const d = new Date(), m = d.getMonth() + 1, dia = d.getDate(); return (m === 12 && dia >= 10) || (m === 1 && dia <= 6) || /neve=|gelo=1/.test(location.search); };
@@ -242,7 +243,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   let barco = false, sala = null, sentado = null, atividade = null, fute = null, surf = null, obraAt = null, cctv = null, arcade = null, treinoT = null;   // sala = dentro de um lugar; fute = jogando futevôlei
   if (!pos || ![1, 3].includes(chao(pos.x, pos.y))) pos = { ...inicio };
   const ok = v => barco ? (v === 2 || v === 3) : (v === 1 || v === 3);
-  const anda = (x, y) => sala ? salaAnda(x, y) : patins ? gelo(x - 1, y) && gelo(x + 1, y) && gelo(x, y - 1)
+  const anda = (x, y) => sala ? salaAnda(x, y) : trav && barco ? navTrav(x, y) : patins ? gelo(x - 1, y) && gelo(x + 1, y) && gelo(x, y - 1)
     : (barco && lagoCongelado() && naLagoaRet(x, y)) ? false : ok(chao(x - 1, y)) && ok(chao(x + 1, y)) && ok(chao(x, y - 1)) && !atolou(x, y);
   let dir = { x: 0, y: 0 }, alvo = null, passo = 0, olhando = 1;
   const VEL = 26;                                     // pixels do mundo por segundo
@@ -2826,7 +2827,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (m) { $("cortar").textContent = coletaAuto === "madeira" ? `🪓 Cortando... ${cargaTot()}/${CARGA_MAX} (parar)` : `🪓 Cortar madeira · ${cargaTot()}/${CARGA_MAX}`;
       $("quebrar").textContent = coletaAuto === "pedra" ? `⛏️ Quebrando... ${cargaTot()}/${CARGA_MAX} (parar)` : `⛏️ Quebrar pedra`;
       if (coletaAuto && agora > proxColeta) { proxColeta = agora + 5000; coletar(coletaAuto); } }
-    const pt = noPortoTN() && tn.local === "ilha" && !trav; $("embarcar-tn").hidden = !pt;
+    const pt = noPortoTN() && tn.local === "ilha" && !trav; $("embarcar-tn").hidden = !pt; if (trav) $("acao").hidden = true;
     if (pt) $("embarcar-tn").textContent = `⛴️ Travessia para Terra Nova (20 min) · 🪵${tn.carga.madeira || 0} 🪨${tn.carga.pedra || 0}`;
   }
   function madeireira2D(agora) {
@@ -2906,31 +2907,34 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       data.forEach((c, k) => ul.append(linha(`   ${k + 1}º ${((porInsta[(c.insta || "").toLowerCase()] || {}).nome || c.insta)} · 🪵 ${c.madeira} 🪨 ${c.pedra}`, []))); } }
     $("j2-rodape").textContent = `Sua carga: 🪵 ${tn.carga.madeira || 0} 🪨 ${tn.carga.pedra || 0} · máximo ${CARGA_MAX} por viagem`;
   }
-  // ---- ⛴️ a travessia (tela própria; só anda com o jogo aberto) ----
-  let trav = null;
+  // ---- ⛴️ a travessia: no MAR DE VERDADE do 3D (mesma água da costa), navegação livre, só uma seta apontando o destino ----
+  // o tempo só anda com o jogo aberto e com o barco andando (rumo à seta = mais rápido); o mar aberto "dá a volta" para nunca acabar
+  const MAR_X0 = () => W + 110, MAR_X1 = () => W + 430, MAR_Y = 480;
   async function comecarTravessia() {
     if (trav) return;
-    if (modoDemo() && !logado()) {
-      if (tn.local !== "mar") { tn.dir = tn.local === "nova" ? "volta" : "ida"; tn.local = "mar"; tn.nav = 0; salvarTN(); } }
+    if (modoDemo() && !logado()) { if (tn.local !== "mar") { tn.dir = tn.local === "nova" ? "volta" : "ida"; tn.local = "mar"; tn.nav = 0; salvarTN(); } }
     else if (!logado()) return avisar("🔗 Entre com o seu @ para viajar.", 3500);
     else { const { data, error } = await sb.rpc("iniciar_travessia"); if (error) return avisar("⚠️ " + (/function/.test(error.message) ? "O porto ainda não abriu." : error.message.replace(/^[A-Z_]+: /, "")), 5500);
       tn.local = "mar"; tn.dir = data.dir; tn.nav = data.nav || 0; }
-    abrirTravessia();
+    abrirTravessia(true);
   }
-  function abrirTravessia() {
-    if (sala) { const s0 = sala; sala = null; if (s0.id !== "terranova") pos = { ...s0.mundo }; else pos = { x: PORTO_TN.x - 6, y: PORTO_TN.y }; }
-    coletaAuto = null; pesca = null; dirigindo = false;
-    trav = { auto: true, desvio: 0, vx: 0, t: 0, ult: performance.now(), pend: 0, ultPing: performance.now(), golf: [], fim: false, vira: 0 };
-    $("trav").hidden = false; $("trav-auto").textContent = "🤖 Piloto automático: LIGADO";
-    requestAnimationFrame(quadroTrav);
+  const destinoTrav = () => tn.dir === "volta" ? { nome: "Ilha Pixel (porto)", x: PORTO_TN.x + 22, y: PORTO_TN.y, e: "🏝️", trav: true } : { nome: "Terra Nova", x: W + 640, y: MAR_Y, e: "🏝️", trav: true };
+  function abrirTravessia(doPorto) {
+    const eraTN = sala && sala.id === "terranova";
+    if (sala) { const s0 = sala; sala = null; if (!eraTN) pos = { ...s0.mundo }; }
+    coletaAuto = null; pesca = null; dirigindo = false; sentado = null; trab = null;
+    if (!modo3d && R3) ligar3D(true);
+    barco = true; alvo = null;
+    if (tn.dir === "volta") pos = { x: MAR_X1() - 20, y: MAR_Y };                     // saindo de Terra Nova: já em mar aberto, a leste
+    else pos = doPorto && tn.nav < 5 ? { x: 258, y: 299 } : { x: MAR_X0() + 60, y: MAR_Y };   // da ponta do Trapiche (ou, voltando ao jogo, em mar aberto)
+    destino = destinoTrav();
+    trav = { auto: true, pend: 0, ultPing: performance.now(), fim: false, ult: { ...pos }, proxBicho: 0 };
+    $("trav").hidden = false; $("trav-auto").textContent = "🤖 Piloto automático: LIGADO"; forcar = true;
+    avisar(tn.dir === "volta" ? "⛴️ Voltando para a Ilha Pixel! Siga a seta (ou deixe no piloto automático)." : "⛴️ Rumo a Terra Nova! Navegue livre: a seta mostra o caminho. Indo na direção da seta você chega mais rápido.", 6000);
   }
-  const textoConduzir = "🎮 Você está conduzindo (fique entre as boias = mais rápido)";
-  $("trav-auto").onclick = () => { if (!trav) return; trav.auto = !trav.auto; $("trav-auto").textContent = trav.auto ? "🤖 Piloto automático: LIGADO" : textoConduzir; };
-  for (const [id, d] of [["trav-esq", -1], ["trav-dir", 1]]) { const b = $(id);
-    b.onpointerdown = e => { e.preventDefault(); if (trav) { trav.auto = false; trav.vira = d; $("trav-auto").textContent = textoConduzir; } };
-    b.onpointerup = b.onpointerleave = () => { if (trav) trav.vira = 0; }; }
-  addEventListener("keydown", e => { if (!trav) return; if (e.key === "ArrowLeft" || e.key === "a") { trav.auto = false; trav.vira = -1; $("trav-auto").textContent = textoConduzir; } if (e.key === "ArrowRight" || e.key === "d") { trav.auto = false; trav.vira = 1; $("trav-auto").textContent = textoConduzir; } });
-  addEventListener("keyup", e => { if (trav && ["ArrowLeft", "ArrowRight", "a", "d"].includes(e.key)) trav.vira = 0; });
+  $("trav-auto").onclick = () => { if (!trav) return; trav.auto = !trav.auto; alvo = null; $("trav-auto").textContent = trav.auto ? "🤖 Piloto automático: LIGADO" : "🎮 Você está pilotando (siga a seta)"; };
+  const navTrav = (x, y) => { const pt = (a, b) => (a < 0 || b < 0 || a >= W || b >= H) ? (a > -650 && a < W + 650 && b > -650 && b < H + 650) : chao(a, b) >= 2 || (a >= 250 && chao(a, b) === 0 && !BLOQ.some(r => a >= r[0] && a <= r[2] && b >= r[1] && b <= r[3]));
+    return pt(x - 1, y) && pt(x + 1, y) && pt(x, y - 1); };
   async function pingTrav() {
     const T = trav; if (!T || T.pingando) return;
     const seg = Math.floor(T.pend); T.ultPing = performance.now(); if (seg < 1) return;
@@ -2946,71 +2950,53 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     let barrado = false;
     if (modoDemo() && !logado()) { if (tn.dir === "ida" && !meuXP.passaporte) { barrado = true; tn.dir = "volta"; } else tn.local = tn.dir === "ida" ? "nova" : "ilha"; tn.nav = 0; salvarTN(); }
     else { const { data, error } = await sb.rpc("chegar_travessia"); if (error) { T.fim = false; return; } barrado = !!data.barrado; if (barrado) tn.dir = "volta"; else tn.local = data.local; tn.nav = 0; }
-    if (barrado) { T.fim = false; T.pend = 0; T.barradoAte = T.t + 10; jingle(); return; }   // 🛂 Polícia de Fronteira: sem passaporte, volta tudo
-    trav = null; $("trav").hidden = true; confete(true); jingle(); ganharXP("entrega");
-    if (tn.local === "nova") entrarTerraNova();
+    if (barrado) {                                                    // 🛂 Polícia de Fronteira: sem passaporte, volta tudo
+      T.fim = false; T.pend = 0; jingle(); destino = destinoTrav(); pos = { x: MAR_X1() - 20, y: MAR_Y }; alvo = null; forcar = true;
+      j2("🛂 POLÍCIA DE FRONTEIRA DE TERRA NOVA", "Entrada negada.");
+      const ul = $("j2-lista"); ul.replaceChildren();
+      const big = document.createElement("div"); big.className = "premio-presente"; big.innerHTML = '<div class="e">👮⛔</div><div class="n">SEM PASSAPORTE, NÃO ENTRA!</div><div class="d">O barco vai ter que voltar para a Ilha Pixel (mais uma travessia inteira). Tire seu passaporte com o Prefeito Leandro (botão 🛂) antes de viajar.</div>';
+      ul.append(big); $("j2-rodape").textContent = "⛴️ Travessia de volta começando...";
+      return; }
+    trav = null; $("trav").hidden = true; destino = null; alvo = null; confete(true); jingle(); ganharXP("entrega");
+    if (tn.local === "nova") { barco = false; entrarTerraNova(); }
     else { pos = { x: PORTO_TN.x - 6, y: PORTO_TN.y }; barco = false; forcar = true; avisar("⚓ Chegou na Ilha Pixel! A Madeireira do Porto fica aqui do lado: carregue até 20 materiais e volte para Terra Nova.", 6000); }
   }
-  function quadroTrav(agora) {
+  // chamado a cada quadro (antes do movimento): piloto automático, mar sem fim, progresso e bichos do mar aberto
+  function travTick(dt, agora) {
     const T = trav; if (!T) return;
-    const dt = Math.min(0.1, (agora - T.ult) / 1000); T.ult = agora; T.t += dt;
-    const cv = $("trav-c"), g = cv.getContext("2d"), W2 = cv.width = innerWidth, H2 = cv.height = innerHeight;
-    // correnteza empurra o barco; no automático o piloto corrige; conduzindo, você corrige (entre as boias = 1,25x)
-    const corr = Math.sin(T.t * 0.37) * 0.35 + Math.sin(T.t * 0.11 + 2) * 0.25;
-    if (T.auto) T.vx += (-T.desvio * 1.6 - T.vx) * dt * 2; else T.vx += ((T.vira || 0) * 0.9 - T.vx * 0.5) * dt * 3;
-    T.vx += corr * dt * 0.6; T.desvio = Math.max(-1, Math.min(1, T.desvio + T.vx * dt));
-    const naRota = Math.abs(T.desvio) < 0.5, vel = T.auto ? 1 : naRota ? 1.25 : 0.7;
-    if (document.visibilityState === "visible" && !T.fim) T.pend += dt * vel;
-    if (!T.fim && (agora - T.ultPing > 30000 || (tn.nav + T.pend >= navMeta() && agora - T.ultPing > 1500))) pingTrav();
-    const prog = Math.min(1, (tn.nav + T.pend) / navMeta()), resta = Math.max(0, navMeta() - tn.nav - T.pend);
-    // mar
-    const noite = (() => { const h = horaBR(); return h >= 19 || h < 6; })();
-    const gr = g.createLinearGradient(0, 0, 0, H2); gr.addColorStop(0, noite ? "#0a1a3a" : "#1a7ac8"); gr.addColorStop(1, noite ? "#06122a" : "#0e5aa0");
-    g.fillStyle = gr; g.fillRect(0, 0, W2, H2);
-    const desl = T.t * 60 * vel, off = desl % 80;
-    g.strokeStyle = noite ? "rgba(140,180,255,0.18)" : "rgba(255,255,255,0.22)"; g.lineWidth = 2;
-    for (let y = -80 + off, r = 0; y < H2; y += 80, r++) for (let x = ((r + Math.floor(desl / 80)) % 2) * 60; x < W2; x += 120) { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 15, y - 8, x + 30, y); g.stroke(); }
-    const cxR = W2 / 2, larg = Math.min(W2 * 0.16, 140);                                      // rota: boias douradas
-    for (let y = -100 + desl % 100; y < H2; y += 100) { g.fillStyle = "#ffd23a"; g.beginPath(); g.arc(cxR - larg, y, 6, 0, 6.283); g.arc(cxR + larg, y, 6, 0, 6.283); g.fill();
-      g.fillStyle = "#d02a30"; g.fillRect(cxR - larg - 1.5, y - 14, 3, 10); g.fillRect(cxR + larg - 1.5, y - 14, 3, 10); }
-    // ilhas passando dos lados
-    for (let k = 0; k < 4; k++) { const y = ((T.t * 25 * vel + k * 260) % (H2 + 300)) - 150, x = k % 2 ? W2 * 0.05 : W2 * 0.95, r = 40 + k * 12;
-      g.fillStyle = "#e6d29a"; g.beginPath(); g.ellipse(x, y, r, r * 0.6, 0, 0, 6.283); g.fill(); g.fillStyle = "#4a9a4a"; g.beginPath(); g.ellipse(x, y - 4, r * 0.75, r * 0.42, 0, 0, 6.283); g.fill();
-      g.font = "22px sans-serif"; g.textAlign = "center"; g.fillText(k % 2 ? "🌴" : "🌳", x, y); }
-    // golfinhos de vez em quando
-    if (Math.random() < dt * 0.15) T.golf.push({ x: Math.random() * W2 * 0.8, y: H2 * (0.2 + Math.random() * 0.4), t: 0 });
-    for (const d of T.golf) { d.t += dt; const yy = d.y - Math.sin(Math.min(1, d.t) * Math.PI) * 40; g.font = "30px sans-serif"; g.textAlign = "center"; g.fillText("🐬", d.x + d.t * 60, yy); }
-    T.golf = T.golf.filter(d => d.t < 1.2);
-    // destino aparecendo no fim / origem sumindo no começo
-    if (prog > 0.85) { const k = (prog - 0.85) / 0.15, r = 60 + k * W2 * 0.35, y0 = -r * 0.3 + k * 90; g.fillStyle = "#e6d29a"; g.beginPath(); g.ellipse(cxR, y0, r, r * 0.5, 0, 0, 6.283); g.fill();
-      g.fillStyle = "#4a9a4a"; g.beginPath(); g.ellipse(cxR, y0 - 8, r * 0.8, r * 0.38, 0, 0, 6.283); g.fill(); g.font = "bold 16px ui-monospace, monospace"; g.fillStyle = "#fff"; g.fillText(tn.dir === "volta" ? "ILHA PIXEL" : "TERRA NOVA", cxR, y0); }
-    if (prog < 0.06) { const k = prog / 0.06, r = W2 * 0.45 * (1 - k); g.fillStyle = "#e6d29a"; g.beginPath(); g.ellipse(cxR, H2 + r * 0.15, r, r * 0.4, 0, 0, 6.283); g.fill(); }
-    // o barco (com a carga) e a espuma
-    const bx = cxR + T.desvio * Math.min(W2 * 0.32, 300), by = H2 * 0.66, ang = T.vx * 0.25;
-    g.save(); g.translate(bx, by); g.rotate(ang);
-    g.fillStyle = "rgba(255,255,255,0.5)"; for (let k = 1; k < 6; k++) { g.beginPath(); g.ellipse(Math.sin(T.t * 5 + k) * 3, 40 + k * 16, 10 + k * 4, 5, 0, 0, 6.283); g.fill(); }
-    g.fillStyle = "#f4f4f4"; g.beginPath(); g.moveTo(0, -48); g.quadraticCurveTo(24, -20, 20, 34); g.lineTo(-20, 34); g.quadraticCurveTo(-24, -20, 0, -48); g.fill();
-    g.fillStyle = "#d02a30"; g.fillRect(-20, 26, 40, 8); g.fillStyle = "#8a5a32"; g.fillRect(-14, -12, 28, 30);
-    const mad = tn.carga.madeira || 0, ped = tn.carga.pedra || 0;
-    for (let k = 0; k < Math.min(10, mad); k++) { g.fillStyle = k % 2 ? "#a0703a" : "#8a5a2a"; g.fillRect(-12 + (k % 2) * 12, -10 + Math.floor(k / 2) * 5, 11, 4); }
-    for (let k = 0; k < Math.min(10, ped); k++) { g.fillStyle = "#9a9aa2"; g.beginPath(); g.arc(-8 + (k % 3) * 8, 14 - Math.floor(k / 3) * 5, 3.2, 0, 6.283); g.fill(); }
-    g.fillStyle = "#2a5aa8"; g.fillRect(-9, -30, 18, 14); g.fillStyle = "#9ad0f0"; g.fillRect(-7, -28, 14, 5);
-    g.restore();
-    if (T.barradoAte && T.t < T.barradoAte) {                    // aviso da Polícia de Fronteira
-      const w = Math.min(W2 - 30, 520), x = (W2 - w) / 2, y = H2 * 0.22;
-      g.fillStyle = "rgba(10,14,40,0.92)"; g.fillRect(x, y, w, 170); g.strokeStyle = "#d02a30"; g.lineWidth = 4; g.strokeRect(x, y, w, 170);
-      g.textAlign = "center"; g.fillStyle = "#fff"; g.font = "44px sans-serif"; g.fillText("👮⛔", W2 / 2, y + 54);
-      g.font = "bold 16px ui-monospace, monospace"; g.fillStyle = "#ff6a6a"; g.fillText("POLÍCIA DE FRONTEIRA DE TERRA NOVA", W2 / 2, y + 86);
-      g.fillStyle = "#ffd23a"; g.font = "bold 15px ui-monospace, monospace"; g.fillText("SEM PASSAPORTE, NÃO ENTRA!", W2 / 2, y + 112);
-      g.fillStyle = "#e8e0c8"; g.font = "12px ui-monospace, monospace"; g.fillText("O barco vai voltar para a Ilha Pixel.", W2 / 2, y + 136);
-      g.fillText("Tire o passaporte com o Prefeito Leandro (botão 🛂).", W2 / 2, y + 154); }
-    // painel
-    const mm = Math.floor(resta / 60), ss = Math.floor(resta % 60);
-    $("trav-info").textContent = `⛴️ ${tn.dir === "volta" ? "Terra Nova → Ilha Pixel" : "Ilha Pixel → Terra Nova"} · faltam ${mm}:${String(ss).padStart(2, "0")} · 🪵 ${mad} 🪨 ${ped}` +
-      (T.auto ? "" : naRota ? " · ✅ na rota: +25%" : " · ⚠️ fora da rota: mais lento");
+    barco = true; sala = null; pesca = null;
+    const D = destino = destinoTrav(), meta = navMeta(), prog = Math.min(1, (tn.nav + T.pend) / meta);
+    if (T.auto && !dir.x && !dir.y) alvo = { x: D.x, y: D.y }; else if (!T.auto && alvo && alvo.x === D.x && alvo.y === D.y) alvo = null;
+    // mar aberto sem fim: ida = longe a leste; volta = só deixa chegar perto da ilha no fim
+    if (tn.dir !== "volta" && pos.x > MAR_X1()) { pos.x -= 300; T.ult.x -= 300; }
+    if (tn.dir === "volta" && prog < 0.9 && pos.x < MAR_X0()) { pos.x += 300; T.ult.x += 300; }
+    if (pos.y < -400 || pos.y > H + 400) { pos.y = MAR_Y; T.ult.y = MAR_Y; }
+    // progresso: só com a tela aberta e o barco andando; na direção da seta = mais rápido
+    const mx = pos.x - T.ult.x, my = pos.y - T.ult.y, d = Math.hypot(mx, my); T.ult = { ...pos };
+    const ax = D.x - pos.x, ay = D.y - pos.y, da = Math.hypot(ax, ay) || 1, cos = d > 0 ? (mx * ax + my * ay) / (d * da) : 0;
+    const andando = d / Math.max(dt, 0.001) > 4;
+    T.fator = !andando ? 0 : cos > 0.6 ? (T.auto ? 1 : 1.25) : cos > 0 ? 0.6 : 0.3;
+    if (document.visibilityState === "visible" && !T.fim) T.pend += dt * T.fator;
+    if (!T.fim && (agora - T.ultPing > 30000 || (tn.nav + T.pend >= meta && agora - T.ultPing > 1500))) pingTrav();
+    // golfinhos, tubarões e baleias aparecem perto do barco em mar aberto
+    if (modo3d && agora > T.proxBicho && pos.x > W) { T.proxBicho = agora + 25000 + Math.random() * 20000;
+      const tipo = ["golfinho", "golfinho", "tubarao", "baleia"][Math.random() * 4 | 0], a = Math.random() * 6.28;
+      mar3d.push({ tipo, x: pos.x + 30 + Math.cos(a) * 25, z: pos.y + Math.sin(a) * 30, f: Math.random() * 20, trav: true }); }
+    mar3d = mar3d.filter(m => !m.trav || Math.hypot(m.x - pos.x, m.z - pos.y) < 260);
+    // painel de cima
+    const resta = Math.max(0, meta - tn.nav - T.pend), mm = Math.floor(resta / 60), ss = Math.floor(resta % 60);
+    $("trav-info").textContent = `⛴️ ${tn.dir === "volta" ? "Terra Nova → Ilha Pixel" : "Ilha Pixel → Terra Nova"} · faltam ${mm}:${String(ss).padStart(2, "0")} · 🪵 ${tn.carga.madeira || 0} 🪨 ${tn.carga.pedra || 0}` +
+      (T.fator >= 1.25 ? " · ✅ rumo certo: +25%" : T.fator === 0 ? " · ⏸️ parado" : T.fator < 1 ? " · ⚠️ fora do rumo: mais lento" : "");
     $("trav-barra").style.width = Math.round(prog * 100) + "%";
-    $("trav-dica").textContent = document.visibilityState === "visible" ? "Não feche o jogo: a travessia só anda com a tela aberta. Conduza entre as boias para chegar mais rápido!" : "⏸️ Pausado";
-    requestAnimationFrame(quadroTrav);
+    $("trav-dica").textContent = document.visibilityState === "visible" ? "Não feche o jogo: a travessia só anda com a tela aberta e o barco navegando." : "⏸️ Pausado";
+  }
+  // a ilha do destino aparecendo no horizonte no fim da viagem de ida
+  function destinoTrav3D() {
+    const T = trav; if (!T || tn.dir === "volta") return; const prog = Math.min(1, (tn.nav + T.pend) / navMeta()); if (prog < 0.85) return;
+    const k = (prog - 0.85) / 0.15, x = pos.x + 34 + (1 - k) * 70, z = pos.y - 6, A = R3.aguaEm();
+    R3.elip(x, A - 1, z, 26, 2.2, 34, 0, "#e6d29a"); R3.elip(x + 3, A + 0.6, z, 20, 4, 27, 0, "#4a9a4a");
+    for (let i = 0; i < 9; i++) R3.arvore(x - 8 + (i % 3) * 7, z - 12 + Math.floor(i / 3) * 11, 1.2, i + 3);
+    const q = R3.proj(x, 12, z); if (q) { ctx.font = "bold 14px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillStyle = "#000c"; ctx.fillRect(q.x - 60, q.y - 15, 120, 20); ctx.fillStyle = "#8aff8a"; ctx.fillText("🏝️ TERRA NOVA", q.x, q.y); }
   }
   // ---------- desenho da sala ----------
   function desenharSala(agora) {
@@ -5178,7 +5164,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         bicho3D("pombo", q.x, Math.abs(Math.sin(agora / 180 + p.fase)) * 0.3, q.y, Math.cos(agora / 1300 + p.fase) > 0 ? Math.PI / 2 : -Math.PI / 2, agora / 1000, true, 0, 0, 1.4); }
       for (const a of ARV) { const n = frutasN[a.id] || 0; if (!n || Math.abs(a.x - pos.x) > 140 || Math.abs(a.y - pos.y) > 180) continue;
         [[-2, -2], [2, -1], [0, 2]].slice(0, n).forEach(([dx, dy]) => R3.caixa(a.x + dx * 1.3 - 0.5, 3.0, a.y + dy * 1.3 - 0.5, a.x + dx * 1.3 + 0.5, 4.0, a.y + dy * 1.3 + 0.5, FRUTA_COR[a.fruta] || "#e04040")); }   // frutas penduradas embaixo da copa
-      casas3D(); mar3D(agora); presentes3D(agora); neve3D(dt); gelo3D(); misterio3D(agora); prefeito3D(agora); madeireira3D(agora);
+      casas3D(); mar3D(agora); presentes3D(agora); neve3D(dt); gelo3D(); misterio3D(agora); prefeito3D(agora); madeireira3D(agora); destinoTrav3D();
       { const lc = lugares.find(l => l.nome === "Catedral");                                   // pombinhos ciscando na frente da Catedral
         if (lc && Math.abs((lc.x0 + lc.x1) / 2 - pos.x) < 120 && Math.abs(lc.y1 - pos.y) < 150) { const t = agora / 1000, cx = (lc.x0 + lc.x1) / 2;
           [[-7, -1.5], [-4.5, 0.2], [5, -0.8], [8, 0.6], [-11, -4]].forEach(([dx, dz], k) => {
@@ -5246,6 +5232,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     for (const k in botoes) { const [a, b] = k.split(",").map(Number); vx += a; vy += b; }
     vx += joy.x; vy += joy.y;
     if (modo3d && (vx || vy)) { const yw = window.Ilha3D.yaw, c = Math.cos(yw), s = Math.sin(yw); [vx, vy] = [vx * c + vy * s, -vx * s + vy * c]; }
+    if (trav) travTick(dt, agora);
     if (!vx && !vy && alvo) {
       const dx = alvo.x - pos.x, dy = alvo.y - pos.y, d = Math.hypot(dx, dy);
       if (d < 1) alvo = null; else { vx = dx / d; vy = dy / d; }
