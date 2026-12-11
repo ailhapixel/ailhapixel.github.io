@@ -1470,11 +1470,13 @@ window.Ilha3D = (function () {
       pedacos.push({ g, z0, z1: z0 + PEDACO });
     }
     mar = new Geo(64);
-    quad(mar, [-700, AGUA - 0.05, -700], [W + 700, AGUA - 0.05, -700], [W + 700, AGUA - 0.05, H + 700], [-700, AGUA - 0.05, H + 700], [48, 136, 210], 1, 0);
+    quad(mar, [-700, AGUA - 0.05, -700], [W + 9900, AGUA - 0.05, -700], [W + 9900, AGUA - 0.05, H + 700], [-700, AGUA - 0.05, H + 700], [48, 136, 210], 1, 0);   // vai até Terra Nova
+    ilhotas.length = 0;
     for (const [hx, hz, hr, hs, k] of [[-30, -60, 55, 0.6, 0], [70, -105, 70, 0.7, 1], [175, -75, 50, 0.55, 2], [290, -120, 85, 0.65, 3], [-140, 180, 70, 0.5, 4],
       [W + 170, 260, 90, 0.55, 5], [W + 150, 640, 80, 0.6, 6], [-150, 560, 75, 0.5, 7], [-120, 900, 70, 0.55, 8], [W + 140, 980, 95, 0.6, 9]]) {
       bola(mar, hx, AGUA - hr * 0.15, hz, hr, hs, k % 3 === 2 ? [150, 160, 140] : [96, 166, 84], k + 1);
-      bola(mar, hx + hr * 0.4, AGUA - hr * 0.1, hz + hr * 0.3, hr * 0.6, hs * 0.9, [110, 178, 92], k + 11); }
+      bola(mar, hx + hr * 0.4, AGUA - hr * 0.1, hz + hr * 0.3, hr * 0.6, hs * 0.9, [110, 178, 92], k + 11);
+      ilhotas.push([hx, hz, hr * 0.97 + 2], [hx + hr * 0.4, hz + hr * 0.3, hr * 0.6 + 2]); }
     const ehMar = (x, z) => x >= 0 && z >= 0 && x < W && z < H && tipoA[Math.round(z) * W + Math.round(x)] === 3;
     // pedras (costão) com espuma em volta
     for (const [px, pz, pr] of [[249, 252, 2.6], [253, 258, 1.6], [251, 520, 3.0], [255, 527, 1.8], [247, 705, 2.4], [252, 880, 3.2], [257, 873, 1.9], [262, 380, 2.2]]) {
@@ -1829,6 +1831,8 @@ window.Ilha3D = (function () {
     const alvo = o.alvo;
     if (!cam.ok) { cam.alvo = alvo.slice(); cam.ok = true; }
     else for (let k = 0; k < 3; k++) cam.alvo[k] += (alvo[k] - cam.alvo[k]) * 0.12;
+    { const dx = alvo[0] - cam.alvo[0], dz = alvo[2] - cam.alvo[2], d = Math.hypot(dx, dz);   // barco rápido: a câmera não fica para trás
+      if (d > 12) { cam.alvo[0] = alvo[0] - dx / d * 12; cam.alvo[2] = alvo[2] - dz / d * 12; } }
     const asp = larg / alt_, fov = 0.9;
     let dist, pitch;
     let ch;
@@ -1918,6 +1922,8 @@ window.Ilha3D = (function () {
   function chao(x, z) { x |= 0; z |= 0; if (!deckA || x < 0 || z < 0 || x >= W || z >= H) return 0; return deckA[z * W + x]; }
   function aguaEm() { return AGUA; }
   // pontos do mar com água em volta (raio r) para os bichos do mar
+  const ilhotas = [];                                   // ilhas de enfeite no mar: sólidas para o barco
+  const ilhota = (x, z) => ilhotas.some(([a, b, r]) => (x - a) * (x - a) + (z - b) * (z - b) < r * r);
   function pontosMar(r) { const out = [], mar_ = (x, z) => x < 0 || z < 0 || x >= W || z >= H || tipoA[z * W + x] === 3;
     for (let z = 6; z < H - 6; z += 6) for (let x = 6; x < W - 6; x += 6) { if (!mar_(x, z)) continue; let ok = true;
       for (let k = 0; k < 16 && ok; k++) { const a = k / 16 * 6.2832; for (const f of [0.5, 1]) if (!mar_(Math.round(x + Math.cos(a) * r * f), Math.round(z + Math.sin(a) * r * f))) ok = false; }
@@ -1928,7 +1934,7 @@ window.Ilha3D = (function () {
     casa: (x0, z0, x1, z1, andares, telha) => casaBloco(casasD, x0, z0, x1, z1, andares, telha),
     predio: (x0, z0, x1, z1, h) => predioBloco(casasD, x0, z0, x1, z1, h), cercado: (x0, z0) => cercadoCasa(casasD, x0, z0, false),
     placas: () => placasM, blocos: () => blocos,
-    montarIlha, tamanho, proj, tocar, comecar, boneco, barco, veiculo, sprite, render, chao, aguaEm, pontosMar, objeto, luzCaixa, poca, feixe,
+    montarIlha, tamanho, proj, tocar, comecar, boneco, barco, veiculo, sprite, render, chao, aguaEm, pontosMar, ilhota, objeto, luzCaixa, poca, feixe,
     caixa: (x0, y0, z0, x1, y1, z1, c) => caixa(dyn, x0, y0, z0, x1, y1, z1, c),
     caixaR: (ox, oy, oz, ang, x0, y0, z0, x1, y1, z1, c) => caixaR(dyn, ox, oy, oz, ang, x0, y0, z0, x1, y1, z1, c),
     elip: (x, y, z, rx, ry, rz, ang, c, pit) => elip(dyn, x, y, z, rx, ry, rz, ang || 0, c, pit),
