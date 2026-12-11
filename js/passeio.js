@@ -16,6 +16,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const px = cx2.getImageData(0, 0, W, H).data;
   window.__chao = (x, y) => chao(x, y);
   let neveMontes = [], neveCarroOK = false, avisoAtolou = 0;      // ❄️ montes de neve (neve.sql); altura 3 atola carro e moto
+  let patins = false, gelV = { x: 0, y: 0 }, rastro = [];             // ⛸️ patinando no lago congelado
+  const LAGO = { x0: 13, y0: 369, x1: 62, y1: 420 };
+  const lagoCongelado = () => { const d = new Date(), m = d.getMonth() + 1, dia = d.getDate(); return (m === 12 && dia >= 10) || (m === 1 && dia <= 6) || /neve=|gelo=1/.test(location.search); };
+  const naLagoaRet = (x, y) => x >= LAGO.x0 && x <= LAGO.x1 && y >= LAGO.y0 && y <= LAGO.y1;
+  const gelo = (x, y) => naLagoaRet(x, y) && chao(x, y) >= 2;
   let tratorAte = 0;                                              // 🚜 trator limpa-neve alugado até (Date.now())
   function atolou(x, y) { if (!neveCarroOK || !dirigindo || barco || tratorAte > Date.now()) return false;
     for (const m of neveMontes) if (m.altura >= 3 && Math.abs(m.x - x) < 3 && Math.abs(m.y - y) < 3) { const t = performance.now();
@@ -234,7 +239,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   let barco = false, sala = null, sentado = null, atividade = null, fute = null, surf = null, obraAt = null, cctv = null, arcade = null, treinoT = null;   // sala = dentro de um lugar; fute = jogando futevôlei
   if (!pos || ![1, 3].includes(chao(pos.x, pos.y))) pos = { ...inicio };
   const ok = v => barco ? (v === 2 || v === 3) : (v === 1 || v === 3);
-  const anda = (x, y) => sala ? salaAnda(x, y) : ok(chao(x - 1, y)) && ok(chao(x + 1, y)) && ok(chao(x, y - 1)) && !atolou(x, y);
+  const anda = (x, y) => sala ? salaAnda(x, y) : patins ? gelo(x - 1, y) && gelo(x + 1, y) && gelo(x, y - 1)
+    : (barco && lagoCongelado() && naLagoaRet(x, y)) ? false : ok(chao(x - 1, y)) && ok(chao(x + 1, y)) && ok(chao(x, y - 1)) && !atolou(x, y);
   let dir = { x: 0, y: 0 }, alvo = null, passo = 0, olhando = 1;
   const VEL = 26;                                     // pixels do mundo por segundo
 
@@ -2366,7 +2372,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   async function lerNeveMeu() { if (!logado()) return; const { data, error } = await sb.rpc("neve_meus"); if (!error && data) neveMeu = data; }
   setTimeout(() => { lerNeve().catch(() => {}); lerNeveMeu().catch(() => {}); }, 1200); setInterval(() => lerNeve().catch(() => {}), 30000);
   const presentesNeve = () => Math.max(0, Math.floor(neveMeu.metros / 20) - neveMeu.resgates);
-  const montePerto = () => (sala || barco || dirigindo || pesca || surf || fute) ? null : neveMontes.reduce((b, m) => { const d = Math.hypot(m.x - pos.x, m.y - pos.y); return d < 6 && (!b || d < b.d) ? { m, d } : b; }, null);
+  const montePerto = () => (sala || barco || dirigindo || pesca || surf || fute || patins) ? null : neveMontes.reduce((b, m) => { const d = Math.hypot(m.x - pos.x, m.y - pos.y); return d < 6 && (!b || d < b.d) ? { m, d } : b; }, null);
   async function pazada() {
     const pm = montePerto(); if (!pm || paOcupada) { paAuto = false; return; }
     paOcupada = true; const m = pm.m;
@@ -2519,6 +2525,51 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     for (const p of neveFx) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt * 0.3; p.vy += 18 * dt;
       R3.caixa(p.x - 0.15, 1.5 - p.t * 2, p.y - 0.15, p.x + 0.15, 1.8 - p.t * 2, p.y + 0.15, "#ffffff"); }
     neveFx = neveFx.filter(p => p.t < 0.7);
+  }
+
+  // ⛸️ LAGO CONGELADO (temporada de neve): patinar na Lagoa
+  const pertoLago = () => !sala && !barco && !dirigindo && pos.x >= LAGO.x0 - 6 && pos.x <= LAGO.x1 + 6 && pos.y >= LAGO.y0 - 6 && pos.y <= LAGO.y1 + 6;
+  function entrarPatins() {
+    if (patins) { patins = false; gelV = { x: 0, y: 0 }; const p = acharLugar(pos, false, 20); if (p) pos = p; forcar = true; return avisar("⛸️ Patins guardados.", 2000); }
+    let best = null, bd = 1e9;
+    for (let y = LAGO.y0; y <= LAGO.y1; y++) for (let x = LAGO.x0; x <= LAGO.x1; x++)
+      if (gelo(x - 1, y) && gelo(x + 1, y) && gelo(x, y - 1) && gelo(x, y + 1)) { const d = Math.hypot(x - pos.x, y - pos.y); if (d < bd) { bd = d; best = { x, y }; } }
+    if (!best) return;
+    pesca = null; patins = true; gelV = { x: 0, y: 0 }; pos = best; alvo = null; forcar = true;
+    avisar("⛸️ Patins calçados! No gelo você desliza e fica bem mais rápido. Cuidado para frear!", 4000);
+  }
+  $("patins").onclick = entrarPatins;
+  function botoesPatins() {
+    const pode = lagoCongelado() && (patins || pertoLago());
+    $("patins").hidden = !pode;
+    if (pode) $("patins").textContent = patins ? "✕ Tirar os patins" : "⛸️ Patinar no lago congelado";
+  }
+  let geloSpans = null;
+  function spansGelo() { if (geloSpans) return geloSpans; geloSpans = [];
+    for (let y = LAGO.y0; y <= LAGO.y1; y++) { let a = null; for (let x = LAGO.x0; x <= LAGO.x1 + 1; x++) { const g = x <= LAGO.x1 && gelo(x, y);
+      if (g && a === null) a = x; if (!g && a !== null) { geloSpans.push([a, y, x]); a = null; } } }
+    return geloSpans; }
+  function desenharGelo2D(agora) {
+    if (!lagoCongelado()) return; if (LAGO.x1 < camX - 2 || LAGO.x0 > camX + tela.width / F + 2 || LAGO.y1 < camY - 2 || LAGO.y0 > camY + tela.height / F + 2) return;
+    ctx.fillStyle = "rgba(214,236,250,0.92)";
+    for (const [a, y, b] of spansGelo()) ctx.fillRect((a - camX) * F, (y - camY) * F, (b - a) * F + 1, F + 1);
+    ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = Math.max(1, F * 0.2);
+    for (let k = 0; k < 9; k++) { const x = LAGO.x0 + 8 + (k * 37) % 34, y = LAGO.y0 + 8 + (k * 23) % 34, sx = (x - camX) * F, sy = (y - camY) * F;   // brilhos do gelo
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 3 * F, sy - 1.5 * F); ctx.stroke(); }
+    ctx.strokeStyle = "rgba(150,190,220,0.7)"; ctx.lineWidth = 1;
+    for (let k = 0; k < 5; k++) { const x = LAGO.x0 + 12 + (k * 13) % 26, y = LAGO.y0 + 14 + (k * 17) % 26, sx = (x - camX) * F, sy = (y - camY) * F;   // rachadurinhas
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 2 * F, sy + F); ctx.lineTo(sx + 3 * F, sy + 0.4 * F); ctx.stroke(); }
+    const t = performance.now(); rastro = rastro.filter(r => t - r.t < 6000);
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    for (const r of rastro) { const al = 1 - (t - r.t) / 6000; ctx.globalAlpha = al; ctx.fillRect((r.x - camX) * F - F * 0.25, (r.y - camY) * F - F * 0.1, F * 0.5, F * 0.2); }
+    ctx.globalAlpha = 1;
+  }
+  function gelo3D() {
+    if (!lagoCongelado() || Math.abs((LAGO.x0 + LAGO.x1) / 2 - pos.x) > 200 || Math.abs((LAGO.y0 + LAGO.y1) / 2 - pos.y) > 240) return;
+    const y = R3.aguaEm() + 0.3;
+    for (const [a, z, b] of spansGelo()) R3.caixa(a, y - 0.25, z, b, y, z + 1, (z % 7 === 0) ? "#e4f2fc" : "#d4eaf8");
+    const t = performance.now(); rastro = rastro.filter(r => t - r.t < 6000);
+    for (const r of rastro) R3.caixa(r.x - 0.25, y, r.y - 0.08, r.x + 0.25, y + 0.03, r.y + 0.08, "#ffffff");
   }
   // ---------- desenho da sala ----------
   function desenharSala(agora) {
@@ -4032,7 +4083,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       return [sx, y + 9.6 * U, sz, ang, y];
     }
     ang = virar(id, est.ang);
-    y = R3.chao(x, z);
+    y = lagoCongelado() && gelo(x, z) ? Math.max(R3.chao(x, z), R3.aguaEm() + 0.3) : R3.chao(x, z);
     let sem = false;
     if (est.vm) { const lift = R3.veiculo(est.vm, x, y, z, ang, souEu); sem = !SEDE[est.vm]; y += lift; }
     R3.boneco(x, y, z, ang, corBoneco(est.v, est.tt, est.ac, est.ps, est.an, sem, est.fa), souEu);
@@ -4682,7 +4733,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         bicho3D("pombo", q.x, Math.abs(Math.sin(agora / 180 + p.fase)) * 0.3, q.y, Math.cos(agora / 1300 + p.fase) > 0 ? Math.PI / 2 : -Math.PI / 2, agora / 1000, true, 0, 0, 1.4); }
       for (const a of ARV) { const n = frutasN[a.id] || 0; if (!n || Math.abs(a.x - pos.x) > 140 || Math.abs(a.y - pos.y) > 180) continue;
         [[-2, -2], [2, -1], [0, 2]].slice(0, n).forEach(([dx, dy]) => R3.caixa(a.x + dx * 1.3 - 0.5, 3.0, a.y + dy * 1.3 - 0.5, a.x + dx * 1.3 + 0.5, 4.0, a.y + dy * 1.3 + 0.5, FRUTA_COR[a.fruta] || "#e04040")); }   // frutas penduradas embaixo da copa
-      casas3D(); mar3D(agora); presentes3D(agora); neve3D(dt);
+      casas3D(); mar3D(agora); presentes3D(agora); neve3D(dt); gelo3D();
       { const lc = lugares.find(l => l.nome === "Catedral");                                   // pombinhos ciscando na frente da Catedral
         if (lc && Math.abs((lc.x0 + lc.x1) / 2 - pos.x) < 120 && Math.abs(lc.y1 - pos.y) < 150) { const t = agora / 1000, cx = (lc.x0 + lc.x1) / 2;
           [[-7, -1.5], [-4.5, 0.2], [5, -0.8], [8, 0.6], [-11, -4]].forEach(([dx, dz], k) => {
@@ -4764,7 +4815,20 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (trab && performance.now() - trab.t0 >= MINUTO) (trab.obra ? pagarObra() : pagar());
     const m = Math.hypot(vx, vy); if (m > 1) { vx /= m; vy /= m; }
     dir = { x: vx, y: vy };
-    if (vx || vy) {
+    if (patins && !sala && !barco) {                               // ⛸️ no gelo: mais rápido e desliza (demora para frear, quica na borda)
+      const k = Math.min(1, (vx || vy ? 2.0 : 0.55) * dt);
+      gelV.x += (vx * VEL * 1.9 - gelV.x) * k; gelV.y += (vy * VEL * 1.9 - gelV.y) * k;
+      const nx = pos.x + gelV.x * dt, ny = pos.y + gelV.y * dt;
+      if (anda(nx, ny)) { pos.x = nx; pos.y = ny; }
+      else if (anda(nx, pos.y)) { pos.x = nx; gelV.y *= -0.45; }
+      else if (anda(pos.x, ny)) { pos.y = ny; gelV.x *= -0.45; }
+      else { gelV.x *= -0.45; gelV.y *= -0.45; }
+      const sp = Math.hypot(gelV.x, gelV.y);
+      if (Math.abs(gelV.x) > 1) olhando = gelV.x > 0 ? 1 : -1;
+      if (sp > 4) { dir = { x: gelV.x / sp, y: gelV.y / sp }; passo += dt * 3; const u = rastro[rastro.length - 1];
+        if (!u || Math.hypot(u.x - pos.x, u.y - pos.y) > 0.8) rastro.push({ x: pos.x, y: pos.y, t: performance.now() }); } else passo = 0;
+      alvo = alvo && Math.hypot(alvo.x - pos.x, alvo.y - pos.y) > 2 ? alvo : null;
+    } else if (vx || vy) {
       const vv = velAgora(), nx = pos.x + vx * vv * dt, ny = pos.y + vy * vv * dt;
       let moveu = false;
       if (anda(nx, ny)) { pos.x = nx; pos.y = ny; moveu = true; }
@@ -4824,7 +4888,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (pertoBicho) $("carinho").textContent = `❤️ Fazer carinho ${pertoBicho.art || "no"} ${pertoBicho.nome}`;
     const inf = pertoBicho && agora > infoAte ? `${EMOJI[pertoBicho.tipo]} ${pertoBicho.nome} · morador do Parque da Lagoa` : infoPerto();
     if (agora > infoAte && inf !== ultimaInfo) { $("info").textContent = inf; ultimaInfo = inf; }
-    botoesNeve(agora);
+    botoesNeve(agora); botoesPatins();
     { const pp = presentePerto(); $("presente").hidden = !pp; if (pp) $("presente").textContent = pp.dourado ? "🌟 ABRIR PRESENTE DOURADO!" : "🎁 ABRIR PRESENTE!"; }
     if (surf) for (const b of document.querySelectorAll(".acoes button")) if (b.id !== "surf") b.hidden = true;   // surfando: só o botão de sair
 
@@ -4842,7 +4906,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (alvo) { ctx.strokeStyle = "#ffcd50"; ctx.lineWidth = 2; ctx.strokeRect((alvo.x - camX) * F - 4, (alvo.y - camY) * F - 4, 8, 8); }
     const naTela = bichos.filter(b => Math.abs(b.x - pos.x) < tela.width / F && Math.abs(b.y - pos.y) < tela.height / F);
     naTela.filter(b => b.y <= pos.y).forEach(b => desenharBicho(b, agora));
-    desenharCasas(); desenharObra(agora); desenharRede(); desenharFrutas(); desenharPombos(agora); desenharNeve2D(dt); desenharPresentes(agora);
+    desenharCasas(); desenharObra(agora); desenharRede(); desenharFrutas(); desenharGelo2D(agora); desenharPombos(agora); desenharNeve2D(dt); desenharPresentes(agora);
     desenharOutros(agora, c, o => !o.sa);
     let topo = sy - 9 * c;
     if (barco && embarcado) { const b = Math.sin(agora / 1000 * 3) * F * 0.3; boneco(sx, sy - F + b, c); topo = sy - 9 * F + b; }
