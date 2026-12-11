@@ -243,7 +243,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   let barco = false, sala = null, sentado = null, atividade = null, fute = null, surf = null, obraAt = null, cctv = null, arcade = null, treinoT = null;   // sala = dentro de um lugar; fute = jogando futevôlei
   if (!pos || ![1, 3].includes(chao(pos.x, pos.y))) pos = { ...inicio };
   const ok = v => barco ? (v === 2 || v === 3) : (v === 1 || v === 3);
-  const anda = (x, y) => sala ? salaAnda(x, y) : trav && barco ? navTrav(x, y) : patins ? gelo(x - 1, y) && gelo(x + 1, y) && gelo(x, y - 1)
+  const anda = (x, y) => sala ? salaAnda(x, y) : trav && barco ? navTrav(x, y) : (!barco && x >= W) ? tnAnda(x, y) : patins ? gelo(x - 1, y) && gelo(x + 1, y) && gelo(x, y - 1)
     : (barco && lagoCongelado() && naLagoaRet(x, y)) ? false : ok(chao(x - 1, y)) && ok(chao(x + 1, y)) && ok(chao(x, y - 1)) && !atolou(x, y);
   let dir = { x: 0, y: 0 }, alvo = null, passo = 0, olhando = 1;
   const VEL = 26;                                     // pixels do mundo por segundo
@@ -1231,7 +1231,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (!m || typeof m.id !== "string" || !(TESTE ? m.id.startsWith("teste-") || UUID.test(m.id) : UUID.test(m.id))) return;
     if (m.id === souId() || banidos.has(m.id)) return;
     const num = (v, a, b) => typeof v === "number" && isFinite(v) && v >= a && v <= b;
-    if (!num(m.x, 0, W) || !num(m.y, 0, H)) return;
+    if (!num(m.x, 0, W + 760) || !num(m.y, 0, H)) return;
     resolverNome(m.id, m);
     const o = outros.get(m.id) || { rx: m.x, ry: m.y, passo: 0 };
     const agoraR = performance.now(), eraP = !!o.p, eraEmb = o.emb;
@@ -1600,7 +1600,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const meuInsta = () => vinc && vinc.status === "aprovado" ? vinc.insta.toLowerCase() : modoDemo() ? (new URLSearchParams(location.search).get("eu") || "@demo").toLowerCase() : null;
   const nivelMeu = () => niveis[meuInsta()] || 1;
   function pertoDeCasa() {
-    if (!minhaCasa && !modoDemo()) return false; if (sala || fute || barco || pesca || trab) return false;
+    if (!minhaCasa && !modoDemo()) return false; if (sala || fute || barco || pesca || trab) return false; if (pos.x >= W) return false;
     const c = minhaCasa || { x: pos.x, y: pos.y };
     return Math.hypot(c.x - pos.x, c.y - pos.y) < PORTA;
   }
@@ -2787,10 +2787,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     else if (logado()) { const { data, error } = await sb.rpc("tn_eu"); if (error || !data) return; tn = { ...data, carga: data.carga || { madeira: 0, pedra: 0 } }; }
     else return;
     await lerObrasTN();
-    if (tn.local === "nova" && !(sala && sala.id === "terranova")) entrarTerraNova();
+    if (tn.local === "nova" && !naTN()) chegouTN();
     else if (tn.local === "mar" && !trav) abrirTravessia();
   }
-  setTimeout(() => lerTN().catch(() => {}), 2200); setInterval(() => { if (sala && sala.id === "terranova") lerObrasTN().catch(() => {}); }, 30000);
+  setTimeout(() => lerTN().catch(() => {}), 2200); setInterval(() => { if (naTN()) lerObrasTN().catch(() => {}); }, 30000);
   function entrarTerraNova() {
     CLIMA["Terra Nova"] = "ceu";
     const def = SALAS.terranova;
@@ -2827,7 +2827,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (m) { $("cortar").textContent = coletaAuto === "madeira" ? `🪓 Cortando... ${cargaTot()}/${CARGA_MAX} (parar)` : `🪓 Cortar madeira · ${cargaTot()}/${CARGA_MAX}`;
       $("quebrar").textContent = coletaAuto === "pedra" ? `⛏️ Quebrando... ${cargaTot()}/${CARGA_MAX} (parar)` : `⛏️ Quebrar pedra`;
       if (coletaAuto && agora > proxColeta) { proxColeta = agora + 5000; coletar(coletaAuto); } }
-    const pt = noPortoTN() && tn.local === "ilha" && !trav; $("embarcar-tn").hidden = !pt; if (trav) $("acao").hidden = true;
+    const pt = noPortoTN() && tn.local === "ilha" && !trav; $("embarcar-tn").hidden = !pt; if (trav) { $("acao").hidden = true; $("pescar").hidden = true; }
     if (pt) $("embarcar-tn").textContent = `⛴️ Travessia para Terra Nova (20 min) · 🪵${tn.carga.madeira || 0} 🪨${tn.carga.pedra || 0}`;
   }
   function madeireira2D(agora) {
@@ -2918,14 +2918,16 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       tn.local = "mar"; tn.dir = data.dir; tn.nav = data.nav || 0; }
     abrirTravessia(true);
   }
-  const destinoTrav = () => tn.dir === "volta" ? { nome: "Ilha Pixel (porto)", x: PORTO_TN.x + 22, y: PORTO_TN.y, e: "🏝️", trav: true } : { nome: "Terra Nova", x: W + 640, y: MAR_Y, e: "🏝️", trav: true };
+  const restaTrav = () => trav ? Math.max(0, navMeta() - tn.nav - trav.pend) : 0;
+  const destinoTrav = () => tn.dir === "volta" ? { nome: "Ilha Pixel (porto)", x: 258, y: 299, e: "🏝️", trav: true }
+    : restaTrav() <= 10 ? { nome: "Cais de Terra Nova", x: DOCA.x, y: DOCA.y, e: "⚓", trav: true } : { nome: "Terra Nova", x: W + 640, y: DOCA.y, e: "🏝️", trav: true };
   function abrirTravessia(doPorto) {
     const eraTN = sala && sala.id === "terranova";
     if (sala) { const s0 = sala; sala = null; if (!eraTN) pos = { ...s0.mundo }; }
     coletaAuto = null; pesca = null; dirigindo = false; sentado = null; trab = null;
     if (!modo3d && R3) ligar3D(true);
     barco = true; alvo = null;
-    if (tn.dir === "volta") pos = { x: MAR_X1() - 20, y: MAR_Y };                     // saindo de Terra Nova: já em mar aberto, a leste
+    if (tn.dir === "volta") pos = { ...DOCA };                                         // saindo do cais de Terra Nova
     else pos = doPorto && tn.nav < 5 ? { x: 258, y: 299 } : { x: MAR_X0() + 60, y: MAR_Y };   // da ponta do Trapiche (ou, voltando ao jogo, em mar aberto)
     destino = destinoTrav();
     trav = { auto: true, pend: 0, ultPing: performance.now(), fim: false, ult: { ...pos }, proxBicho: 0 };
@@ -2933,7 +2935,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     avisar(tn.dir === "volta" ? "⛴️ Voltando para a Ilha Pixel! Siga a seta (ou deixe no piloto automático)." : "⛴️ Rumo a Terra Nova! Navegue livre: a seta mostra o caminho. Indo na direção da seta você chega mais rápido.", 6000);
   }
   $("trav-auto").onclick = () => { if (!trav) return; trav.auto = !trav.auto; alvo = null; $("trav-auto").textContent = trav.auto ? "🤖 Piloto automático: LIGADO" : "🎮 Você está pilotando (siga a seta)"; };
-  const navTrav = (x, y) => { const pt = (a, b) => (a < 0 || b < 0 || a >= W || b >= H) ? (a > -650 && a < W + 650 && b > -650 && b < H + 650) : chao(a, b) >= 2 || (a >= 250 && chao(a, b) === 0 && !BLOQ.some(r => a >= r[0] && a <= r[2] && b >= r[1] && b <= r[3]));
+  const navTrav = (x, y) => { const pt = (a, b) => (a < 0 || b < 0 || a >= W || b >= H) ? (a > -650 && a < W + 650 && b > -650 && b < H + 650 && formaTN(a, b) > 1.0 && !noCais(a, b)) : chao(a, b) >= 2 || (a >= 250 && chao(a, b) === 0 && !BLOQ.some(r => a >= r[0] && a <= r[2] && b >= r[1] && b <= r[3]));
     return pt(x - 1, y) && pt(x + 1, y) && pt(x, y - 1); };
   async function pingTrav() {
     const T = trav; if (!T || T.pingando) return;
@@ -2943,12 +2945,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (modoDemo() && !logado()) { tn.nav = Math.min(navMeta(), tn.nav + seg); salvarTN(); }
       else { const { data, error } = await sb.rpc("travessia_ping", { p_seg: seg }); if (!error && data) tn.nav = data.nav; }
     } finally { T.pingando = false; }
-    if (tn.nav >= navMeta() && !T.fim) chegarTrav();
   }
   async function chegarTrav() {
     const T = trav; if (!T) return; T.fim = true;
     let barrado = false;
-    if (modoDemo() && !logado()) { if (tn.dir === "ida" && !meuXP.passaporte) { barrado = true; tn.dir = "volta"; } else tn.local = tn.dir === "ida" ? "nova" : "ilha"; tn.nav = 0; salvarTN(); }
+    if (modoDemo() && !logado()) { tn.local = tn.dir === "ida" ? "nova" : "ilha"; tn.nav = 0; salvarTN(); }
     else { const { data, error } = await sb.rpc("chegar_travessia"); if (error) { T.fim = false; return; } barrado = !!data.barrado; if (barrado) tn.dir = "volta"; else tn.local = data.local; tn.nav = 0; }
     if (barrado) {                                                    // 🛂 Polícia de Fronteira: sem passaporte, volta tudo
       T.fim = false; T.pend = 0; jingle(); destino = destinoTrav(); pos = { x: MAR_X1() - 20, y: MAR_Y }; alvo = null; forcar = true;
@@ -2958,7 +2959,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       ul.append(big); $("j2-rodape").textContent = "⛴️ Travessia de volta começando...";
       return; }
     trav = null; $("trav").hidden = true; destino = null; alvo = null; confete(true); jingle(); ganharXP("entrega");
-    if (tn.local === "nova") { barco = false; entrarTerraNova(); }
+    if (tn.local === "nova") chegouTN();
     else { pos = { x: PORTO_TN.x - 6, y: PORTO_TN.y }; barco = false; forcar = true; avisar("⚓ Chegou na Ilha Pixel! A Madeireira do Porto fica aqui do lado: carregue até 20 materiais e volte para Terra Nova.", 6000); }
   }
   // chamado a cada quadro (antes do movimento): piloto automático, mar sem fim, progresso e bichos do mar aberto
@@ -2968,14 +2969,17 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const D = destino = destinoTrav(), meta = navMeta(), prog = Math.min(1, (tn.nav + T.pend) / meta);
     if (T.auto && !dir.x && !dir.y) alvo = { x: D.x, y: D.y }; else if (!T.auto && alvo && alvo.x === D.x && alvo.y === D.y) alvo = null;
     // mar aberto sem fim: ida = longe a leste; volta = só deixa chegar perto da ilha no fim
-    if (tn.dir !== "volta" && pos.x > MAR_X1()) { pos.x -= 300; T.ult.x -= 300; }
-    if (tn.dir === "volta" && prog < 0.9 && pos.x < MAR_X0()) { pos.x += 300; T.ult.x += 300; }
+    const rs = restaTrav();                                                      // mar aberto "dá a volta" até faltarem 10 s
+    if (tn.dir !== "volta" && rs > 10 && pos.x > W + 200) { pos.x -= 140; T.ult.x -= 140; }
+    if (tn.dir === "volta" && rs > 10 && pos.x < W + 60 && pos.x > W - 40) { pos.x += 140; T.ult.x += 140; }
+    const alvoFim = tn.dir === "volta" ? { x: 258, y: 299 } : DOCA, pertoFim = Math.hypot(alvoFim.x - pos.x, alvoFim.y - pos.y) < (tn.dir === "volta" ? 14 : 8);
+    if (pertoFim && tn.nav >= meta && !T.fim) chegarTrav();
     if (pos.y < -400 || pos.y > H + 400) { pos.y = MAR_Y; T.ult.y = MAR_Y; }
     // progresso: só com a tela aberta e o barco andando; na direção da seta = mais rápido
     const mx = pos.x - T.ult.x, my = pos.y - T.ult.y, d = Math.hypot(mx, my); T.ult = { ...pos };
     const ax = D.x - pos.x, ay = D.y - pos.y, da = Math.hypot(ax, ay) || 1, cos = d > 0 ? (mx * ax + my * ay) / (d * da) : 0;
     const andando = d / Math.max(dt, 0.001) > 4;
-    T.fator = !andando ? 0 : cos > 0.6 ? (T.auto ? 1 : 1.25) : cos > 0 ? 0.6 : 0.3;
+    T.fator = pertoFim ? 1 : !andando ? 0 : cos > 0.6 ? (T.auto ? 1 : 1.25) : cos > 0 ? 0.6 : 0.3;
     if (document.visibilityState === "visible" && !T.fim) T.pend += dt * T.fator;
     if (!T.fim && (agora - T.ultPing > 30000 || (tn.nav + T.pend >= meta && agora - T.ultPing > 1500))) pingTrav();
     // golfinhos, tubarões e baleias aparecem perto do barco em mar aberto
@@ -2997,6 +3001,101 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     R3.elip(x, A - 1, z, 26, 2.2, 34, 0, "#e6d29a"); R3.elip(x + 3, A + 0.6, z, 20, 4, 27, 0, "#4a9a4a");
     for (let i = 0; i < 9; i++) R3.arvore(x - 8 + (i % 3) * 7, z - 12 + Math.floor(i / 3) * 11, 1.2, i + 3);
     const q = R3.proj(x, 12, z); if (q) { ctx.font = "bold 14px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillStyle = "#000c"; ctx.fillRect(q.x - 60, q.y - 15, 120, 20); ctx.fillStyle = "#8aff8a"; ctx.fillText("🏝️ TERRA NOVA", q.x, q.y); }
+  }
+  // =====================================================================
+  // 🏝️ TERRA NOVA NO MESMO MUNDO: uma ilha de verdade no mar a leste da Ilha Pixel (mesma água, mesmo estilo).
+  // O barco atraca no cais; sem passaporte, a Polícia de Fronteira não deixa sair do cais.
+  const TNI = { cx: 665, cz: 470, rx: 64, rz: 56 };                    // centro e raios da ilha (coordenadas do mundo, fora do mapa)
+  const CAIS = { x0: 585, y0: 466, x1: 606, y1: 474 }, DOCA = { x: 582, y: 470 };
+  const LOTES_TN = { prefeitura: [648, 428, 34, 24], capela: [616, 428, 18, 18], farol: [706, 432, 14, 14], armazem: [620, 486, 22, 14], porto: [654, 506, 24, 12] };
+  const temPassaporte = () => !!meuXP.passaporte || souModerador();
+  const formaTN = (x, z) => { const dx = (x - TNI.cx) / TNI.rx, dz = (z - TNI.cz) / TNI.rz, a = Math.atan2(dz, dx);
+    return (dx * dx + dz * dz) / Math.pow(1 + 0.09 * Math.sin(a * 3 + 1) + 0.06 * Math.sin(a * 5 + 2) + 0.04 * Math.sin(a * 9), 2); };
+  const alturaTN = (x, z) => { const d = formaTN(x, z), A = R3 ? R3.aguaEm() : -0.6; if (d >= 1.04) return A - 0.6;
+    return A + Math.max(-0.6, Math.min(1.0, (1 - d) * 5)); };                        // praia subindo da água até o gramado
+  const naIlhaTN = (x, z) => formaTN(x, z) < 0.94;
+  let arvoresTN = null;
+  function montarArvoresTN() { arvoresTN = []; let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const livre = (x, z) => formaTN(x, z) < 0.62 && Math.abs(z - 470) > 6 && !Object.values(LOTES_TN).some(([a, b, w, h]) => x > a - 4 && x < a + w + 4 && z > b - 4 && z < b + h + 7) && !arvoresTN.some(t => Math.hypot(t.x - x, t.z - z) < 10);
+    for (let k = 0; k < 900 && arvoresTN.length < 34; k++) { const x = TNI.cx + (rnd() - 0.5) * 2 * TNI.rx, z = TNI.cz + (rnd() - 0.5) * 2 * TNI.rz; if (livre(x, z)) arvoresTN.push({ x, z, s: 6 + rnd() * 4, seed: k + 3 }); }
+    for (let k = 0; k < 400 && arvoresTN.length < 46; k++) { const a = rnd() * 6.28, r = 0.74 + rnd() * 0.08, x = TNI.cx + Math.cos(a) * TNI.rx * r, z = TNI.cz + Math.sin(a) * TNI.rz * r;   // pedras na praia
+      if (formaTN(x, z) < 0.9 && formaTN(x, z) > 0.6 && Math.abs(z - 470) > 8) arvoresTN.push({ x, z, pedra: true, s: 0.8 + rnd(), seed: k }); } }
+  const solidoTN = (x, z) => { if (!arvoresTN) montarArvoresTN(); if (arvoresTN.some(t => !t.pedra && Math.hypot(t.x - x, t.z - z) < 1.6)) return true;
+    for (const o of obrasTN) { const L = LOTES_TN[o.id]; if (L && pctObra(o) > 0 && x > L[0] + 1 && x < L[0] + L[2] - 1 && z > L[1] + 1 && z < L[1] + L[3] - 1.2) return true; }
+    return x > 606 && x < 611 && z > 476 && z < 481; };                         // guarita da polícia
+  const noCais = (x, z) => x >= CAIS.x0 && x <= CAIS.x1 + 1 && z >= CAIS.y0 && z <= CAIS.y1;
+  let avisoFronteira = 0;
+  function tnAnda(x, z) {
+    if (!naIlhaTN(x, z) && !noCais(x, z)) return false;
+    if (!temPassaporte() && !noCais(x, z)) { const t = performance.now(); if (t > avisoFronteira) { avisoFronteira = t + 4000;
+        avisar("👮⛔ Polícia de Fronteira: SEM PASSAPORTE VOCÊ NÃO PASSA DO CAIS! Tire o passaporte com o Prefeito Leandro na Ilha Pixel.", 4500); } return false; }
+    return !solidoTN(x, z);
+  }
+  const naTN = () => !sala && !barco && pos.x > W + 200;
+  function chegouTN() {
+    barco = false; sala = null; dirigindo = false; pos = { x: 600, y: 470 }; alvo = null; destino = null; forcar = true;
+    if (!modo3d && R3) ligar3D(true);
+    lerObrasTN();
+    avisar(temPassaporte() ? `🏝️ Bem-vindo a TERRA NOVA! Escolha uma obra e entregue sua carga (🪵 ${tn.carga.madeira || 0} 🪨 ${tn.carga.pedra || 0}).`
+      : "👮 Polícia de Fronteira: sem passaporte você fica no cais. Volte de barco e tire o passaporte com o Prefeito Leandro.", 7000);
+  }
+  // botões em Terra Nova: entregar na obra perto, placa e voltar
+  function botoesTerraNova() {
+    const aqui = naTN();
+    let ob = null; if (aqui && temPassaporte()) for (const o of obrasTN) { const L = LOTES_TN[o.id]; if (L && Math.hypot(L[0] + L[2] / 2 - pos.x, L[1] + L[3] + 2 - pos.y) < 8) ob = o; }
+    $("obra-tn").hidden = !ob; if (ob) { $("obra-tn").textContent = `🏗️ Entregar no ${ob.nome} (${Math.round(pctObra(ob) * 100)}%) · 🪵${tn.carga.madeira || 0} 🪨${tn.carga.pedra || 0}`; $("obra-tn").onclick = () => entregarObraTN(ob.id); }
+    const cais = aqui && noCais(pos.x, pos.y) && !trav; $("voltar-tn").hidden = !cais; $("placa-tn").hidden = !aqui || !cais;
+    if (aqui && !modo3d && R3) ligar3D(true);
+  }
+  $("voltar-tn").onclick = () => comecarTravessia(); $("placa-tn").onclick = () => abrirPlacaTN();
+  // desenho 3D da ilha: relevo de triângulos (mesmo estilo low poly), árvores, pedras, cais, polícia e as obras
+  function tnMundo3D(agora) {
+    if (pos.x < W + 120) return; if (!arvoresTN) montarArvoresTN();
+    const A = R3.aguaEm(), S = 4, x0 = TNI.cx - TNI.rx * 1.25, x1 = TNI.cx + TNI.rx * 1.25, z0 = TNI.cz - TNI.rz * 1.25, z1 = TNI.cz + TNI.rz * 1.25;
+    const cor = (d, h) => d > 0.86 ? (h < A + 0.25 ? "#d8c084" : "#e6d29a") : d > 0.78 ? "#b8c870" : ((Math.floor(h * 10) % 2) ? "#5aa84a" : "#56a246");
+    for (let x = x0; x < x1; x += S) for (let z = z0; z < z1; z += S) {
+      const d00 = formaTN(x, z), d10 = formaTN(x + S, z), d01 = formaTN(x, z + S), d11 = formaTN(x + S, z + S);
+      if (Math.min(d00, d10, d01, d11) > 1.05) continue;
+      const p00 = [x, alturaTN(x, z), z], p10 = [x + S, alturaTN(x + S, z), z], p01 = [x, alturaTN(x, z + S), z + S], p11 = [x + S, alturaTN(x + S, z + S), z + S];
+      const dm = (d00 + d10 + d01 + d11) / 4, c = cor(dm, (p00[1] + p11[1]) / 2);
+      R3.tri(p00, p01, p10, c); R3.tri(p10, p01, p11, c); }
+    R3.poca(TNI.cx, TNI.cz, TNI.rx * 1.08, "#ffffff", 22, A);                // espuminha em volta
+    for (const t of arvoresTN) { if (t.pedra) R3.bola(t.x, alturaTN(t.x, t.z), t.z, 1.1 * t.s, 0.6, "#8a8a92", t.seed); else R3.arvore(t.x, t.z, t.s, t.seed); }   // as mesmas árvores de bolas da Ilha Pixel
+    // trilhas de terra
+    const C = R3.caixa, B = A + 1.0;
+    C(606, B - 0.02, 468.5, 662, B + 0.04, 471.5, "#c8a878"); C(662, B - 0.02, 452, 666, B + 0.04, 506, "#c8a878"); C(624, B - 0.02, 446, 662, B + 0.04, 449, "#c8a878"); C(666, B - 0.02, 470, 712, B + 0.04, 473, "#c8a878");
+    // cais de madeira, guarita da Polícia de Fronteira e cancela
+    C(CAIS.x0, A + 0.5, CAIS.y0, CAIS.x1, A + 0.8, CAIS.y1, "#8a5a32"); for (let k = CAIS.x0; k < CAIS.x1; k += 1.4) C(k, A + 0.8, CAIS.y0, k + 0.12, A + 0.84, CAIS.y1, "#6a4426");
+    for (let k = CAIS.x0; k <= CAIS.x1; k += 5) for (const zz of [CAIS.y0, CAIS.y1 - 0.6]) C(k, A - 1, zz, k + 0.6, A + 1.6, zz + 0.6, "#5a3a1e");
+    C(606.5, B, 476.5, 611, B + 3.6, 481, "#2a3a6a"); C(606.2, B + 3.6, 476.2, 611.3, B + 4.1, 481.3, "#f0c030"); C(606.4, B + 1.4, 476.4, 611.1, B + 2.6, 476.5, "#9ad0f0");
+    const cancelaAberta = temPassaporte(), t = agora / 1000;
+    C(606.2, B, 474.6, 606.8, B + 1.4, 475.2, "#d02a30");
+    if (cancelaAberta) C(606.3, B + 1.2, 466.2, 606.7, B + 1.5, 474.8, "#f4f4f4"); else C(606.3, B + 1.1, 466, 606.7, B + 1.4, 474.8, "#d02a30");
+    const pol = boneco3D("policia_fronteira", 608.8, 475.2, { v: [1, 2, 0], fa: "policial", ac: "", ang: Math.PI / 2, ps: 0, an: false }, false);
+    rotulos3D(pol, "Polícia de Fronteira", "", "🛂", false, agora);
+    const q0 = R3.proj(608.8, B + 6, 479); if (q0) { ctx.font = "bold 11px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillStyle = "#000c"; ctx.fillRect(q0.x - 70, q0.y - 12, 140, 16); ctx.fillStyle = "#ffd23a"; ctx.fillText("🛂 FRONTEIRA · TERRA NOVA", q0.x, q0.y); }
+    // as obras (mesmo desenho de antes, agora no chão da ilha)
+    for (const o of obrasTN) { const L = LOTES_TN[o.id]; if (!L) continue; const [x, z, w, d] = L, p = pctObra(o), xe = x + w, ze = z + d, cx = x + w / 2, cz = z + d / 2;
+      const Cb = (a, y0, b, c, y1, e, cor2) => C(a, B + y0, b, c, B + y1, e, cor2);
+      Cb(x, -0.05, z, xe, 0.06, ze, "#9a7a50");
+      const H = { porto: 1.2, armazem: 6, farol: 18, capela: 7, prefeitura: 8 }[o.id] * Math.max(0.12, p);
+      if (p <= 0) { Cb(cx - 0.15, 0, ze - 1, cx + 0.15, 2.2, ze - 0.8, "#6a4426"); Cb(cx - 1.6, 1.4, ze - 1.05, cx + 1.6, 2.4, ze - 0.75, "#e8d8a8"); }
+      else if (o.id === "porto") { Cb(x, 0, z, xe, 0.4 + H * 0.3, ze, "#8a5a32"); for (let k = x; k < xe; k += 2) Cb(k, 0.4, z, k + 0.15, 0.8, ze, "#6a4426");
+        if (p >= 1) { Cb(xe - 3, 0, z + 2, xe - 2.4, 9, z + 2.6, "#5a5a62"); Cb(xe - 9, 8.6, z + 2, xe - 2.4, 9.2, z + 2.6, "#d0a020"); } }
+      else if (o.id === "farol") { for (let k = 0; k < Math.ceil(H / 2); k++) R3.cil(cx, cz, B + k * 2, B + Math.min(H, k * 2 + 2), 3.4 - k * 0.12, 12, k % 2 ? "#d02a30" : "#f4f4f4");
+        if (p >= 1) { R3.cil(cx, cz, B + 18, B + 20, 2.2, 10, "#30303a"); R3.luzCaixa(cx - 1.4, B + 18.2, cz - 1.4, cx + 1.4, B + 19.8, cz + 1.4, "#fff2a0", 160 + Math.sin(t * 4) * 60); }
+        else for (const [a, b] of [[-4, -4], [3.6, -4], [-4, 3.6], [3.6, 3.6]]) Cb(cx + a, 0, cz + b, cx + a + 0.4, H + 1.5, cz + b + 0.4, "#c8a060"); }
+      else { const corP = { armazem: "#a0522d", capela: "#f4f0e4", prefeitura: "#e8dcc0" }[o.id];
+        Cb(x + 1, 0, z + 1, xe - 1, H, ze - 1, corP);
+        if (o.id === "prefeitura") for (let k = x + 3; k < xe - 2; k += 4) Cb(k, 0, ze - 1.6, k + 1, H, ze - 0.6, "#f8f4ea");
+        if (p >= 1) { const tel = { armazem: "#6a3a1a", capela: "#8a3a2a", prefeitura: "#2a5aa8" }[o.id];
+          for (let k = 0; k < 4; k++) Cb(x + 0.5 + k * 1.2, H + k * 0.9, z + 0.5, xe - 0.5 - k * 1.2, H + (k + 1) * 0.9, ze - 0.5, tel);
+          if (o.id === "capela") { Cb(cx - 1.5, H, ze - 4, cx + 1.5, H + 8, ze - 1, "#f4f0e4"); Cb(cx - 0.2, H + 8, ze - 2.7, cx + 0.2, H + 11, ze - 2.3, "#ffd23a"); Cb(cx - 1, H + 9.6, ze - 2.7, cx + 1, H + 10, ze - 2.3, "#ffd23a"); }
+          Cb(cx - 1.2, 0, ze - 1.05, cx + 1.2, 2.8, ze - 0.95, "#5a3a1e"); }
+        else { for (const xx of [x + 0.6, xe - 1, cx]) Cb(xx, 0, ze - 0.9, xx + 0.3, H + 1.5, ze - 0.6, "#c8a060");
+          Cb(x + 0.6, H * 0.5, ze - 0.9, xe - 0.7, H * 0.5 + 0.25, ze - 0.5, "#c8a060"); Cb(x + 0.6, H + 1.2, ze - 0.9, xe - 0.7, H + 1.45, ze - 0.5, "#c8a060"); } }
+      const q = R3.proj(cx, B + (o.id === "farol" ? Math.max(6, H + 4) : H + 6), cz); if (q) { ctx.font = "bold 12px ui-monospace, monospace"; ctx.textAlign = "center"; const tx = `${o.emoji} ${o.nome} · ${Math.round(p * 100)}%`;
+        ctx.fillStyle = "#000c"; ctx.fillRect(q.x - tx.length * 3.6, q.y - 13, tx.length * 7.2, 18); ctx.fillStyle = p >= 1 ? "#8aff8a" : "#ffd23a"; ctx.fillText(tx, q.x, q.y); } }
   }
   // ---------- desenho da sala ----------
   function desenharSala(agora) {
@@ -4513,7 +4612,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       return [sx, y + 9.6 * U, sz, ang, y];
     }
     ang = virar(id, est.ang);
-    y = lagoCongelado() && gelo(x, z) ? Math.max(R3.chao(x, z), R3.aguaEm() + 0.3) : R3.chao(x, z);
+    y = x > W + 200 && !est.b ? (noCais(x, z) ? R3.aguaEm() + 0.84 : Math.max(alturaTN(x, z), R3.aguaEm())) : lagoCongelado() && gelo(x, z) ? Math.max(R3.chao(x, z), R3.aguaEm() + 0.3) : R3.chao(x, z);
     let sem = false;
     if (est.vm) { const lift = R3.veiculo(est.vm, x, y, z, ang, souEu); sem = !SEDE[est.vm]; y += lift; }
     R3.boneco(x, y, z, ang, corBoneco(est.v, est.tt, est.ac, est.ps, est.an, sem, est.fa), souEu);
@@ -5164,7 +5263,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         bicho3D("pombo", q.x, Math.abs(Math.sin(agora / 180 + p.fase)) * 0.3, q.y, Math.cos(agora / 1300 + p.fase) > 0 ? Math.PI / 2 : -Math.PI / 2, agora / 1000, true, 0, 0, 1.4); }
       for (const a of ARV) { const n = frutasN[a.id] || 0; if (!n || Math.abs(a.x - pos.x) > 140 || Math.abs(a.y - pos.y) > 180) continue;
         [[-2, -2], [2, -1], [0, 2]].slice(0, n).forEach(([dx, dy]) => R3.caixa(a.x + dx * 1.3 - 0.5, 3.0, a.y + dy * 1.3 - 0.5, a.x + dx * 1.3 + 0.5, 4.0, a.y + dy * 1.3 + 0.5, FRUTA_COR[a.fruta] || "#e04040")); }   // frutas penduradas embaixo da copa
-      casas3D(); mar3D(agora); presentes3D(agora); neve3D(dt); gelo3D(); misterio3D(agora); prefeito3D(agora); madeireira3D(agora); destinoTrav3D();
+      casas3D(); mar3D(agora); presentes3D(agora); neve3D(dt); gelo3D(); misterio3D(agora); prefeito3D(agora); madeireira3D(agora); tnMundo3D(agora);
       { const lc = lugares.find(l => l.nome === "Catedral");                                   // pombinhos ciscando na frente da Catedral
         if (lc && Math.abs((lc.x0 + lc.x1) / 2 - pos.x) < 120 && Math.abs(lc.y1 - pos.y) < 150) { const t = agora / 1000, cx = (lc.x0 + lc.x1) / 2;
           [[-7, -1.5], [-4.5, 0.2], [5, -0.8], [8, 0.6], [-11, -4]].forEach(([dx, dz], k) => {
@@ -5320,7 +5419,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (pertoBicho) $("carinho").textContent = `❤️ Fazer carinho ${pertoBicho.art || "no"} ${pertoBicho.nome}`;
     const inf = pertoBicho && agora > infoAte ? `${EMOJI[pertoBicho.tipo]} ${pertoBicho.nome} · morador do Parque da Lagoa` : infoPerto();
     if (agora > infoAte && inf !== ultimaInfo) { $("info").textContent = inf; ultimaInfo = inf; }
-    botoesNeve(agora); botoesPatins(); botoesPrefeito(); botoesTN(agora);
+    botoesNeve(agora); botoesPatins(); botoesPrefeito(); botoesTN(agora); botoesTerraNova();
     { const pp = presentePerto(); $("presente").hidden = !pp; if (pp) $("presente").textContent = pp.dourado ? "🌟 ABRIR PRESENTE DOURADO!" : "🎁 ABRIR PRESENTE!"; }
     if (surf) for (const b of document.querySelectorAll(".acoes button")) if (b.id !== "surf") b.hidden = true;   // surfando: só o botão de sair
 

@@ -82,7 +82,7 @@
   .mini-bt { font-size: 12px !important; padding: 5px 8px !important; }
   #loja { border-color: #ffb050; color: #ffc878; } #vender { border-color: #6ec8ff; color: #9ad8ff; } #colher { border-color: #8cd860; color: #b4f08c; } #pombo, #entregar { border-color: #b0b0c8; color: #d8d8f0; } #reciclar { border-color: #78c878; color: #a8f0a8; } #dirigir { border-color: #ff9a50; color: #ffc090; } #casa { border-color: #ffcd50; color: #ffe090; }
   #entrar, #sair { border-color: #c8a0ff; color: #dcc4ff; } #sala-acao { border-color: #ff9ad0; color: #ffc0e0; } #obra { border-color: #f0a030; color: #ffc870; } #entrega { border-color: #e8781e; color: #ffb070; } #mic, #telao-mic { border-color: #ff4a8a; color: #ffa0c8; } #ouvir { border-color: #4af0e8; color: #a0fff8; } #fute { border-color: #f4e060; color: #fff0a0; } #surf { border-color: #4af0e8; color: #a0fff8; }
-  #pa { border-color: #bfe8ff; color: #e8f8ff; background: #1a3050; } #resgate-neve { border-color: #ffd23a; color: #fff0a0; background: #1a3050; } #cortar, #quebrar { border-color: #c8a060; color: #ffe0a0; background: #3a2810; } #embarcar-tn { border-color: #4af0e8; color: #a0fff8; background: #10304a; font-weight: bold; }
+  #pa { border-color: #bfe8ff; color: #e8f8ff; background: #1a3050; } #resgate-neve { border-color: #ffd23a; color: #fff0a0; background: #1a3050; } #cortar, #quebrar { border-color: #c8a060; color: #ffe0a0; background: #3a2810; } #obra-tn { border-color: #c8a060; color: #ffe0a0; background: #3a2810; font-weight: bold; } #voltar-tn, #embarcar-tn { border-color: #4af0e8; color: #a0fff8; background: #10304a; font-weight: bold; }
   #trav { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
   .trav-topo { position: absolute; left: 50%; transform: translateX(-50%); width: min(560px, 94vw); top: 92px; background: #0a0e24d0; border: 1px solid #ffd23a; border-radius: 8px; padding: 6px 8px; text-align: center; color: #fff; font: bold 13px ui-monospace, monospace; text-shadow: 0 2px 0 #000; }
   .trav-bar { height: 12px; border: 1px solid #ffd23a; border-radius: 6px; background: #0008; margin: 6px auto; max-width: 520px; overflow: hidden; }
@@ -244,6 +244,9 @@
   <button class="bt" id="cortar" hidden></button>
   <button class="bt" id="quebrar" hidden></button>
   <button class="bt" id="embarcar-tn" hidden></button>
+  <button class="bt" id="obra-tn" hidden></button>
+  <button class="bt" id="voltar-tn" hidden>⛴️ Voltar para a Ilha Pixel (travessia)</button>
+  <button class="bt" id="placa-tn" hidden>📋 Obras de Terra Nova</button>
   <button class="bt" id="trabalhar" hidden></button>
   <button class="bt" id="pescar" hidden>🎣 Pescar</button>
   <button class="bt" id="loja" hidden></button>
@@ -303,7 +306,7 @@
 <script src="js/supabase-2.119.2.js"></script>
 <script src="js/salas.js?v=20"></script>
 <script src="js/ilha3d.js?v=44"></script>
-<script src="js/passeio.js?v=137"></script>
+<script src="js/passeio.js?v=140"></script>
 <script src="js/app.js?v=1"></script>
 </body>
 </html>
