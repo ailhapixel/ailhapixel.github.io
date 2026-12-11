@@ -26,8 +26,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     for (const m of neveMontes) if (m.altura >= 3 && Math.abs(m.x - x) < 3 && Math.abs(m.y - y) < 3) { const t = performance.now();
       if (t > avisoAtolou) { avisoAtolou = t + 4000; avisar("🚗❄️ Atolou na neve! Desça do carro e limpe a rua com a pá.", 3500); } return true; }
     return false; }
-  const MISTERIO = { x: 91.5, y: 394.5, r: 3.6, h: 7.5 };        // ❓ caixa misteriosa no Parque da Lagoa (entre o lago e o Hospital; surpresa do usuário)
-  const BLOQ = [[88, 391, 95, 398]]; let bloq3d = null;                  // bloq3d: mapa dos objetos sólidos do 3D (só vale no modo 3D)                                   // terrenos com prédio só no desenho (Estádio e Shopping prontos): ninguém atravessa, nem de carro
+  const MISTERIO = { x: 91.5, y: 394.5, rx: 21.5, rz: 22.5, h: 26 };        // ❓ caixa misteriosa no Parque da Lagoa (entre o lago e o Hospital; surpresa do usuário)
+  const BLOQ = [[70, 372, 113, 417]]; let bloq3d = null;                  // bloq3d: mapa dos objetos sólidos do 3D (só vale no modo 3D)                                   // terrenos com prédio só no desenho (Estádio e Shopping prontos): ninguém atravessa, nem de carro
   const chao = (x, y) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return 0;
     for (const r of BLOQ) if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) return 0;
     if (bloq3d && bloq3d[y * W + x]) return 0;                    // no 3D: carros, mesas, bancas e cercas dos prédios novos são sólidos
@@ -339,7 +339,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     return l._m;
   }
   function infoPerto() {
-    if (!sala && Math.hypot(pos.x - MISTERIO.x, pos.y - MISTERIO.y) < 12) return "❓ Uma caixa misteriosa apareceu no parque... ninguém sabe o que tem dentro. Ainda.";
+    if (!sala && Math.abs(pos.x - MISTERIO.x) < MISTERIO.rx + 8 && Math.abs(pos.y - MISTERIO.y) < MISTERIO.rz + 8) return "❓ Uma caixa misteriosa apareceu no parque... ninguém sabe o que tem dentro. Ainda.";
     if (sala) return "📍 " + sala.def.nome + (sentado ? "" : " · ande até os móveis para interagir");
     if (barco) return "⛵ Navegando no mar da ilha";
     let melhor = null, dm = 9;
@@ -2578,37 +2578,46 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // ❓ CAIXA MISTERIOSA (Parque da Lagoa): preta, laços vermelhos, ponto de interrogação dourado
   const PERGUNTA = [".###.", "#...#", "....#", "...#.", "..#..", ".....", "..#.."];
   function misterio2D(agora) {
-    const M = MISTERIO, sx = (M.x - camX) * F, sy = (M.y - camY) * F; if (sx < -80 || sy < -80 || sx > tela.width + 80 || sy > tela.height + 80) return;
-    const r = M.r * F, pul = Math.sin(agora / 400) * F * 0.15;
-    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(sx - r + F * 0.6, sy - r + F * 0.6, r * 2, r * 2);
-    ctx.fillStyle = "#121216"; ctx.fillRect(sx - r, sy - r - pul, r * 2, r * 2);
-    ctx.fillStyle = "#d0202a"; ctx.fillRect(sx - F * 0.55, sy - r - pul, F * 1.1, r * 2); ctx.fillRect(sx - r, sy - F * 0.55 - pul, r * 2, F * 1.1);
-    ctx.beginPath(); ctx.ellipse(sx - F * 1.1, sy - pul - F * 0.6, F * 1.2, F * 0.7, -0.5, 0, 6.283); ctx.ellipse(sx + F * 1.1, sy - pul - F * 0.6, F * 1.2, F * 0.7, 0.5, 0, 6.283); ctx.fill();
-    ctx.font = `bold ${Math.round(F * 3.6)}px monospace`; ctx.textAlign = "center"; ctx.fillStyle = "#ffd23a";
-    ctx.shadowColor = "#ffd23a"; ctx.shadowBlur = 10 + Math.sin(agora / 300) * 6; ctx.fillText("?", sx, sy - r - F * 1.2 - Math.abs(Math.sin(agora / 500)) * F); ctx.shadowBlur = 0;
+    const M = MISTERIO, sx = (M.x - camX) * F, sy = (M.y - camY) * F, rx = M.rx * F, rz = M.rz * F;
+    if (sx + rx < -40 || sy + rz < -40 || sx - rx > tela.width + 40 || sy - rz > tela.height + 40) return;
+    ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.fillRect(sx - rx + F * 2, sy - rz + F * 2, rx * 2, rz * 2);
+    ctx.fillStyle = "#121216"; ctx.fillRect(sx - rx, sy - rz, rx * 2, rz * 2);
+    ctx.strokeStyle = "#26262e"; ctx.lineWidth = Math.max(2, F * 0.5); ctx.strokeRect(sx - rx + F, sy - rz + F, rx * 2 - 2 * F, rz * 2 - 2 * F);
+    ctx.fillStyle = "#d0202a"; ctx.fillRect(sx - F * 2.5, sy - rz, F * 5, rz * 2); ctx.fillRect(sx - rx, sy - F * 2.5, rx * 2, F * 5);
+    ctx.beginPath(); ctx.ellipse(sx - F * 5.5, sy - F * 2, F * 6, F * 3.4, -0.5, 0, 6.283); ctx.ellipse(sx + F * 5.5, sy - F * 2, F * 6, F * 3.4, 0.5, 0, 6.283); ctx.fill();
+    ctx.fillStyle = "#a8141c"; ctx.beginPath(); ctx.ellipse(sx, sy - F * 0.5, F * 2.6, F * 2.6, 0, 0, 6.283); ctx.fill();
+    ctx.font = `bold ${Math.round(F * 14)}px monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#ffd23a";
+    ctx.shadowColor = "#ffd23a"; ctx.shadowBlur = 16 + Math.sin(agora / 300) * 8;
+    ctx.fillText("?", sx - rx * 0.5, sy - rz * 0.5); ctx.fillText("?", sx + rx * 0.5, sy + rz * 0.5); ctx.fillText("?", sx + rx * 0.5, sy - rz * 0.5); ctx.fillText("?", sx - rx * 0.5, sy + rz * 0.5);
+    ctx.shadowBlur = 0; ctx.textBaseline = "alphabetic";
   }
   function misterio3D(agora) {
-    const M = MISTERIO; if (Math.abs(M.x - pos.x) > 180 || Math.abs(M.y - pos.y) > 220) return;
-    const t = agora / 1000, x = M.x, z = M.y, r = M.r, h = M.h;
-    R3.caixa(x - r, 0, z - r, x + r, h, z + r, "#131318");                                         // caixa preta
-    R3.caixa(x - r - 0.25, h, z - r - 0.25, x + r + 0.25, h + 1.2, z + r + 0.25, "#18181e");        // tampa
-    for (const s of [-1, 1]) { R3.caixa(x - 0.35, 0, z + s * r - 0.05, x + 0.35, h + 1.25, z + s * r + s * 0.06, "#d0202a");   // fitas vermelhas nos 4 lados
-      R3.caixa(x + s * r - 0.05, 0, z - 0.35, x + s * r + s * 0.06, h + 1.25, z + 0.35, "#d0202a"); }
-    R3.caixa(x - 0.6, h + 1.2, z - r - 0.3, x + 0.6, h + 1.35, z + r + 0.3, "#d0202a"); R3.caixa(x - r - 0.3, h + 1.2, z - 0.6, x + r + 0.3, h + 1.35, z + 0.6, "#d0202a");
-    R3.elip(x - 1.3, h + 2.1, z, 1.5, 0.75, 0.6, 0.5, "#e02a34"); R3.elip(x + 1.3, h + 2.1, z, 1.5, 0.75, 0.6, -0.5, "#e02a34"); R3.elip(x, h + 1.9, z, 0.6, 0.6, 0.6, 0, "#b81822");   // laço
-    // "?" dourado em cada face da caixa (pixels pequenos)
-    const px = 0.95, py = 0.8;
-    for (let j = 0; j < 7; j++) for (let i = 0; i < 5; i++) if (PERGUNTA[j][i] === "#") { const u = (i - 2) * px, v = h * 0.5 + (3 - j) * py;
-      R3.caixa(x + u - px / 2, v - py / 2, z + r + 0.02, x + u + px / 2, v + py / 2, z + r + 0.16, "#ffd23a");
-      R3.caixa(x - u - px / 2, v - py / 2, z - r - 0.16, x - u + px / 2, v + py / 2, z - r - 0.02, "#ffd23a");
-      R3.caixa(x + r + 0.02, v - py / 2, z - u - px / 2, x + r + 0.16, v + py / 2, z - u + px / 2, "#ffd23a");
-      R3.caixa(x - r - 0.16, v - py / 2, z + u - px / 2, x - r - 0.02, v + py / 2, z + u + px / 2, "#ffd23a"); }
-    // "?" grande flutuando e girando em cima, com brilho
-    const yy = h + 6 + Math.sin(t * 1.6) * 0.6, a = t * 0.9, P = 0.8;
-    for (let j = 0; j < 7; j++) for (let i = 0; i < 5; i++) if (PERGUNTA[j][i] === "#") { const u = (i - 2) * P, v = yy + (3 - j) * P;
-      R3.caixaR(x, 0, z, a, u - P / 2, v - P / 2, -0.35, u + P / 2, v + P / 2, 0.35, "#ffd23a"); }
-    R3.luzCaixa(x - 2.5, h + 2.5, z - 2.5, x + 2.5, yy + 4, z + 2.5, "#ffd23a", 40 + Math.sin(t * 3) * 15);
-    R3.poca(x, z, r * 2.2, "#ffd23a", 60);
+    const M = MISTERIO; if (Math.abs(M.x - pos.x) > 220 || Math.abs(M.y - pos.y) > 260) return;
+    const t = agora / 1000, x = M.x, z = M.y, rx = M.rx, rz = M.rz, h = M.h, f = 2.6;     // f = meia largura da fita
+    R3.caixa(x - rx, 0, z - rz, x + rx, h, z + rz, "#131318");                                           // caixa preta
+    R3.caixa(x - rx - 0.8, h, z - rz - 0.8, x + rx + 0.8, h + 3.2, z + rz + 0.8, "#1a1a20");            // tampa
+    for (const s of [-1, 1]) {                                                                           // fitas vermelhas nos 4 lados e na tampa
+      R3.caixa(x - f, 0, z + s * rz - 0.1, x + f, h, z + s * rz + s * 0.12, "#d0202a"); R3.caixa(x + s * rx - 0.1, 0, z - f, x + s * rx + s * 0.12, h, z + f, "#d0202a");
+      R3.caixa(x - f, h, z + s * (rz + 0.8) - 0.1, x + f, h + 3.2, z + s * (rz + 0.8) + s * 0.12, "#d0202a"); R3.caixa(x + s * (rx + 0.8) - 0.1, h, z - f, x + s * (rx + 0.8) + s * 0.12, h + 3.2, z + f, "#d0202a"); }
+    R3.caixa(x - f, h + 3.2, z - rz - 0.9, x + f, h + 3.5, z + rz + 0.9, "#d0202a"); R3.caixa(x - rx - 0.9, h + 3.2, z - f, x + rx + 0.9, h + 3.5, z + f, "#d0202a");
+    R3.elip(x - 6.5, h + 6.5, z, 7, 3.6, 2.6, 0.45, "#e02a34"); R3.elip(x + 6.5, h + 6.5, z, 7, 3.6, 2.6, -0.45, "#e02a34");          // laço gigante
+    R3.elip(x - 3, h + 4.5, z + 3, 2, 4, 1.2, 0.3, "#c81e28"); R3.elip(x + 3, h + 4.5, z + 3, 2, 4, 1.2, -0.3, "#c81e28");
+    R3.elip(x, h + 5.2, z, 2.8, 2.8, 2.8, 0, "#b81822");
+    // "?" dourado grande em cada face (nos quadrantes fora da fita)
+    const P = 2.0;
+    for (const [cu, cv] of [[-rx * 0.5, h * 0.55], [rx * 0.5, h * 0.55]])
+      for (let j = 0; j < 7; j++) for (let i = 0; i < 5; i++) if (PERGUNTA[j][i] === "#") { const u = cu + (i - 2) * P, v = cv + (3 - j) * P;
+        R3.caixa(x + u - P / 2, v - P / 2, z + rz + 0.05, x + u + P / 2, v + P / 2, z + rz + 0.4, "#ffd23a");
+        R3.caixa(x - u - P / 2, v - P / 2, z - rz - 0.4, x - u + P / 2, v + P / 2, z - rz - 0.05, "#ffd23a");
+        const w = u * rz / rx;
+        R3.caixa(x + rx + 0.05, v - P / 2, z - w - P / 2, x + rx + 0.4, v + P / 2, z - w + P / 2, "#ffd23a");
+        R3.caixa(x - rx - 0.4, v - P / 2, z + w - P / 2, x - rx - 0.05, v + P / 2, z + w + P / 2, "#ffd23a"); }
+    // "?" gigante flutuando e girando em cima, com brilho
+    const yy = h + 22 + Math.sin(t * 1.4) * 1.5, a = t * 0.7, Q = 2.6;
+    for (let j = 0; j < 7; j++) for (let i = 0; i < 5; i++) if (PERGUNTA[j][i] === "#") { const u = (i - 2) * Q, v = yy + (3 - j) * Q;
+      R3.caixaR(x, 0, z, a, u - Q / 2, v - Q / 2, -1.1, u + Q / 2, v + Q / 2, 1.1, "#ffd23a"); }
+    R3.luzCaixa(x - 8, h + 10, z - 8, x + 8, yy + 12, z + 8, "#ffd23a", 35 + Math.sin(t * 3) * 12);
+    R3.poca(x, z, Math.max(rx, rz) * 1.5, "#ffd23a", 45);
   }
   // ---------- desenho da sala ----------
   function desenharSala(agora) {
