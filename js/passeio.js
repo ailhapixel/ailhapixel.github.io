@@ -567,7 +567,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const naDelegacia = () => !!(sala && sala.lugar === "Delegacia");
   const minhaFarda = () => trab && trab.patrulha && !sala ? trab.patrulha.k : trab && trab.patrulha && sala && sala.lugar === "Delegacia" ? trab.patrulha.k : "";
   function rotaRonda() {                                   // 4 lugares da cidade sorteados, um de cada vez
-    const ls = listaLugares().filter(l => !/Minha casa|Rede de|Karaokê|Cinema|Delegacia|Lixão/.test(l.nome)), out = [];
+    const dentroQ = new Set(lugares.filter(l => margemLugar(l) > 0).map(l => l.nome));   // lojinhas no meio do quarteirão: a viatura não chega (cercas das casas)
+    const ls = listaLugares().filter(l => !/Minha casa|Rede de|Karaokê|Cinema|Delegacia|Lixão|Caixa Eletr/.test(l.nome) && !dentroQ.has(l.nome)), out = [];
     while (ls.length && out.length < 4) out.push(ls.splice(Math.random() * ls.length | 0, 1)[0]);
     return out;
   }
