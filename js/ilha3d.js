@@ -1505,6 +1505,10 @@ window.Ilha3D = (function () {
       const c = chao[Math.floor((x + y) / 2) % 2] || chao[0], y2 = Math.min(h, y + 2), x2 = Math.min(w, x + 2);
       quad(g, [x, 0, y], [x2, 0, y], [x2, 0, y2], [x, 0, y2], c, luz(0, 1, 0));
     }
+    if (d.aberto) {                                                                           // ao ar livre (Terra Nova): sem paredes, mar em volta
+      caixa(g, -0.6, -1.2, -0.6, w + 0.6, -0.03, h + 0.6, [196, 176, 120]);
+      caixa(g, -140, -0.9, -140, w + 140, -0.6, h + 140, [36, 118, 180]);
+    } else {
     caixa(g, -0.8, -1.5, P - 0.8, w + 0.8, -0.03, h + 0.8, escurece(cor, 0.45));                     // base
     caixa(g, -0.8, 0, P - 0.8, w + 0.8, P, P, cor);                                             // parede do fundo
     caixa(g, 0, 0, P, w, 1, P + 0.06, faixa);                                                   // rodapé
@@ -1515,6 +1519,7 @@ window.Ilha3D = (function () {
     caixa(g, -0.8, 0, P, 0, 4, h + 0.8, escurece(cor, 0.85)); caixa(g, w, 0, P, w + 0.8, 4, h + 0.8, escurece(cor, 0.85));   // paredes dos lados
     caixa(g, 0, 0, h, w / 2 - 4, 0.8, h + 0.8, escurece(cor, 0.85)); caixa(g, w / 2 + 4, 0, h, w, 0.8, h + 0.8, escurece(cor, 0.85)); // frente baixa
     caixa(g, w / 2 - 4, 0, h - 1, w / 2 + 4, 0.06, h + 0.4, [58, 42, 30]);                      // tapetinho da porta
+    }
     const naParede = [];
     const topoEm = (x0, y0, x1, y1) => { let t = 0; for (const s of solidos) if (x0 < s.x1 && x1 > s.x0 && y0 < s.y1 && y1 > s.y0) t = Math.max(t, s.t); return t; };
     for (const m of d.moveis) {

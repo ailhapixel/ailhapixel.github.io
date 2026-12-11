@@ -1986,6 +1986,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       case "penaltis": return comecarPenal();
       case "torcer": sentar(p, "📣"); return avisar("📣 Você está na torcida! Toque em 🌊 Puxar a OLA e a arquibancada inteira levanta", 4500);
       case "placa_estadio": return abrirPlacaEstadio();
+      case "obra_tn": return entregarObraTN(p.obra);
+      case "voltar_tn": return comecarTravessia();
+      case "placa_tn": return abrirPlacaTN();
       case "aula_musica": return comecarAulaMusica(p);
       case "tabela_musica": j2("🎵 Escola de Música do Fernando", "Cada aula dura 1 minuto, com som de verdade, e dá um certificado na mochila 🎒. 90% de cada aula vai para o professor Fernando e 10% para a moderação. O Fernando pode dar aula AO VIVO no microfone 🎙️");
         $("j2-lista").replaceChildren(...AULAS_MUSICA.map(a => linha(`${a[2]} Aula de ${a[1].replace("Certificado de ", "")} · ${a[3]} 🪙`, [])));
@@ -2740,6 +2743,275 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const [x, y, z] = boneco3D("prefeito", PREFEITO.x, PREFEITO.y, { v: [VIS_PREF.pele, VIS_PREF.cabelo, VIS_PREF.roupa], ac: ";;;terno;", ang: 0, ps: 0, an: false }, false);
     rotulos3D([x, y, z], "Prefeito Leandro", "", capPronto() || ((meuXP.camp || {}).cap || 1) === 1 ? "❗" : "🏛️", false, agora);
   }
+
+  // =====================================================================
+  // 🏝️ TERRA NOVA + ⛴️ TRAVESSIA + 🪵 MADEIREIRA DO PORTO (terranova.sql)
+  // Na Ilha Pixel: cortar madeira / quebrar pedra (até 20 por viagem) e embarcar no porto (só com passaporte).
+  // Travessia de 20 min reais com o jogo aberto (piloto automático ou conduzir na rota = mais rápido).
+  // Em Terra Nova (terra virgem): escolher em qual obra entregar. Para buscar mais, travessia de volta.
+  const MADEIREIRA = { x0: 223, y0: 276, x1: 237, y1: 292 }, PORTO_TN = { x: 236, y: 299 };
+  const navMeta = () => modoDemo() && new URLSearchParams(location.search).get("rapida") ? 40 : 1200, CARGA_MAX = 20;
+  let tn = { local: "ilha", dir: null, nav: 0, carga: { madeira: 0, pedra: 0 } }, obrasTN = [], coletaAuto = null, proxColeta = 0, coletando = false;
+  const OBRAS_TN_POS = { porto: [82, 64, 22, 14], armazem: [20, 58, 24, 16], farol: [106, 8, 16, 16], capela: [8, 8, 20, 20], prefeitura: [46, 8, 38, 26] };
+  const OBRAS_TN_DEMO = [["porto", "Porto de Terra Nova", "⚓", 120, 60], ["armazem", "Armazém", "📦", 160, 80], ["farol", "Farol", "🗼", 80, 200], ["capela", "Capela", "⛪", 150, 150], ["prefeitura", "Prefeitura de Terra Nova", "🏛️", 300, 300]];
+  const cargaTot = () => (tn.carga.madeira || 0) + (tn.carga.pedra || 0);
+  const demoTN = () => JSON.parse(localStorage.getItem("ilha_tn_demo") || "null") || { local: "ilha", dir: null, nav: 0, carga: { madeira: 0, pedra: 0 }, obras: {} };
+  const salvarTN = () => { const d = demoTN(); Object.assign(d, { local: tn.local, dir: tn.dir, nav: tn.nav, carga: tn.carga }); localStorage.setItem("ilha_tn_demo", JSON.stringify(d)); };
+  // ---- o terreno de Terra Nova (sala ao ar livre) ----
+  (function montarTerraNova() {
+    const R = (x, y, w, h, c, so, a) => a ? { x, y, w, h, c, s: so ? 1 : 0, a } : { x, y, w, h, c, s: so ? 1 : 0 }, m = [];
+    m.push(R(0, 80, 130, 16, "#e6d29a"), R(0, 92, 130, 4, "#d8c084"));                                  // praia
+    m.push(R(60, 84, 10, 12, "#8a5a32", 0, 0.35));                                                       // cais de madeira
+    for (let k = 0; k < 6; k++) m.push(R(60.2 + (k % 2) * 8.6, 84.5 + Math.floor(k / 2) * 4, 1.2, 1.2, "#5a3a1e", 1, 1.4));
+    m.push(R(71, 79, 7, 5, "#2a3a6a", 1, 3.4), R(70.6, 78.6, 7.8, 0.8, "#f0c030", 1, 3.8), R(72, 83.6, 5, 0.4, "#9ad0f0", 0, 2.6), R(69, 81, 1, 3, "#d02a30", 1, 1.2), R(64, 80.5, 2, 0.6, "#d02a30", 0, 1.1));   // 🛂 posto da Polícia de Fronteira e cancela
+    m.push(R(62, 34, 6, 46, "#b89a6a"));                                                                 // trilha de terra até o centro
+    for (const [x, y, w, h] of Object.values(OBRAS_TN_POS)) m.push(R(x, y, w, h, "#9a7a50"));            // terrenos das obras
+    let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const livre = (x, y, r) => x > 2 && x < 126 && y > 2 && y < 78 && !(x > 56 && x < 74) && !Object.values(OBRAS_TN_POS).some(([a, b, w, h]) => x > a - r && x < a + w + r && y > b - r && y < b + h + r);
+    for (let k = 0; k < 600 && m.length < 130; k++) { const x = rnd() * 130, y = rnd() * 80;
+      if (!livre(x, y, 3)) continue;
+      if (rnd() < 0.75) m.push(R(x, y, 1, 1, "#6a4426", 1, 2.2), R(x - 1.3, y - 1.3, 3.6, 3.6, rnd() < 0.5 ? "#2e7a3a" : "#3a8a40", 1, 5.5));   // árvores
+      else m.push(R(x, y, 2.2, 1.8, "#8a8a92", 1, 1.1)); }                                                // pedras
+    window.SALAS.terranova = { nome: "Terra Nova", w: 130, h: 96, parede: 0, cor: "#2a7ab8", faixa: "#e6d29a", chao: ["#5aa84a", "#56a246"], aberto: true, semJanela: true, semPlantas: true,
+      moveis: m, deco: [{ txt: "POLÍCIA DE FRONTEIRA", x: 74.5, y: 78, c: "#ffd23a", tam: 1.1 }, { e: "👮", x: 74.5, y: 83, tam: 2.6 }],
+      pontos: Object.entries(OBRAS_TN_POS).map(([id, [x, y, w, h]]) => ({ x: x + w / 2, y: y + h + 2, r: 7, acao: "obra_tn", obra: id, txt: "🏗️ Entregar materiais nesta obra" }))
+        .concat([{ x: 65, y: 90, r: 5, acao: "voltar_tn", txt: "⛴️ Voltar para a Ilha Pixel (travessia)" }, { x: 52, y: 82, r: 5, acao: "placa_tn", txt: "📋 Obras de Terra Nova e construtores" }]) };
+  })();
+  async function lerObrasTN() {
+    if (modoDemo() && !logado()) { const d = demoTN(); obrasTN = OBRAS_TN_DEMO.map(([id, nome, emoji, mm, pm]) => ({ id, nome, emoji, madeira_meta: mm, pedra_meta: pm, madeira: (d.obras[id] || [0, 0])[0], pedra: (d.obras[id] || [0, 0])[1] })); return; }
+    if (!sb) return; const { data, error } = await sb.rpc("tn_obras_lista"); if (!error && Array.isArray(data)) obrasTN = data;
+  }
+  async function lerTN() {
+    if (modoDemo() && !logado()) { const d = demoTN(); tn = { local: d.local, dir: d.dir, nav: d.nav, carga: d.carga }; }
+    else if (logado()) { const { data, error } = await sb.rpc("tn_eu"); if (error || !data) return; tn = { ...data, carga: data.carga || { madeira: 0, pedra: 0 } }; }
+    else return;
+    await lerObrasTN();
+    if (tn.local === "nova" && !(sala && sala.id === "terranova")) entrarTerraNova();
+    else if (tn.local === "mar" && !trav) abrirTravessia();
+  }
+  setTimeout(() => lerTN().catch(() => {}), 2200); setInterval(() => { if (sala && sala.id === "terranova") lerObrasTN().catch(() => {}); }, 30000);
+  function entrarTerraNova() {
+    CLIMA["Terra Nova"] = "ceu";
+    const def = SALAS.terranova;
+    sala = { id: "terranova", def, lugar: "Terra Nova", dono: null, mundo: { x: PORTO_TN.x - 6, y: PORTO_TN.y } };
+    pos = { x: 65, y: 87 }; alvo = null; dirigindo = false; sentado = null; barco = false; pesca = null; forcar = true;
+    lerObrasTN();
+    avisar(`🏝️ Bem-vindo a TERRA NOVA! Terra virgem: escolha uma obra e entregue sua carga (🪵 ${tn.carga.madeira || 0} 🪨 ${tn.carga.pedra || 0}).`, 6000);
+  }
+  // ---- Madeireira do Porto (Ilha Pixel) ----
+  const naMadeireira = () => !sala && !barco && !dirigindo && pos.x >= MADEIREIRA.x0 - 2 && pos.x <= MADEIREIRA.x1 + 2 && pos.y >= MADEIREIRA.y0 - 2 && pos.y <= MADEIREIRA.y1 + 2;
+  const noPortoTN = () => !sala && Math.hypot(PORTO_TN.x - pos.x, PORTO_TN.y - pos.y) < 8;
+  async function coletar(tipo) {
+    if (coletando) return; if (cargaTot() >= CARGA_MAX) { coletaAuto = null; return avisar("⛴️ O barco já está com 20 materiais! Vá até o porto (início do Trapiche) e faça a travessia.", 4500); }
+    coletando = true;
+    try {
+      if (modoDemo() && !logado()) { tn.carga[tipo] = (tn.carga[tipo] || 0) + 1; salvarTN(); }
+      else if (!logado()) { coletaAuto = null; return avisar("🔗 Entre com o seu @ para trabalhar na Madeireira.", 3500); }
+      else { const { data, error } = await sb.rpc("coletar_material", { p_tipo: tipo });
+        if (error) { if (/CALMA/.test(error.message)) return; coletaAuto = null; return avisar("⚠️ " + (/function/.test(error.message) ? "A Madeireira ainda não abriu." : error.message.replace(/^[A-Z_]+: /, "")), 4000); }
+        tn.carga = data.carga; }
+      for (let k = 0; k < 10; k++) neveFx.push({ x: pos.x + (Math.random() - 0.5) * 2, y: pos.y - 1 + (Math.random() - 0.5), vx: (Math.random() - 0.5) * 8, vy: -4 - Math.random() * 5, t: 0 });
+      avisar(`${tipo === "madeira" ? "🪓 +1 madeira" : "⛏️ +1 pedra"} · carga do barco: 🪵 ${tn.carga.madeira || 0} 🪨 ${tn.carga.pedra || 0} (${cargaTot()}/${CARGA_MAX})`, 2500);
+      if (cargaTot() >= CARGA_MAX) { coletaAuto = null; setTimeout(() => avisar("⛴️ Barco carregado! Vá até o porto (início do Trapiche) para a travessia até Terra Nova.", 5000), 2600); }
+    } finally { coletando = false; }
+  }
+  $("cortar").onclick = () => { coletaAuto = coletaAuto === "madeira" ? null : "madeira"; proxColeta = 0; };
+  $("quebrar").onclick = () => { coletaAuto = coletaAuto === "pedra" ? null : "pedra"; proxColeta = 0; };
+  $("embarcar-tn").onclick = () => comecarTravessia();
+  function botoesTN(agora) {
+    const tSair = sala && sala.id === "terranova" ? "⛴️ Voltar (travessia)" : "🚪 Sair"; if ($("sair").textContent !== tSair) $("sair").textContent = tSair;
+    const m = naMadeireira() && tn.local === "ilha";
+    if (!m && coletaAuto) coletaAuto = null;
+    $("cortar").hidden = $("quebrar").hidden = !m;
+    if (m) { $("cortar").textContent = coletaAuto === "madeira" ? `🪓 Cortando... ${cargaTot()}/${CARGA_MAX} (parar)` : `🪓 Cortar madeira · ${cargaTot()}/${CARGA_MAX}`;
+      $("quebrar").textContent = coletaAuto === "pedra" ? `⛏️ Quebrando... ${cargaTot()}/${CARGA_MAX} (parar)` : `⛏️ Quebrar pedra`;
+      if (coletaAuto && agora > proxColeta) { proxColeta = agora + 5000; coletar(coletaAuto); } }
+    const pt = noPortoTN() && tn.local === "ilha" && !trav; $("embarcar-tn").hidden = !pt;
+    if (pt) $("embarcar-tn").textContent = `⛴️ Travessia para Terra Nova (20 min) · 🪵${tn.carga.madeira || 0} 🪨${tn.carga.pedra || 0}`;
+  }
+  function madeireira2D(agora) {
+    const M = MADEIREIRA, sx = (M.x0 - camX) * F, sy = (M.y0 - camY) * F, w = (M.x1 - M.x0) * F, h = (M.y1 - M.y0) * F;
+    if (sx > tela.width + 40 || sy > tela.height + 40 || sx + w < -40 || sy + h < -40) return;
+    ctx.fillStyle = "#8a6a40"; ctx.fillRect(sx, sy, w, h); ctx.fillStyle = "#6a4a28"; ctx.fillRect(sx + F, sy + F, w * 0.45, h * 0.35);
+    for (let k = 0; k < 6; k++) { ctx.fillStyle = k % 2 ? "#a0703a" : "#8a5a2a"; ctx.fillRect(sx + F * 1.5, sy + F * (1.5 + k * 0.8), w * 0.4, F * 0.6); }   // toras
+    ctx.fillStyle = "#8a8a92"; ctx.beginPath(); ctx.ellipse(sx + w * 0.75, sy + h * 0.35, w * 0.18, h * 0.2, 0, 0, 6.283); ctx.fill();   // pedras
+    ctx.fillStyle = "#a0a0a8"; ctx.beginPath(); ctx.ellipse(sx + w * 0.7, sy + h * 0.3, w * 0.1, h * 0.1, 0, 0, 6.283); ctx.fill();
+    ctx.font = `bold ${Math.max(9, Math.round(F * 1.3))}px monospace`; ctx.textAlign = "center"; ctx.fillStyle = "#fff0a0"; ctx.fillText("MADEIREIRA DO PORTO", sx + w / 2, sy - F * 0.8);
+    const px = (PORTO_TN.x - camX) * F, py = (PORTO_TN.y - camY) * F; ctx.font = `${Math.round(F * 2.4)}px sans-serif`; ctx.fillText("⛴️", px, py - F * 2 - Math.abs(Math.sin(agora / 400)) * F);
+  }
+  function madeireira3D(agora) {
+    const M = MADEIREIRA; if (Math.abs(M.x0 - pos.x) > 180 || Math.abs(M.y0 - pos.y) > 220) return;
+    const C = R3.caixa, x0 = M.x0, z0 = M.y0, t = agora / 1000;
+    C(x0, 0, z0, M.x1, 0.15, M.y1, "#9a7a50");
+    C(x0 + 1, 0, z0 + 1, x0 + 7, 4, z0 + 1.4, "#7a5230"); C(x0 + 1, 3.8, z0 + 0.6, x0 + 7, 4.2, z0 + 6, "#5a3a1e");     // galpão aberto
+    for (const xx of [x0 + 1, x0 + 6.6]) C(xx, 0, z0 + 5.6, xx + 0.4, 4, z0 + 6, "#7a5230");
+    for (let k = 0; k < 7; k++) { const cima = k >= 4, yy = 0.15 + (cima ? 0.95 : 0), xx = x0 + 1.6 + (k % 4) * 1.1 + (cima ? 0.55 : 0);   // pilha de toras
+      C(xx - 0.5, yy, z0 + 7, xx + 0.5, yy + 0.95, z0 + 10.5, k % 2 ? "#9a6a38" : "#8a5a2a"); C(xx - 0.3, yy + 0.2, z0 + 10.5, xx + 0.3, yy + 0.75, z0 + 10.55, "#e8c890"); }
+    R3.bola(x0 + 12, 1.2, z0 + 4, 2.2, 0.7, "#8a8a92", 3); R3.bola(x0 + 13.4, 0.8, z0 + 6.5, 1.5, 0.7, "#9a9aa2", 5); R3.bola(x0 + 11, 0.7, z0 + 7, 1.2, 0.8, "#7a7a82", 9);   // pedreira
+    C(x0 + 3, 0.15, z0 + 12, x0 + 9, 1.1, z0 + 12.5, "#6a4426"); C(x0 + 3.2, 1.1, z0 + 11.6, x0 + 8.8, 1.6, z0 + 13, "#a0703a");   // cavalete com tora
+    const p = R3.proj((M.x0 + M.x1) / 2, 6.5, M.y0); if (p) { ctx.font = "bold 12px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillStyle = "#000c"; ctx.fillRect(p.x - 78, p.y - 13, 156, 18); ctx.fillStyle = "#ffd23a"; ctx.fillText("🪵 MADEIREIRA DO PORTO", p.x, p.y); }
+    const q = R3.proj(PORTO_TN.x, 5 + Math.abs(Math.sin(t * 2)), PORTO_TN.y); if (q) { ctx.font = "26px sans-serif"; ctx.textAlign = "center"; ctx.fillText("⛴️", q.x, q.y); }
+  }
+  // ---- Terra Nova: obras subindo conforme a entrega ----
+  const pctObra = o => o ? Math.min(1, ((o.madeira || 0) + (o.pedra || 0)) / ((o.madeira_meta || 1) + (o.pedra_meta || 1))) : 0;
+  function terranova2D(R, G, ox, oy, agora) {
+    for (const o of obrasTN) { const P0 = OBRAS_TN_POS[o.id]; if (!P0) continue; const [x, y, w, h] = P0, p = pctObra(o);
+      if (p > 0) { const cor = { porto: "#8a5a32", armazem: "#a0522d", farol: "#e8e8ee", capela: "#f4f0e4", prefeitura: "#e8dcc0" }[o.id];
+        R(x + 1, y + h - 1 - (h - 2) * p, w - 2, (h - 2) * p, cor);
+        if (p >= 1) R(x + 1, y + 1, w - 2, 2, { porto: "#5a3a1e", armazem: "#6a3a1a", farol: "#d02a30", capela: "#8a3a2a", prefeitura: "#2a5aa8" }[o.id]);
+        else for (let k = 0; k < w; k += 3) R(x + k, y, 0.4, h, "#c8a060"); }
+      ctx.font = `bold ${Math.round(1.2 * G)}px monospace`; ctx.textAlign = "center"; ctx.fillStyle = "#fff";
+      ctx.fillText(`${o.emoji} ${Math.round(p * 100)}%`, ox + (x + w / 2) * G, oy + (y + h / 2) * G); }
+  }
+  function terranova3D(agora) {
+    const C = R3.caixa, t = agora / 1000;
+    for (const o of obrasTN) { const P0 = OBRAS_TN_POS[o.id]; if (!P0) continue; const [x, z, w, d] = P0, p = pctObra(o), x1 = x + w, z1 = z + d, cx = x + w / 2, cz = z + d / 2;
+      const H = { porto: 1.2, armazem: 6, farol: 18, capela: 7, prefeitura: 8 }[o.id] * Math.max(0.12, p);
+      if (p <= 0) { C(cx - 0.15, 0, z1 - 1, cx + 0.15, 2.2, z1 - 0.8, "#6a4426"); C(cx - 1.6, 1.4, z1 - 1.05, cx + 1.6, 2.4, z1 - 0.75, "#e8d8a8"); }   // plaquinha da obra
+      else if (o.id === "porto") { C(x, 0, z, x1, 0.6 + H * 0.3, z1, "#8a5a32"); for (let k = x; k < x1; k += 2) C(k, 0.6, z, k + 0.15, 0.95, z1, "#6a4426");
+        if (p >= 1) { C(x1 - 3, 0, z + 2, x1 - 2.4, 9, z + 2.6, "#5a5a62"); C(x1 - 9, 8.6, z + 2, x1 - 2.4, 9.2, z + 2.6, "#d0a020"); C(x1 - 8.8, 5, z + 2.2, x1 - 8.6, 8.6, z + 2.4, "#30303a"); } }
+      else if (o.id === "farol") { for (let k = 0; k < Math.ceil(H / 2); k++) { const r0 = 3.4 - k * 0.12; R3.cil(cx, cz, k * 2, Math.min(H, k * 2 + 2), r0, 12, k % 2 ? "#d02a30" : "#f4f4f4"); }
+        if (p >= 1) { R3.cil(cx, cz, 18, 20, 2.2, 10, "#30303a"); R3.luzCaixa(cx - 1.4, 18.2, cz - 1.4, cx + 1.4, 19.8, cz + 1.4, "#fff2a0", 160 + Math.sin(t * 4) * 60); }
+        else for (const [a, b] of [[-4, -4], [3.6, -4], [-4, 3.6], [3.6, 3.6]]) C(cx + a, 0, cz + b, cx + a + 0.4, H + 1.5, cz + b + 0.4, "#c8a060"); }
+      else { const cor = { armazem: "#a0522d", capela: "#f4f0e4", prefeitura: "#e8dcc0" }[o.id];
+        C(x + 1, 0, z + 1, x1 - 1, H, z1 - 1, cor);
+        if (o.id === "prefeitura") for (let k = x + 3; k < x1 - 2; k += 4) C(k, 0, z1 - 1.6, k + 1, H, z1 - 0.6, "#f8f4ea");
+        if (p >= 1) { const tel = { armazem: "#6a3a1a", capela: "#8a3a2a", prefeitura: "#2a5aa8" }[o.id];
+          for (let k = 0; k < 4; k++) C(x + 0.5 + k * 1.2, H + k * 0.9, z + 0.5, x1 - 0.5 - k * 1.2, H + (k + 1) * 0.9, z1 - 0.5, tel);
+          if (o.id === "capela") { C(cx - 1.5, H, z1 - 4, cx + 1.5, H + 8, z1 - 1, "#f4f0e4"); C(cx - 0.2, H + 8, z1 - 2.7, cx + 0.2, H + 11, z1 - 2.3, "#ffd23a"); C(cx - 1, H + 9.6, z1 - 2.7, cx + 1, H + 10, z1 - 2.3, "#ffd23a"); }
+          if (o.id === "prefeitura") { C(cx - 0.15, H + 3.6, cz, cx + 0.15, H + 9, cz + 0.3, "#d0d0d8"); C(cx + 0.15, H + 7.4, cz, cx + 2.6, H + 9, cz + 0.2, "#2a9a4a"); }
+          C(cx - 1.2, 0, z1 - 1.05, cx + 1.2, 2.8, z1 - 0.95, "#5a3a1e"); }
+        else { for (const xx of [x + 0.6, x1 - 1, cx]) C(xx, 0, z1 - 0.9, xx + 0.3, H + 1.5, z1 - 0.6, "#c8a060");       // andaimes
+          C(x + 0.6, H * 0.5, z1 - 0.9, x1 - 0.7, H * 0.5 + 0.25, z1 - 0.5, "#c8a060"); C(x + 0.6, H + 1.2, z1 - 0.9, x1 - 0.7, H + 1.45, z1 - 0.5, "#c8a060"); } }
+      const q = R3.proj(cx, (o.id === "farol" ? Math.max(6, H + 4) : H + 6), cz); if (q) { ctx.font = "bold 12px ui-monospace, monospace"; ctx.textAlign = "center"; const tx = `${o.emoji} ${o.nome} · ${Math.round(p * 100)}%`;
+        ctx.fillStyle = "#000c"; ctx.fillRect(q.x - tx.length * 3.6, q.y - 13, tx.length * 7.2, 18); ctx.fillStyle = p >= 1 ? "#8aff8a" : "#ffd23a"; ctx.fillText(tx, q.x, q.y); } }
+  }
+  async function entregarObraTN(id) {
+    const o = obrasTN.find(x => x.id === id); if (!o) return;
+    if (!cargaTot()) return avisar(`🏗️ ${o.emoji} ${o.nome}: ${Math.round(pctObra(o) * 100)}% (🪵 ${o.madeira}/${o.madeira_meta} · 🪨 ${o.pedra}/${o.pedra_meta}). Você está sem carga: busque mais na Madeireira da Ilha Pixel.`, 6000);
+    let r;
+    if (modoDemo() && !logado()) { const d = demoTN(); const m = Math.min(tn.carga.madeira || 0, o.madeira_meta - o.madeira), pe = Math.min(tn.carga.pedra || 0, o.pedra_meta - o.pedra);
+      if (!m && !pe) return avisar("Essa obra não precisa do material que você tem.", 3000);
+      d.obras[id] = [o.madeira + m, o.pedra + pe]; tn.carga = { madeira: tn.carga.madeira - m, pedra: tn.carga.pedra - pe }; d.carga = tn.carga; localStorage.setItem("ilha_tn_demo", JSON.stringify(d)); r = { madeira: m, pedra: pe }; }
+    else { const { data, error } = await sb.rpc("entregar_obra_tn", { p_obra: id }); if (error) return avisar("⚠️ " + error.message.replace(/^[A-Z_]+: /, ""), 4500); r = data; tn.carga = data.carga; }
+    await lerObrasTN(); const o2 = obrasTN.find(x => x.id === id); confete(pctObra(o2) >= 1); jingle();
+    avisar(`🏗️ Você entregou 🪵 ${r.madeira} e 🪨 ${r.pedra} no ${o.nome}! Agora está em ${Math.round(pctObra(o2) * 100)}%.` + (cargaTot() ? ` Sobrou 🪵 ${tn.carga.madeira} 🪨 ${tn.carga.pedra}.` : " Volte à Ilha Pixel para buscar mais (⛴️ no cais)."), 6000);
+  }
+  async function abrirPlacaTN() {
+    await lerObrasTN();
+    j2("🏝️ Obras de Terra Nova", "Tudo aqui é construído com a madeira e a pedra que os moradores trazem de barco da Ilha Pixel.");
+    const ul = $("j2-lista"); ul.replaceChildren();
+    for (const o of obrasTN) ul.append(linha(`${o.emoji} ${o.nome} · ${Math.round(pctObra(o) * 100)}% · 🪵 ${o.madeira}/${o.madeira_meta} · 🪨 ${o.pedra}/${o.pedra_meta}`, []));
+    if (sb && !modoDemo()) { const { data } = await sb.rpc("tn_construtores"); if (Array.isArray(data) && data.length) { ul.append(linha("👷 Quem mais trouxe material:", []));
+      data.forEach((c, k) => ul.append(linha(`   ${k + 1}º ${((porInsta[(c.insta || "").toLowerCase()] || {}).nome || c.insta)} · 🪵 ${c.madeira} 🪨 ${c.pedra}`, []))); } }
+    $("j2-rodape").textContent = `Sua carga: 🪵 ${tn.carga.madeira || 0} 🪨 ${tn.carga.pedra || 0} · máximo ${CARGA_MAX} por viagem`;
+  }
+  // ---- ⛴️ a travessia (tela própria; só anda com o jogo aberto) ----
+  let trav = null;
+  async function comecarTravessia() {
+    if (trav) return;
+    if (modoDemo() && !logado()) {
+      if (tn.local !== "mar") { tn.dir = tn.local === "nova" ? "volta" : "ida"; tn.local = "mar"; tn.nav = 0; salvarTN(); } }
+    else if (!logado()) return avisar("🔗 Entre com o seu @ para viajar.", 3500);
+    else { const { data, error } = await sb.rpc("iniciar_travessia"); if (error) return avisar("⚠️ " + (/function/.test(error.message) ? "O porto ainda não abriu." : error.message.replace(/^[A-Z_]+: /, "")), 5500);
+      tn.local = "mar"; tn.dir = data.dir; tn.nav = data.nav || 0; }
+    abrirTravessia();
+  }
+  function abrirTravessia() {
+    if (sala) { const s0 = sala; sala = null; if (s0.id !== "terranova") pos = { ...s0.mundo }; else pos = { x: PORTO_TN.x - 6, y: PORTO_TN.y }; }
+    coletaAuto = null; pesca = null; dirigindo = false;
+    trav = { auto: true, desvio: 0, vx: 0, t: 0, ult: performance.now(), pend: 0, ultPing: performance.now(), golf: [], fim: false, vira: 0 };
+    $("trav").hidden = false; $("trav-auto").textContent = "🤖 Piloto automático: LIGADO";
+    requestAnimationFrame(quadroTrav);
+  }
+  const textoConduzir = "🎮 Você está conduzindo (fique entre as boias = mais rápido)";
+  $("trav-auto").onclick = () => { if (!trav) return; trav.auto = !trav.auto; $("trav-auto").textContent = trav.auto ? "🤖 Piloto automático: LIGADO" : textoConduzir; };
+  for (const [id, d] of [["trav-esq", -1], ["trav-dir", 1]]) { const b = $(id);
+    b.onpointerdown = e => { e.preventDefault(); if (trav) { trav.auto = false; trav.vira = d; $("trav-auto").textContent = textoConduzir; } };
+    b.onpointerup = b.onpointerleave = () => { if (trav) trav.vira = 0; }; }
+  addEventListener("keydown", e => { if (!trav) return; if (e.key === "ArrowLeft" || e.key === "a") { trav.auto = false; trav.vira = -1; $("trav-auto").textContent = textoConduzir; } if (e.key === "ArrowRight" || e.key === "d") { trav.auto = false; trav.vira = 1; $("trav-auto").textContent = textoConduzir; } });
+  addEventListener("keyup", e => { if (trav && ["ArrowLeft", "ArrowRight", "a", "d"].includes(e.key)) trav.vira = 0; });
+  async function pingTrav() {
+    const T = trav; if (!T || T.pingando) return;
+    const seg = Math.floor(T.pend); T.ultPing = performance.now(); if (seg < 1) return;
+    T.pingando = true; T.pend -= seg;
+    try {
+      if (modoDemo() && !logado()) { tn.nav = Math.min(navMeta(), tn.nav + seg); salvarTN(); }
+      else { const { data, error } = await sb.rpc("travessia_ping", { p_seg: seg }); if (!error && data) tn.nav = data.nav; }
+    } finally { T.pingando = false; }
+    if (tn.nav >= navMeta() && !T.fim) chegarTrav();
+  }
+  async function chegarTrav() {
+    const T = trav; if (!T) return; T.fim = true;
+    let barrado = false;
+    if (modoDemo() && !logado()) { if (tn.dir === "ida" && !meuXP.passaporte) { barrado = true; tn.dir = "volta"; } else tn.local = tn.dir === "ida" ? "nova" : "ilha"; tn.nav = 0; salvarTN(); }
+    else { const { data, error } = await sb.rpc("chegar_travessia"); if (error) { T.fim = false; return; } barrado = !!data.barrado; if (barrado) tn.dir = "volta"; else tn.local = data.local; tn.nav = 0; }
+    if (barrado) { T.fim = false; T.pend = 0; T.barradoAte = T.t + 10; jingle(); return; }   // 🛂 Polícia de Fronteira: sem passaporte, volta tudo
+    trav = null; $("trav").hidden = true; confete(true); jingle(); ganharXP("entrega");
+    if (tn.local === "nova") entrarTerraNova();
+    else { pos = { x: PORTO_TN.x - 6, y: PORTO_TN.y }; barco = false; forcar = true; avisar("⚓ Chegou na Ilha Pixel! A Madeireira do Porto fica aqui do lado: carregue até 20 materiais e volte para Terra Nova.", 6000); }
+  }
+  function quadroTrav(agora) {
+    const T = trav; if (!T) return;
+    const dt = Math.min(0.1, (agora - T.ult) / 1000); T.ult = agora; T.t += dt;
+    const cv = $("trav-c"), g = cv.getContext("2d"), W2 = cv.width = innerWidth, H2 = cv.height = innerHeight;
+    // correnteza empurra o barco; no automático o piloto corrige; conduzindo, você corrige (entre as boias = 1,25x)
+    const corr = Math.sin(T.t * 0.37) * 0.35 + Math.sin(T.t * 0.11 + 2) * 0.25;
+    if (T.auto) T.vx += (-T.desvio * 1.6 - T.vx) * dt * 2; else T.vx += ((T.vira || 0) * 0.9 - T.vx * 0.5) * dt * 3;
+    T.vx += corr * dt * 0.6; T.desvio = Math.max(-1, Math.min(1, T.desvio + T.vx * dt));
+    const naRota = Math.abs(T.desvio) < 0.5, vel = T.auto ? 1 : naRota ? 1.25 : 0.7;
+    if (document.visibilityState === "visible" && !T.fim) T.pend += dt * vel;
+    if (!T.fim && (agora - T.ultPing > 30000 || (tn.nav + T.pend >= navMeta() && agora - T.ultPing > 1500))) pingTrav();
+    const prog = Math.min(1, (tn.nav + T.pend) / navMeta()), resta = Math.max(0, navMeta() - tn.nav - T.pend);
+    // mar
+    const noite = (() => { const h = horaBR(); return h >= 19 || h < 6; })();
+    const gr = g.createLinearGradient(0, 0, 0, H2); gr.addColorStop(0, noite ? "#0a1a3a" : "#1a7ac8"); gr.addColorStop(1, noite ? "#06122a" : "#0e5aa0");
+    g.fillStyle = gr; g.fillRect(0, 0, W2, H2);
+    const desl = T.t * 60 * vel, off = desl % 80;
+    g.strokeStyle = noite ? "rgba(140,180,255,0.18)" : "rgba(255,255,255,0.22)"; g.lineWidth = 2;
+    for (let y = -80 + off, r = 0; y < H2; y += 80, r++) for (let x = ((r + Math.floor(desl / 80)) % 2) * 60; x < W2; x += 120) { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 15, y - 8, x + 30, y); g.stroke(); }
+    const cxR = W2 / 2, larg = Math.min(W2 * 0.16, 140);                                      // rota: boias douradas
+    for (let y = -100 + desl % 100; y < H2; y += 100) { g.fillStyle = "#ffd23a"; g.beginPath(); g.arc(cxR - larg, y, 6, 0, 6.283); g.arc(cxR + larg, y, 6, 0, 6.283); g.fill();
+      g.fillStyle = "#d02a30"; g.fillRect(cxR - larg - 1.5, y - 14, 3, 10); g.fillRect(cxR + larg - 1.5, y - 14, 3, 10); }
+    // ilhas passando dos lados
+    for (let k = 0; k < 4; k++) { const y = ((T.t * 25 * vel + k * 260) % (H2 + 300)) - 150, x = k % 2 ? W2 * 0.05 : W2 * 0.95, r = 40 + k * 12;
+      g.fillStyle = "#e6d29a"; g.beginPath(); g.ellipse(x, y, r, r * 0.6, 0, 0, 6.283); g.fill(); g.fillStyle = "#4a9a4a"; g.beginPath(); g.ellipse(x, y - 4, r * 0.75, r * 0.42, 0, 0, 6.283); g.fill();
+      g.font = "22px sans-serif"; g.textAlign = "center"; g.fillText(k % 2 ? "🌴" : "🌳", x, y); }
+    // golfinhos de vez em quando
+    if (Math.random() < dt * 0.15) T.golf.push({ x: Math.random() * W2 * 0.8, y: H2 * (0.2 + Math.random() * 0.4), t: 0 });
+    for (const d of T.golf) { d.t += dt; const yy = d.y - Math.sin(Math.min(1, d.t) * Math.PI) * 40; g.font = "30px sans-serif"; g.textAlign = "center"; g.fillText("🐬", d.x + d.t * 60, yy); }
+    T.golf = T.golf.filter(d => d.t < 1.2);
+    // destino aparecendo no fim / origem sumindo no começo
+    if (prog > 0.85) { const k = (prog - 0.85) / 0.15, r = 60 + k * W2 * 0.35, y0 = -r * 0.3 + k * 90; g.fillStyle = "#e6d29a"; g.beginPath(); g.ellipse(cxR, y0, r, r * 0.5, 0, 0, 6.283); g.fill();
+      g.fillStyle = "#4a9a4a"; g.beginPath(); g.ellipse(cxR, y0 - 8, r * 0.8, r * 0.38, 0, 0, 6.283); g.fill(); g.font = "bold 16px ui-monospace, monospace"; g.fillStyle = "#fff"; g.fillText(tn.dir === "volta" ? "ILHA PIXEL" : "TERRA NOVA", cxR, y0); }
+    if (prog < 0.06) { const k = prog / 0.06, r = W2 * 0.45 * (1 - k); g.fillStyle = "#e6d29a"; g.beginPath(); g.ellipse(cxR, H2 + r * 0.15, r, r * 0.4, 0, 0, 6.283); g.fill(); }
+    // o barco (com a carga) e a espuma
+    const bx = cxR + T.desvio * Math.min(W2 * 0.32, 300), by = H2 * 0.66, ang = T.vx * 0.25;
+    g.save(); g.translate(bx, by); g.rotate(ang);
+    g.fillStyle = "rgba(255,255,255,0.5)"; for (let k = 1; k < 6; k++) { g.beginPath(); g.ellipse(Math.sin(T.t * 5 + k) * 3, 40 + k * 16, 10 + k * 4, 5, 0, 0, 6.283); g.fill(); }
+    g.fillStyle = "#f4f4f4"; g.beginPath(); g.moveTo(0, -48); g.quadraticCurveTo(24, -20, 20, 34); g.lineTo(-20, 34); g.quadraticCurveTo(-24, -20, 0, -48); g.fill();
+    g.fillStyle = "#d02a30"; g.fillRect(-20, 26, 40, 8); g.fillStyle = "#8a5a32"; g.fillRect(-14, -12, 28, 30);
+    const mad = tn.carga.madeira || 0, ped = tn.carga.pedra || 0;
+    for (let k = 0; k < Math.min(10, mad); k++) { g.fillStyle = k % 2 ? "#a0703a" : "#8a5a2a"; g.fillRect(-12 + (k % 2) * 12, -10 + Math.floor(k / 2) * 5, 11, 4); }
+    for (let k = 0; k < Math.min(10, ped); k++) { g.fillStyle = "#9a9aa2"; g.beginPath(); g.arc(-8 + (k % 3) * 8, 14 - Math.floor(k / 3) * 5, 3.2, 0, 6.283); g.fill(); }
+    g.fillStyle = "#2a5aa8"; g.fillRect(-9, -30, 18, 14); g.fillStyle = "#9ad0f0"; g.fillRect(-7, -28, 14, 5);
+    g.restore();
+    if (T.barradoAte && T.t < T.barradoAte) {                    // aviso da Polícia de Fronteira
+      const w = Math.min(W2 - 30, 520), x = (W2 - w) / 2, y = H2 * 0.22;
+      g.fillStyle = "rgba(10,14,40,0.92)"; g.fillRect(x, y, w, 170); g.strokeStyle = "#d02a30"; g.lineWidth = 4; g.strokeRect(x, y, w, 170);
+      g.textAlign = "center"; g.fillStyle = "#fff"; g.font = "44px sans-serif"; g.fillText("👮⛔", W2 / 2, y + 54);
+      g.font = "bold 16px ui-monospace, monospace"; g.fillStyle = "#ff6a6a"; g.fillText("POLÍCIA DE FRONTEIRA DE TERRA NOVA", W2 / 2, y + 86);
+      g.fillStyle = "#ffd23a"; g.font = "bold 15px ui-monospace, monospace"; g.fillText("SEM PASSAPORTE, NÃO ENTRA!", W2 / 2, y + 112);
+      g.fillStyle = "#e8e0c8"; g.font = "12px ui-monospace, monospace"; g.fillText("O barco vai voltar para a Ilha Pixel.", W2 / 2, y + 136);
+      g.fillText("Tire o passaporte com o Prefeito Leandro (botão 🛂).", W2 / 2, y + 154); }
+    // painel
+    const mm = Math.floor(resta / 60), ss = Math.floor(resta % 60);
+    $("trav-info").textContent = `⛴️ ${tn.dir === "volta" ? "Terra Nova → Ilha Pixel" : "Ilha Pixel → Terra Nova"} · faltam ${mm}:${String(ss).padStart(2, "0")} · 🪵 ${mad} 🪨 ${ped}` +
+      (T.auto ? "" : naRota ? " · ✅ na rota: +25%" : " · ⚠️ fora da rota: mais lento");
+    $("trav-barra").style.width = Math.round(prog * 100) + "%";
+    $("trav-dica").textContent = document.visibilityState === "visible" ? "Não feche o jogo: a travessia só anda com a tela aberta. Conduza entre as boias para chegar mais rápido!" : "⏸️ Pausado";
+    requestAnimationFrame(quadroTrav);
+  }
   // ---------- desenho da sala ----------
   function desenharSala(agora) {
     const d = sala.def;
@@ -2770,6 +3042,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       ctx.font = `${Math.round(1.6 * G)}px monospace`; ctx.fillText(pr ? "Prof. " + pr.nome : "a aula começa já já", ox + 30 * G, oy + 8.5 * G); }
     if (sala.id === "eventos") { lerPalco(); palco2D(R, agora); }
     if (sala.id === "estadio") estadio2D(R, G, ox, oy, agora);
+    if (sala.id === "terranova") terranova2D(R, G, ox, oy, agora);
     ctx.font = `bold ${Math.round(1.5 * G)}px monospace`; ctx.fillStyle = "#ffcd50"; ctx.fillText("SAÍDA", ox + d.w / 2 * G, oy + (d.h + 1.9) * G);
     // personagens (de cima para baixo)
     const c = Math.max(2, Math.round(G * 0.6)), lista = [];
@@ -3575,7 +3848,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     setTimeout(() => { entrarSala({ id, lugar: en ? en[0] : id === "estadio" ? "Obra do Estádio" : "", dono: id === "tattoo" ? "@o_tokyo__" : id === "musica" ? FERNANDO : null });
       const sp = qsDemo.get("salapos"); if (sp) { const [x, y] = sp.split(",").map(Number); pos = { x, y }; } }, 300); }
   if (modoDemo() && qsDemo.get("pos")) setTimeout(() => { const [x, y] = qsDemo.get("pos").split(",").map(Number); pos = { x, y }; }, 300);   // teste: ?demo=...&pos=x,y
-  $("sair").onclick = () => pelada ? sairPelada() : sairSala();
+  $("sair").onclick = () => pelada ? sairPelada() : sala && sala.id === "terranova" ? comecarTravessia() : sairSala();
   $("ola").onclick = () => puxarOla(false);
   $("cctv").onclick = () => { cctv = null; levantar(); };
   if (modoDemo() && qsDemo.get("entrega")) setTimeout(() => {        // teste/vídeo no PC: entrega já em andamento, perto da casa
@@ -4889,6 +5162,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       moveisSala3D(sala.def, agora, pp3);
       if (sala.def === SALAS.fazenda) fazenda3D(agora);
       if (sala.def === SALAS.estadio) rot = rot.concat(estadioSala3D(agora));
+      if (sala.id === "terranova") terranova3D(agora);
       if (pp3) bal = destaque3D(sala.def, pp3, agora);
       salaView = { G: 6, ox: 0, oy: 130 };
     } else {
@@ -4904,7 +5178,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         bicho3D("pombo", q.x, Math.abs(Math.sin(agora / 180 + p.fase)) * 0.3, q.y, Math.cos(agora / 1300 + p.fase) > 0 ? Math.PI / 2 : -Math.PI / 2, agora / 1000, true, 0, 0, 1.4); }
       for (const a of ARV) { const n = frutasN[a.id] || 0; if (!n || Math.abs(a.x - pos.x) > 140 || Math.abs(a.y - pos.y) > 180) continue;
         [[-2, -2], [2, -1], [0, 2]].slice(0, n).forEach(([dx, dy]) => R3.caixa(a.x + dx * 1.3 - 0.5, 3.0, a.y + dy * 1.3 - 0.5, a.x + dx * 1.3 + 0.5, 4.0, a.y + dy * 1.3 + 0.5, FRUTA_COR[a.fruta] || "#e04040")); }   // frutas penduradas embaixo da copa
-      casas3D(); mar3D(agora); presentes3D(agora); neve3D(dt); gelo3D(); misterio3D(agora); prefeito3D(agora);
+      casas3D(); mar3D(agora); presentes3D(agora); neve3D(dt); gelo3D(); misterio3D(agora); prefeito3D(agora); madeireira3D(agora);
       { const lc = lugares.find(l => l.nome === "Catedral");                                   // pombinhos ciscando na frente da Catedral
         if (lc && Math.abs((lc.x0 + lc.x1) / 2 - pos.x) < 120 && Math.abs(lc.y1 - pos.y) < 150) { const t = agora / 1000, cx = (lc.x0 + lc.x1) / 2;
           [[-7, -1.5], [-4.5, 0.2], [5, -0.8], [8, 0.6], [-11, -4]].forEach(([dx, dz], k) => {
@@ -5059,7 +5333,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (pertoBicho) $("carinho").textContent = `❤️ Fazer carinho ${pertoBicho.art || "no"} ${pertoBicho.nome}`;
     const inf = pertoBicho && agora > infoAte ? `${EMOJI[pertoBicho.tipo]} ${pertoBicho.nome} · morador do Parque da Lagoa` : infoPerto();
     if (agora > infoAte && inf !== ultimaInfo) { $("info").textContent = inf; ultimaInfo = inf; }
-    botoesNeve(agora); botoesPatins(); botoesPrefeito();
+    botoesNeve(agora); botoesPatins(); botoesPrefeito(); botoesTN(agora);
     { const pp = presentePerto(); $("presente").hidden = !pp; if (pp) $("presente").textContent = pp.dourado ? "🌟 ABRIR PRESENTE DOURADO!" : "🎁 ABRIR PRESENTE!"; }
     if (surf) for (const b of document.querySelectorAll(".acoes button")) if (b.id !== "surf") b.hidden = true;   // surfando: só o botão de sair
 
@@ -5077,7 +5351,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (alvo) { ctx.strokeStyle = "#ffcd50"; ctx.lineWidth = 2; ctx.strokeRect((alvo.x - camX) * F - 4, (alvo.y - camY) * F - 4, 8, 8); }
     const naTela = bichos.filter(b => Math.abs(b.x - pos.x) < tela.width / F && Math.abs(b.y - pos.y) < tela.height / F);
     naTela.filter(b => b.y <= pos.y).forEach(b => desenharBicho(b, agora));
-    desenharCasas(); desenharObra(agora); desenharRede(); desenharFrutas(); desenharGelo2D(agora); misterio2D(agora); prefeito2D(agora); desenharPombos(agora); desenharNeve2D(dt); desenharPresentes(agora);
+    desenharCasas(); desenharObra(agora); desenharRede(); desenharFrutas(); desenharGelo2D(agora); misterio2D(agora); prefeito2D(agora); madeireira2D(agora); desenharPombos(agora); desenharNeve2D(dt); desenharPresentes(agora);
     desenharOutros(agora, c, o => !o.sa);
     let topo = sy - 9 * c;
     if (barco && embarcado) { const b = Math.sin(agora / 1000 * 3) * F * 0.3; boneco(sx, sy - F + b, c); topo = sy - 9 * F + b; }
