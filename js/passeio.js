@@ -1290,6 +1290,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       .on("broadcast", { event: "casa" }, () => setTimeout(() => lerCasas(), 800))
       .on("broadcast", { event: "obra" }, () => setTimeout(() => lerObra(), 800))
       .on("broadcast", { event: "voz-ao-vivo" }, ({ payload: m }) => aoVozAoVivo(m))
+      .on("broadcast", { event: "kar" }, ({ payload: m }) => aoKaraoke(m))
+      .on("broadcast", { event: "kar-fim" }, ({ payload: m }) => { if (m && karaokeSala && karaokeSala.id === m.id) karaokeSala = null; })
       .on("broadcast", { event: "voz-quero" }, ({ payload: m }) => aoVozQuero(m))
       .on("broadcast", { event: "voz-oferta" }, ({ payload: m }) => aoVozOferta(m))
       .on("broadcast", { event: "voz-resposta" }, ({ payload: m }) => aoVozResposta(m))
@@ -3927,7 +3929,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
   // ---------- botões da imersão (a cada quadro) ----------
   function botoesImersao(agora) {
-    botoesVoz(agora);
+    botoesVoz(agora); karaokeQuadro();
     document.body.classList.toggle("jogando", !!fute || !!surf || !!cctv || !!penal);
     document.body.classList.toggle("no-estadio", naEstadio());
     $("arcade-sair").hidden = !arcade && !penal;
@@ -4229,13 +4231,16 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     { nome: "Homem com H · Ney Matogrosso", yt: "mtauJe8HV6Q" },
     { nome: "Ex-Amor · Ney Matogrosso", yt: "dXWxoIOHBMY" }
   ];
-  function abrirTelao(titulo, yt, rodape, emo, blender) {
+  function abrirTelao(titulo, yt, rodape, emo, blender, inicio) {
     $("telao-titulo").textContent = titulo; $("telao-rodape").textContent = rodape || "";
     $("telao-frame").src = blender ? `https://video.blender.org/videos/embed/${blender}?autoplay=1&warningTitle=0&p2p=0&peertubeLink=0`
-      : `https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0&playsinline=1&modestbranding=1&hl=pt&cc_lang_pref=pt&cc_load_policy=1`;
+      : `https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0&playsinline=1&modestbranding=1&hl=pt&cc_lang_pref=pt&cc_load_policy=1${inicio > 0 ? "&start=" + Math.floor(inicio) : ""}`;
     $("telao").hidden = false; atividade = { e: emo, ate: Infinity }; forcar = true;
   }
-  function fecharTelao() { if (cantando) desligarMic(); $("telao-frame").src = "about:blank"; $("telao").hidden = true; if (atividade && atividade.ate === Infinity) atividade = null; forcar = true; }
+  function fecharTelao() { if (cantando) desligarMic();
+    if (karaokeMeu) { karaokeMeu = null; mandarVoz("kar-fim", { id: souId() }); }                 // cantor fechou: a música para para a sala
+    if (telaoOuvinte) { karaokeFechado = telaoOuvinte.id + telaoOuvinte.yt; telaoOuvinte = null; }   // ouvinte fechou: não reabre sozinho
+    $("telao-frame").src = "about:blank"; $("telao").hidden = true; if (atividade && atividade.ate === Infinity) atividade = null; forcar = true; }
   $("fechar-telao").onclick = fecharTelao;
   function abrirCinema(emCasa) {
     refazerJanela = null;
@@ -4267,9 +4272,51 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     j2("🎤 Karaokê do Palco", "Clássicos brasileiros e internacionais em versão karaokê (canais licenciados de karaokê). Quem estiver no Espaço de Eventos vê você cantando! 🎶");
     const ul = $("j2-lista"); ul.replaceChildren();
     for (const k of KARAOKE) ul.append(linha(`🎵 ${k.nome}`, [["🎤 Cantar", async () => {
+      if (sala && sala.id === "eventos" && karaokeOutro())                                       // 11/12: uma música por vez no palco
+        return avisar(`🎤 O palco está ocupado: ${nomeDe(karaokeSala.id)} está cantando ${karaokeSala.k.nome.split(" · ")[0]}. Espere a vez!`, 4500);
       $("janela2").hidden = true; musicaAtual = k.nome; if (cantando) { cantando.musica = k.nome; anunciarMic(); }
-      abrirTelao(`🎤 ${k.nome}`, k.yt, naSalaEventos() ? "Toque em 🎙️ para cantar AO VIVO: todo mundo no Espaço de Eventos ouve você (nada é gravado)." : "Solta a voz! 🎶", "🎤"); }]]));
+      telaoOuvinte = null;
+      if (sala && sala.id === "eventos" && souId()) { karaokeMeu = { yt: k.yt, t0: Date.now() }; anunciarKaraoke(); }
+      abrirTelao(`🎤 ${k.nome}`, k.yt, sala && sala.id === "eventos" ? "🔊 A música está tocando para todo mundo no Espaço de Eventos! Toque em 🎙️ para cantar AO VIVO (nada é gravado)." : naSalaEventos() ? "Toque em 🎙️ para cantar AO VIVO (nada é gravado)." : "Solta a voz! 🎶", "🎤"); }]]));
   }
+  // ---------- 11/12: a música escolhida pelo cantor toca para todo mundo no Espaço de Eventos ----------
+  let karaokeMeu = null, karaokeSala = null, telaoOuvinte = null, karaokeFechado = "";
+  const KAR_MAX = 9 * 60 * 1000;                                   // nenhuma música passa de 9 min: depois disso para de anunciar
+  const karaokeOutro = () => !!(karaokeSala && karaokeSala.id !== souId() && Date.now() - karaokeSala.ts < 12000);
+  function anunciarKaraoke() {
+    if (!karaokeMeu) return;
+    if (!sala || sala.id !== "eventos" || Date.now() - karaokeMeu.t0 > KAR_MAX) { karaokeMeu = null; return mandarVoz("kar-fim", { id: souId() }); }
+    mandarVoz("kar", { id: souId(), yt: karaokeMeu.yt, seg: Math.floor((Date.now() - karaokeMeu.t0) / 1000), n: TESTE ? nome : undefined });
+  }
+  setInterval(anunciarKaraoke, 4000);
+  function aoKaraoke(m) {
+    if (!m || !idValido(m.id) || m.id === souId() || banidos.has(m.id)) return;
+    const k = KARAOKE.find(x => x.yt === m.yt); if (!k) return;                  // só músicas da lista do karaokê
+    resolverNome(m.id, m);
+    const seg = Math.max(0, Math.min(KAR_MAX / 1000, Number(m.seg) || 0));
+    if (karaokeSala && karaokeSala.id !== m.id && Date.now() - karaokeSala.ts < 12000) return;   // o primeiro que começou fica com o palco
+    karaokeSala = { id: m.id, k, yt: k.yt, inicio: Date.now() - seg * 1000, ts: Date.now() };
+    ouvirKaraoke(false);
+  }
+  function ouvirKaraoke(pediu) {                                     // abre o telão do ouvinte já no ponto certo da música
+    if (!karaokeSala || !sala || sala.id !== "eventos" || karaokeMeu) return;
+    if (telaoOuvinte && telaoOuvinte.id === karaokeSala.id && telaoOuvinte.yt === karaokeSala.yt) return;
+    if (!pediu && (karaokeFechado === karaokeSala.id + karaokeSala.yt || !$("telao").hidden)) return;
+    const seg = (Date.now() - karaokeSala.inicio) / 1000;
+    abrirTelao(`🎤 ${nomeDe(karaokeSala.id)} está cantando: ${karaokeSala.k.nome}`, karaokeSala.yt,
+      "🔊 Você está na plateia do Espaço de Eventos. Pode fechar o telão: dá para voltar no botão 📺.", "🎶", null, seg);
+    telaoOuvinte = { id: karaokeSala.id, yt: karaokeSala.yt }; karaokeFechado = "";
+  }
+  function karaokeQuadro() {                                         // a cada quadro: fecha o telão do ouvinte se a música acabou ou ele saiu
+    if (karaokeSala && Date.now() - karaokeSala.ts > 12000) karaokeSala = null;
+    if (telaoOuvinte && (!sala || sala.id !== "eventos" || !karaokeSala || karaokeSala.id !== telaoOuvinte.id || karaokeSala.yt !== telaoOuvinte.yt)) {
+      telaoOuvinte = null; $("telao-frame").src = "about:blank"; $("telao").hidden = true; if (atividade && atividade.e === "🎶") atividade = null; forcar = true;
+      if (karaokeSala && sala && sala.id === "eventos") ouvirKaraoke(false); }
+    const b = $("kar-ver"), mostra = !!(karaokeSala && sala && sala.id === "eventos" && !karaokeMeu && !telaoOuvinte);
+    b.hidden = !mostra; if (mostra) b.textContent = `📺 Ouvir a música de ${nomeDe(karaokeSala.id)} (${karaokeSala.k.nome.split(" · ")[0]})`;
+  }
+  $("kar-ver").onclick = () => ouvirKaraoke(true);
+  if (modoDemo()) window.__kar = () => ({ meu: karaokeMeu, sala: karaokeSala && { id: karaokeSala.id, yt: karaokeSala.yt, seg: Math.round((Date.now() - karaokeSala.inicio) / 1000) }, ouvinte: telaoOuvinte, src: $("telao-frame").src });
 
   // =====================================================================
   // ---------- CASAS, SOBRADOS E PRÉDIOS POR DENTRO: andares, reformas, convites ----------
