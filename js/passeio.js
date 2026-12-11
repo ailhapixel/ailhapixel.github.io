@@ -980,10 +980,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // =====================================================================
   // ---------- 👮 ENQUADRO: o Policial e a GCM abordam alguém e pedem o documento (só na tela de quem participa) ----------
   // Polícia chega perto (até 8 passos) → "👮 Enquadro" → a pessoa fica de mãos na cabeça e mostra o documento (RG da ilha) →
-  // o policial vê o documento e a revista da mochila, e libera. Brincadeira de faz de conta: ninguém perde nada.
+  // o policial vê o documento e a revista da mochila, pode apreender até 5 itens (enquadro.sql) e libera. Proibido recusar (11/12).
   // =====================================================================
   // só Policial e GCM EM SERVIÇO (patrulha ligada na Delegacia); fora da rota, nem eles nem a moderação
-  const souPolicia = () => !!(trab && trab.patrulha && ["policial", "gcm"].includes(trab.patrulha.k) && ["policial", "gcm"].includes(chaveProf()));
+  const souPolicia = () => !!(trab && trab.patrulha && ["policial", "gcm"].includes(trab.patrulha.k) && (["policial", "gcm"].includes(chaveProf()) || souModerador()));   // 11/12: moderação em patrulha também
   const enqFeitos = new Map();                              // id -> quando abordei (1 vez por minuto por pessoa)
   let abordado = null, enqRecebidos = [];                    // abordado = { de, nome, ate }
   function suspeitoPerto() {
@@ -1008,9 +1008,15 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const agora = Date.now(); enqRecebidos = enqRecebidos.filter(t => agora - t < 60000);
     if (enqRecebidos.length >= 3) return; enqRecebidos.push(agora);                       // contra abuso: no máximo 3 por minuto
     const nm = (nomesOn[m.de] && nomesOn[m.de].nome) || (typeof m.n === "string" ? m.n.slice(0, 20) : "Policial");
-    abordado = { de: m.de, nome: nm, ate: agora + 45000 };
-    atividade = { e: "🙌", ate: performance.now() + 12000 }; alvo = null; forcar = true;
-    avisar(`🚨 ENQUADRO! ${nm} está te abordando: mãos na cabeça 🙌 Toque em 🪪 Mostrar documento`, 7000);
+    abordado = { de: m.de, nome: nm, ate: agora + 90000 };
+    atividade = { e: "🙌", ate: Infinity }; alvo = null; forcar = true;
+    if (logado()) sb.rpc("aceitar_enquadro", { p_policial: m.de }).then(() => { }, () => { });   // libera a revista da mochila (enquadro.sql)
+    avisar(`🚨 ENQUADRO! ${nm} está te abordando: mãos na cabeça 🙌`, 7000);
+    refazerJanela = null;
+    j2("🚨 ENQUADRO!", `${nm} (polícia em serviço) está te abordando. 🙌 Mãos na cabeça! É PROIBIDO RECUSAR ENQUADRO: você fica parado até ser liberado e a mochila pode ser revistada.`);
+    const ul = $("j2-lista"); ul.replaceChildren();
+    ul.append(linha("🪪 Mostre o documento para o policial", [["🪪 Mostrar documento", () => { mostrarDocumento(); $("janela2").hidden = true; }]]));
+    setTimeout(() => { if (abordado && abordado.de === m.de && !abordado.mostrou) { mostrarDocumento(); avisar("🪪 Enquadro não se recusa: seu documento foi mostrado ao policial.", 5000); } }, 12000);
   }
   function mostrarDocumento() {
     if (!abordado) return;
@@ -1018,7 +1024,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const outrosItens = itens.filter(it => precoPeixe(it.item) <= 0).slice(0, 6).map(it => `${it.emoji} ${it.item}${it.qtd > 1 ? " ×" + it.qtd : ""}`);
     const mi = meuInsta(), num = mi ? dados.moradores.findIndex(x => (x.insta || "").toLowerCase() === mi) + 1 : 0, mr = mi && porInsta[mi];
     const doc = { nome, insta: mi || "", num, desde: mr && mr.desde ? mr.desde : mr && mr.novo ? "cadastro pelo site" : "", prof: profissao || "", prof2: profissao2 || "", cargo: cargo || "", bairro: (b => b ? b.charAt(0) + b.slice(1).toLowerCase() : "")(meuBairro || (mr && mr.bairro) || ""),
-      peixes, itens: outrosItens, veic: dirigindo && meuVeiculo() ? meuVeiculo().item : "" };
+      peixes, itens: outrosItens, veic: dirigindo && meuVeiculo() ? meuVeiculo().item : "",
+      mochila: itens.slice(0, 30).map(it => [String(it.item).slice(0, 40), String(it.emoji || "📦").slice(0, 8), it.qtd | 0]) };
     mandarVoz("doc", { de: souId(), para: abordado.de, doc });
     avisar(`🪪 Você mostrou o documento para ${abordado.nome}. Aguarde ser liberado 👮`, 4000);
     abordado.mostrou = true;
@@ -1034,18 +1041,38 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     ul.append(linha(`💼 Profissão: ${tx(d.prof) || "não informada"}${d.prof2 ? ` e ${tx(d.prof2)}` : ""}${d.cargo && d.cargo !== d.prof ? ` · cargo: ${tx(d.cargo)}` : ""}`, []));
     ul.append(linha(`🏘️ Bairro: ${tx(d.bairro) || "não mora na ilha"}`, []));
     if (d.veic) ul.append(linha(`🚗 Veículo: ${tx(d.veic)}`, []));
-    ul.append(linha(`🔍 Revista: ${(d.peixes | 0) ? `${d.peixes | 0} peixe(s)` : "nenhum peixe"}${lista.length ? ` · ${lista.join(", ")}` : ""} · nada de errado 👍`, []));
+    const moch = Array.isArray(d.mochila) ? d.mochila.slice(0, 30).filter(x => Array.isArray(x) && typeof x[0] === "string") : null;
+    if (!moch) ul.append(linha(`🔍 Revista: ${(d.peixes | 0) ? `${d.peixes | 0} peixe(s)` : "nenhum peixe"}${lista.length ? ` · ${lista.join(", ")}` : ""}`, []));
+    else {
+      ul.append(linha(`🔍 Revista da mochila (${moch.length ? "toque em 🫳 para apreender, até 5 itens" : "vazia"})`, []));
+      for (const [it, em, q] of moch) { const proib = /#/.test(it) || VEIC[it];
+        ul.append(linha(`${tx(em)} ${tx(it)}${(q | 0) > 1 ? " ×" + (q | 0) : ""}${proib ? " · não pode ser apreendido" : ""}`, proib ? [] : [["🫳 Apreender", () => apreender(m.de, it, em, nm)]])); } }
     ul.append(linha("Tudo certo?", [["✅ Liberar", () => { mandarVoz("lib", { de: souId(), para: m.de }); $("janela2").hidden = true; avisar(`✅ ${nm} foi liberado(a). Bom trabalho, policial! 👮`, 3500); }]]));
+  }
+  async function apreender(alvoId, item, em, nm) {                // 11/12: o policial leva 1 unidade do item para a mochila dele (enquadro.sql)
+    try {
+      if (logado()) { const { data, error } = await sb.rpc("apreender_item", { p_alvo: alvoId, p_item: item }); if (error) throw error;
+        await lerMochila(); avisar(`🫳 Apreendido: ${em} ${item} de ${nm} (${data.levados}/5)`, 3500); }
+      else if (modoDemo()) { demoDar(item, em); await lerMochila(); avisar(`🫳 Apreendido: ${em} ${item} de ${nm}`, 3500); }
+      else throw new Error("ENTRE");
+      mandarVoz("apr", { de: souId(), para: alvoId, item: String(item).slice(0, 40), em: String(em).slice(0, 8) });
+    } catch (e) { const t = String(e && e.message || e);
+      avisar("⚠️ " + (t.includes("LIMITE") ? "Você já apreendeu 5 itens neste enquadro." : t.includes("SEM_ENQUADRO") ? "Esse enquadro já acabou (3 min) ou a pessoa não está no jogo com o @." : t.includes("MOCHILA") ? "Sua mochila está cheia." : t.includes("SEM_ITEM") ? "Ela não tem mais esse item." : t.includes("PROIBIDO") ? "Esse item não pode ser apreendido." : erroLoja(e)), 4500); }
+  }
+  function aoApreendido(m) {
+    if (!m || m.para !== souId() || !abordado || abordado.de !== m.de || typeof m.item !== "string") return;
+    avisar(`👮 ${abordado.nome} apreendeu da sua mochila: ${String(m.em || "").slice(0, 8)} ${m.item.slice(0, 40)}`, 5000); lerMochila();
   }
   function aoLiberado(m) {
     if (!m || m.para !== souId() || !abordado || abordado.de !== m.de) return;
     avisar(`✅ ${abordado.nome} te liberou! Documento em ordem. Bom passeio 🏝️`, 4000);
     abordado = null; if (atividade && atividade.e === "🙌") atividade = null; forcar = true;
   }
+  function fimAbordagem() { abordado = null; if (atividade && atividade.e === "🙌") atividade = null; forcar = true; avisar("✅ O enquadro terminou. Pode seguir 🏝️", 3500); }
   function botoesPolicia() {
     const sp = suspeitoPerto(), b = $("abordar"), md = $("mostrardoc");
     b.hidden = !sp; if (sp) b.textContent = `👮 Enquadro: pedir documento de ${nomeDe(sp.id)}`;
-    if (abordado && Date.now() > abordado.ate) abordado = null;
+    if (abordado && Date.now() > abordado.ate) fimAbordagem();
     md.hidden = !abordado || !!abordado.mostrou; if (abordado) md.textContent = `🪪 Mostrar documento para ${abordado.nome}`;
   }
   $("abordar").onclick = darEnquadro;
@@ -1305,6 +1332,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       .on("broadcast", { event: "enq" }, ({ payload: m }) => aoEnquadro(m))
       .on("broadcast", { event: "doc" }, ({ payload: m }) => aoDocumento(m))
       .on("broadcast", { event: "lib" }, ({ payload: m }) => aoLiberado(m))
+      .on("broadcast", { event: "apr" }, ({ payload: m }) => aoApreendido(m))
       .on("broadcast", { event: "vela" }, ({ payload: m }) => { if (m && typeof m.s === "string" && Number.isInteger(m.i) && m.i >= 0 && m.i < 8 && (window.SALAS || {})[m.s]) velasAcesas[m.s + m.i] = performance.now() + 120000; })
       .on("broadcast", { event: "est" }, ({ payload: m }) => aoEstado(m))
       .on("broadcast", { event: "chute" }, ({ payload: m }) => aoChute(m))
@@ -5438,6 +5466,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     }
     if (pesca || fute || penal || surf) { vx = vy = 0; alvo = null; }
     if (embarcado) { vx = vy = 0; alvo = null; seguirCapitao(); }
+    if (abordado) { vx = vy = 0; alvo = null; }                       // 👮 enquadro: proibido recusar, fica parado até ser liberado
     if (sentado && (vx || vy)) levantar();
     if (trab && trab.patrulha && (barco || pesca || (sala && sala.lugar !== "Delegacia") || (sala && trab.patrulha.saiu))) { encerrarTrab(); avisar("🚨 Patrulha encerrada (entrou num lugar): farda guardada e viatura devolvida.", 4500); }
     if (trab && trab.patrulha && !sala) trab.patrulha.saiu = true;
