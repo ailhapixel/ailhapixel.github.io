@@ -2628,7 +2628,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
 
   // =====================================================================
-  // ⭐ NÍVEL DO MORADOR + 🛂 CAMPANHA DO PASSAPORTE (passaporte.sql). O Prefeito Leandro dá as missões na Prefeitura.
+  // ⭐ NÍVEL DO MORADOR + 🛂 CAMPANHA DO PASSAPORTE (passaporte.sql). O Policial Federal (Emissão de Passaportes) dá as missões na Prefeitura.
   const nivelDe = x => Math.min(50, Math.floor((1 + Math.sqrt(1 + 8 * Math.max(0, x) / 100)) / 2));
   const xpDoNivel = n => 100 * n * (n - 1) / 2;
   const TITULOS = [[50, "Lenda da Ilha"], [40, "Ídolo da Ilha"], [30, "Lenda Local"], [20, "Figura da Ilha"], [15, "Veterano"], [10, "Trabalhador"], [6, "Cidadão"], [3, "Morador"], [1, "Novato"]];
@@ -2705,7 +2705,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (!C) { ul.append(linha(`🎉 Campanha completa! Você tem o Passaporte Nº ${String(meuXP.passaporte || 0).padStart(3, "0")}`, [["🛂 Ver passaporte", abrirPassaporte]])); }
     else {
       ul.append(linha(`🏛️ ${C.t}`, []));
-      ul.append(linha(`🗣️ Prefeito Leandro: "${C.fala}"`, []));
+      ul.append(linha(`🗣️ Policial Federal: "${C.fala}"`, []));
       for (const [a, q, txt] of C.tarefas || []) ul.append(linha(`${(k[a] || 0) >= q ? "✅" : "⬜"} ${txt} · ${Math.min(q, k[a] || 0)}/${q}`, []));
       if (C.nivel) ul.append(linha(`${n >= C.nivel ? "✅" : "⬜"} ⭐ Chegar ao nível ${C.nivel} · você está no ${n}`, []));
       if (C.taxa) ul.append(linha(`🪙 Taxa: ${C.taxa} moedas (você tem ${fmt(moedas)})`, []));
@@ -2716,7 +2716,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
           const lb = document.createElement("div"); lb.textContent = `${i + 1}. ${pg}`; const se = document.createElement("select");
           se.append(new Option("escolha...", "-1")); ops.forEach((o, j) => se.append(new Option(o, j))); sels.push(se); li.append(lb, se); ul.append(li); }); }
       const perto = naPrefeitura() || pertoPrefeito();
-      if (capPronto()) ul.append(linha(perto ? "Tudo pronto! Conclua aqui com o Prefeito:" : "Tudo pronto! Vá até o Prefeito Leandro na frente da Prefeitura 🏛️❗",
+      if (capPronto()) ul.append(linha(perto ? "Tudo pronto! Conclua aqui com o Policial Federal:" : "Tudo pronto! Vá até o Policial Federal (Emissão de Passaportes) na frente da Prefeitura 🛂❗",
         perto ? [[C.quiz ? "🛂 Fazer a entrevista" : "✅ Concluir capítulo", () => concluirCap(C.quiz ? sels.map(s => +s.value) : null)]] : [["🧭 Ir até lá", () => { $("janela2").hidden = true; irPara({ nome: "Prefeito Leandro", x: PREFEITO.x, y: PREFEITO.y + 4, e: "🏛️" }); }]]));
     }
     if (sb) { const { data } = await sb.rpc("passaportes_lista"); if (Array.isArray(data) && data.length) {
@@ -2730,19 +2730,19 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const pertoPrefeito = () => !sala && !barco && Math.hypot(PREFEITO.x - pos.x, PREFEITO.y - pos.y) < 8;
   $("prefeito").onclick = abrirCampanha;
   function botoesPrefeito() { const p = pertoPrefeito(); $("prefeito").hidden = !p;
-    if (p) $("prefeito").textContent = capPronto() ? "❗ Falar com o Prefeito: capítulo pronto!" : "🏛️ Falar com o Prefeito Leandro"; }
+    if (p) $("prefeito").textContent = capPronto() ? "❗ Falar com o Policial Federal: capítulo pronto!" : "🛂 Falar com o Policial Federal (passaporte)"; }
   const VIS_PREF = { pele: 1, cabelo: 0, roupa: 0 };
   function prefeito2D(agora) {
     const sx = (PREFEITO.x - camX) * F, sy = (PREFEITO.y - camY) * F; if (sx < -40 || sy < -60 || sx > tela.width + 40 || sy > tela.height + 40) return;
     const c = Math.max(2, Math.round(F * 0.6));
-    boneco(sx, sy, c, { v: VIS_PREF, ol: 1, b: false, ps: 0, an: false, tt: "", ac: ";;;terno;" });
-    etiqueta(sx, sy - 9 * c - 4, "Prefeito Leandro"); ctx.font = `${Math.round(F * 2.6)}px sans-serif`; ctx.textAlign = "center";
+    boneco(sx, sy, c, { v: VIS_PREF, ol: 1, b: false, ps: 0, an: false, tt: "", ac: "", fa: "policial" });
+    etiqueta(sx, sy - 9 * c - 4, "Policial Federal · Passaportes"); ctx.font = `${Math.round(F * 2.6)}px sans-serif`; ctx.textAlign = "center";
     ctx.fillText(capPronto() || ((meuXP.camp || {}).cap || 1) === 1 ? "❗" : "🏛️", sx, sy - 9 * c - 20 - Math.abs(Math.sin(agora / 250)) * F);
   }
   function prefeito3D(agora) {
     if (Math.abs(PREFEITO.x - pos.x) > 160 || Math.abs(PREFEITO.y - pos.y) > 200) return;
-    const [x, y, z] = boneco3D("prefeito", PREFEITO.x, PREFEITO.y, { v: [VIS_PREF.pele, VIS_PREF.cabelo, VIS_PREF.roupa], ac: ";;;terno;", ang: 0, ps: 0, an: false }, false);
-    rotulos3D([x, y, z], "Prefeito Leandro", "", capPronto() || ((meuXP.camp || {}).cap || 1) === 1 ? "❗" : "🏛️", false, agora);
+    const [x, y, z] = boneco3D("prefeito", PREFEITO.x, PREFEITO.y, { v: [VIS_PREF.pele, VIS_PREF.cabelo, VIS_PREF.roupa], fa: "policial", ac: "", ang: 0, ps: 0, an: false }, false);
+    rotulos3D([x, y, z], "Policial Federal", "Emissão de Passaportes", capPronto() || ((meuXP.camp || {}).cap || 1) === 1 ? "❗" : "🏛️", false, agora);
   }
 
   // =====================================================================
@@ -2963,7 +2963,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       T.fim = false; T.pend = 0; jingle(); destino = destinoTrav(); alvo = null;
       j2("🛂 POLÍCIA DE FRONTEIRA DE TERRA NOVA", "Entrada negada.");
       const ul = $("j2-lista"); ul.replaceChildren();
-      const big = document.createElement("div"); big.className = "premio-presente"; big.innerHTML = '<div class="e">👮⛔</div><div class="n">SEM PASSAPORTE, NÃO ENTRA!</div><div class="d">O barco vai ter que voltar para a Ilha Pixel (mais uma travessia inteira). Tire seu passaporte com o Prefeito Leandro (botão 🛂) antes de viajar.</div>';
+      const big = document.createElement("div"); big.className = "premio-presente"; big.innerHTML = '<div class="e">👮⛔</div><div class="n">SEM PASSAPORTE, NÃO ENTRA!</div><div class="d">O barco vai ter que voltar para a Ilha Pixel (mais uma travessia inteira). Tire seu passaporte com o Policial Federal (na frente da Prefeitura) (botão 🛂) antes de viajar.</div>';
       ul.append(big); $("j2-rodape").textContent = "⛴️ Travessia de volta começando...";
       return; }
     trav = null; $("trav").hidden = true; destino = null; alvo = null; confete(true); jingle(); ganharXP("entrega");
@@ -3034,7 +3034,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   function tnAnda(x, z) {
     if (!naIlhaTN(x, z) && !noCais(x, z)) return false;
     if (!temPassaporte() && !noCais(x, z)) { const t = performance.now(); if (t > avisoFronteira) { avisoFronteira = t + 4000;
-        avisar("👮⛔ Polícia de Fronteira: SEM PASSAPORTE VOCÊ NÃO PASSA DO CAIS! Tire o passaporte com o Prefeito Leandro na Ilha Pixel.", 4500); } return false; }
+        avisar("👮⛔ Polícia de Fronteira: SEM PASSAPORTE VOCÊ NÃO PASSA DO CAIS! Tire o passaporte com o Policial Federal (na frente da Prefeitura) na Ilha Pixel.", 4500); } return false; }
     return !solidoTN(x, z);
   }
   const naTN = () => !sala && !barco && pos.x > W + 200;
@@ -3043,7 +3043,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (!modo3d && R3) ligar3D(true);
     lerObrasTN();
     avisar(temPassaporte() ? `🏝️ Bem-vindo a TERRA NOVA! Escolha uma obra e entregue sua carga (🪵 ${tn.carga.madeira || 0} 🪨 ${tn.carga.pedra || 0}).`
-      : "👮 Polícia de Fronteira: sem passaporte você fica no cais. Volte de barco e tire o passaporte com o Prefeito Leandro.", 7000);
+      : "👮 Polícia de Fronteira: sem passaporte você fica no cais. Volte de barco e tire o passaporte com o Policial Federal (na frente da Prefeitura).", 7000);
   }
   // botões em Terra Nova: entregar na obra perto, placa e voltar
   function botoesTerraNova() {
