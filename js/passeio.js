@@ -2942,6 +2942,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     avisar(tn.dir === "volta" ? "⛴️ Voltando para a Ilha Pixel! Siga a seta (ou deixe no piloto automático)." : "⛴️ Rumo a Terra Nova! Navegue livre: a seta mostra o caminho. Indo na direção da seta você chega mais rápido.", 6000);
   }
   $("trav-auto").onclick = () => { if (!trav) return; trav.auto = !trav.auto; alvo = null; $("trav-auto").textContent = trav.auto ? "🤖 Piloto automático: LIGADO" : "🎮 Você está pilotando (siga a seta)"; };
+  if (modoDemo()) window.__nav = (x, y) => navTrav(x, y);
   const navTrav = (x, y) => { const pt = (a, b) => (a < 0 || b < 0 || a >= W || b >= H) ? (a > -650 && a < W + 9800 && b > -650 && b < H + 650 && formaTN(a, b) > 1.0 && !noCais(a, b) && !(R3 && R3.ilhota && R3.ilhota(a, b))) : chao(a, b) >= 2 || (a >= 250 && chao(a, b) === 0 && !BLOQ.some(r => a >= r[0] && a <= r[2] && b >= r[1] && b <= r[3]));
     return pt(x - 1, y) && pt(x + 1, y) && pt(x, y - 1); };
   async function pingTrav() {
@@ -2967,16 +2968,16 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       return; }
     trav = null; $("trav").hidden = true; destino = null; alvo = null; confete(true); jingle(); ganharXP("entrega");
     if (tn.local === "nova") chegouTN();
-    else { pos = { x: PORTO_TN.x - 6, y: PORTO_TN.y }; barco = false; forcar = true; avisar("⚓ Chegou na Ilha Pixel! A Madeireira do Porto fica aqui do lado: carregue até 20 materiais e volte para Terra Nova.", 6000); }
+    else { pos = [1, 3].includes(chao(250, 299)) ? { x: 250, y: 299 } : { x: PORTO_TN.x - 6, y: PORTO_TN.y }; barco = false; forcar = true; avisar("⚓ Chegou na Ilha Pixel! A Madeireira do Porto fica aqui do lado: carregue até 20 materiais e volte para Terra Nova.", 6000); }
   }
   // chamado a cada quadro (antes do movimento): piloto automático, mar sem fim, progresso e bichos do mar aberto
-  function travTick(dt, agora) {
+  function travTick(dt, agora, mexendo) {
     const T = trav; if (!T) return;
     barco = true; sala = null; pesca = null;
     const D = destino = destinoTrav(), meta = navMeta(), prog = Math.min(1, (tn.nav + T.pend) / meta);
-    if (T.auto && !dir.x && !dir.y) alvo = { x: D.x, y: D.y }; else if (!T.auto && alvo && alvo.x === D.x && alvo.y === D.y) alvo = null;
+    if (T.auto && !mexendo) alvo = { x: D.x, y: D.y };   // (antes olhava 'dir', que guarda a última direção: o alvo velho ficava e o barco ia e voltava) else if (!T.auto && alvo && alvo.x === D.x && alvo.y === D.y) alvo = null;
     // mar aberto sem fim: ida = longe a leste; volta = só deixa chegar perto da ilha no fim
-    const alvoFim = tn.dir === "volta" ? { x: 258, y: 299 } : DOCA, pertoFim = Math.hypot(alvoFim.x - pos.x, alvoFim.y - pos.y) < (tn.dir === "volta" ? 14 : 8);
+    const alvoFim = tn.dir === "volta" ? { x: 258, y: 299 } : DOCA, pertoFim = Math.hypot(alvoFim.x - pos.x, alvoFim.y - pos.y) < (tn.dir === "volta" ? 20 : 26);
     if (pertoFim && tn.nav >= meta && !T.fim) chegarTrav();
     // progresso: só com a tela aberta e o barco andando; na direção da seta = mais rápido
     const mx = pos.x - T.ult.x, my = pos.y - T.ult.y, d = Math.hypot(mx, my); T.ult = { ...pos };
@@ -5195,7 +5196,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       hud(); setTimeout(() => avisar("🪙 +3 moedas de bônus pela tarefa da fazenda!", 3000), 1800);
     } catch (e) { }
   }
-  if (modoDemo()) { window.__faz = () => tarefaF; window.__ir = (x, y) => { alvo = { x, y }; }; window.__pos = () => pos; window.__parque = () => bichos; window.__bichos = () => BICHOS_FAZ.map(b => ({ tipo: b.tipo, ...posBichoFaz(b, performance.now() / 1000 - (b.pausa || 0)) })); }   // teste no PC
+  if (modoDemo()) { window.__faz = () => tarefaF; window.__ir = (x, y) => { alvo = { x, y }; }; window.__pos = () => pos; window.__dbg = () => ({ alvo, destino, dir: { ...dir }, auto: trav && trav.auto }); window.__parque = () => bichos; window.__bichos = () => BICHOS_FAZ.map(b => ({ tipo: b.tipo, ...posBichoFaz(b, performance.now() / 1000 - (b.pausa || 0)) })); }   // teste no PC
   function fazendaHUD() {
     if (!tarefaF || !trab) return;
     const tf = tarefaF, txt = tf.entregar ? "🧺 Leve até a barraca" : `${tf.txt}  ${tf.feitos}/${tf.n}`;
@@ -5334,7 +5335,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     for (const k in botoes) { const [a, b] = k.split(",").map(Number); vx += a; vy += b; }
     vx += joy.x; vy += joy.y;
     if (modo3d && (vx || vy)) { const yw = window.Ilha3D.yaw, c = Math.cos(yw), s = Math.sin(yw); [vx, vy] = [vx * c + vy * s, -vx * s + vy * c]; }
-    if (trav) travTick(dt, agora);
+    if (trav) travTick(dt, agora, !!(vx || vy));
     if (!vx && !vy && alvo) {
       const dx = alvo.x - pos.x, dy = alvo.y - pos.y, d = Math.hypot(dx, dy);
       if (d < 1) alvo = null; else { vx = dx / d; vy = dy / d; }
