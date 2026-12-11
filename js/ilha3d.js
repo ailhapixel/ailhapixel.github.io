@@ -1698,6 +1698,9 @@ window.Ilha3D = (function () {
     else if (ac === "rena") { for (const s of [-1, 1]) { const a = s * 1.1; B(a - 0.15, 9, -0.15, a + 0.15, 10.6, 0.15, "#8a5a2a"); B(a - 0.15 + s * 0.2, 10.0, -0.15, a + s * 0.9, 10.25, 0.15, "#8a5a2a");   // tiara de rena
         B(a + s * 0.6 - 0.12, 10.25, -0.12, a + s * 0.6 + 0.12, 10.9, 0.12, "#8a5a2a"); }
       B(-1.6, 8.95, -0.25, 1.6, 9.2, 0.25, "#6a3a1a"); B(-0.3, 6.9, 1.5, 0.3, 7.4, 1.85, "#e8202a"); }
+    else if (ac === "floco") { const t = performance.now() / 1000, yy = 15 + Math.sin(t * 2) * 0.5;   // floco de neve brilhante flutuando
+      for (let k = 0; k < 3; k++) caixaR(g, x, y, z, ang + t, -0.35 * U, yy * U - 2.1 * U, -0.3 * U, 0.35 * U, yy * U + 2.1 * U, 0.3 * U, "#bfe8ff", 254) || 0,
+        caixaR(g, x, y + 0 * k, z, ang + t + k * 1.047, -2.1 * U, yy * U - 0.3 * U, -0.3 * U, 2.1 * U, yy * U + 0.3 * U, 0.3 * U, "#e8f8ff", 254); }
     else if (ac === "estrela") { const t = performance.now() / 1000, yy = 15 + Math.sin(t * 2) * 0.5, r = t * 1.5;   // estrela dourada flutuando (brilha à noite)
       caixaR(g, x, y, z, ang + r, -0.55 * U, yy * U - 2.1 * U, -0.4 * U, 0.55 * U, yy * U + 2.1 * U, 0.4 * U, "#ffd23a", 254);
       caixaR(g, x, y, z, ang + r, -2.1 * U, yy * U - 0.55 * U, -0.4 * U, 2.1 * U, yy * U + 0.55 * U, 0.4 * U, "#ffd23a", 254);

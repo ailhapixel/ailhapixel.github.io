@@ -15,6 +15,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const cx2 = cc.getContext("2d"); cx2.drawImage(col, 0, 0);
   const px = cx2.getImageData(0, 0, W, H).data;
   window.__chao = (x, y) => chao(x, y);
+  let neveMontes = [], neveCarroOK = false, avisoAtolou = 0;      // ❄️ montes de neve (neve.sql); altura 3 atola carro e moto
+  function atolou(x, y) { if (!neveCarroOK || !dirigindo || barco) return false;
+    for (const m of neveMontes) if (m.altura >= 3 && Math.abs(m.x - x) < 3 && Math.abs(m.y - y) < 3) { const t = performance.now();
+      if (t > avisoAtolou) { avisoAtolou = t + 4000; avisar("🚗❄️ Atolou na neve! Desça do carro e limpe a rua com a pá.", 3500); } return true; }
+    return false; }
   const BLOQ = []; let bloq3d = null;                  // bloq3d: mapa dos objetos sólidos do 3D (só vale no modo 3D)                                   // terrenos com prédio só no desenho (Estádio e Shopping prontos): ninguém atravessa, nem de carro
   const chao = (x, y) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return 0;
     for (const r of BLOQ) if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) return 0;
@@ -228,7 +233,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   let barco = false, sala = null, sentado = null, atividade = null, fute = null, surf = null, obraAt = null, cctv = null, arcade = null, treinoT = null;   // sala = dentro de um lugar; fute = jogando futevôlei
   if (!pos || ![1, 3].includes(chao(pos.x, pos.y))) pos = { ...inicio };
   const ok = v => barco ? (v === 2 || v === 3) : (v === 1 || v === 3);
-  const anda = (x, y) => sala ? salaAnda(x, y) : ok(chao(x - 1, y)) && ok(chao(x + 1, y)) && ok(chao(x, y - 1));
+  const anda = (x, y) => sala ? salaAnda(x, y) : ok(chao(x - 1, y)) && ok(chao(x + 1, y)) && ok(chao(x, y - 1)) && !atolou(x, y);
   let dir = { x: 0, y: 0 }, alvo = null, passo = 0, olhando = 1;
   const VEL = 26;                                     // pixels do mundo por segundo
 
@@ -410,6 +415,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       else if (ac === "laco") { p(bk === 0 ? 1 : 3, -0.5, "#f04890"); ctx.fillStyle = "#f04890"; ctx.fillRect(sx + ((bk === 0 ? 1 : 3) - 2.5 + (bk === 0 ? -0.6 : 0.6)) * c, sy - 9.4 * c, c, c * 0.8); }
       else if (ac === "noel") { for (let a = 1; a < 4; a++) { p(a, 0.55, "#f4f4f4"); p(a, -0.3, "#d0202a"); } p(bk === 0 ? 1 : 3, -1.1, "#d0202a"); p(bk === 0 ? 0 : 4, -0.9, "#f4f4f4"); }
       else if (ac === "rena") { p(1, -0.6, "#8a5a2a"); p(3, -0.6, "#8a5a2a"); p(0.5, -1.4, "#8a5a2a"); p(3.5, -1.4, "#8a5a2a"); p(o.ol > 0 ? 3.6 : 1.4, 1.9, "#e8202a"); }
+      else if (ac === "floco") { const yy = -2.2 + Math.sin(performance.now() / 300) * 0.3; ctx.font = `${Math.round(c * 2.6)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText("❄️", sx, sy + (yy - 9) * c + c * 2); }
       else if (ac === "estrela") { const yy = -2.2 + Math.sin(performance.now() / 300) * 0.3; ctx.font = `${Math.round(c * 2.6)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText("🌟", sx, sy + (yy - 9) * c + c * 2); }
       else if (ac === "cowboy") { for (let a = 0; a < 5; a++) p(a, 0.3, "#8a5a2a"); for (let a = 1; a < 4; a++) { p(a, -0.6, "#a06a34"); } p(2, -0.1, "#3a2414"); }
     }
@@ -2183,7 +2189,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     "Regata de praia": ["rp", "regata"], "Camisa do Avaí": ["rp", "avai"], "Camisa havaiana": ["rp", "havaiana"], "Moletom com capuz": ["rp", "moletom"],
     "Vestido florido": ["rp", "vestido"], "Jaqueta jeans": ["rp", "jaqueta"], "Terno elegante": ["rp", "terno"],
     // 🎁 exclusivos da Caça aos Presentes (vêm numerados: "Gorro do Noel #07")
-    "Gorro do Noel": ["cab", "noel"], "Tiara de Rena": ["cab", "rena"], "Estrela Dourada": ["cab", "estrela"], "Cachecol de Natal": ["pes", "cachecol"], "Suéter de Natal": ["rp", "sueter"] };
+    "Gorro do Noel": ["cab", "noel"], "Tiara de Rena": ["cab", "rena"], "Estrela Dourada": ["cab", "estrela"], "Cachecol de Natal": ["pes", "cachecol"], "Suéter de Natal": ["rp", "sueter"], "Floco de Neve Brilhante": ["cab", "floco"] };
   const wearDe = n => n ? (WEAR[n] || WEAR[String(n).replace(/ #\d+$/, "")]) : null;
   const VSLOTS = [["cab", "🧢 Cabeça"], ["ros", "👓 Rosto"], ["pes", "📿 Pescoço"], ["rp", "👕 Roupa"]];
   let look = JSON.parse(localStorage.getItem("ilha_look") || "null");            // null = nunca abriu o guarda-roupa (veste o acessório mais caro, como antes)
@@ -2314,6 +2320,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     ul.append(linha(`🎁 Já caíram ${m.total - m.faltam} de ${m.total} · ${presentes.length} perdido${presentes.length === 1 ? "" : "s"} agora`, []));
     if (!m.achados.length) ul.append(linha("Ninguém achou nenhum presente ainda. Será que vai ser você?", []));
     for (const a of m.achados.slice(0, 40)) ul.append(linha(`${a.emoji} ${a.item} · ${((porInsta[(a.insta || "").toLowerCase()] || {}).nome || a.insta)}${a.dourado ? " 🌟" : ""}`, []));
+    ul.append(linha(`❄️ Montes de neve na cidade: ${neveMontes.length} · você já limpou ${neveMeu.metros} metros`, []));
     $("j2-rodape").textContent = "Dentro de cada presente vem um item exclusivo e numerado. 1 por pessoa por dia.";
   }
   $("b-presentes").onclick = abrirMuralPresentes;
@@ -2336,6 +2343,112 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       R3.caixaR(cx, y, cz, a + 0.7, -0.7, 2.35, -0.18, 0.7, 2.9, 0.18, fita); R3.caixaR(cx, y, cz, a - 0.7, -0.7, 2.35, -0.18, 0.7, 2.9, 0.18, fita);
       R3.luzCaixa(cx - 0.7, 0, cz - 0.7, cx + 0.7, 90, cz + 0.7, p.dourado ? "#ffd23a" : "#fff0b0", 70);
       R3.poca(cx, cz, 3.2, p.dourado ? "#ffd23a" : "#fff0b0", 120); }
+  }
+
+  // =====================================================================
+  // ❄️ NEVE NA ILHA (neve.sql): de noite (19h-6h) neva; o banco cria montes nas ruas. Pá: cada pazada = 1 metro;
+  // a cada 20 metros, presente na entrada da Prefeitura. Monte de altura 3 atola carro e moto.
+  neveCarroOK = true;
+  const temporadaNeve = () => { if (modoDemo() && qsDemo.get("neve")) return true; const d = new Date(), m = d.getMonth() + 1, dia = d.getDate(); return (m === 12 && dia >= 10) || (m === 1 && dia <= 6); };
+  const nevando = () => temporadaNeve() && (() => { const h = horaBR(); return h >= 19 || h < 6; })();
+  let neveMeu = { metros: 0, resgates: 0 }, paAuto = false, proxPa = 0, paOcupada = false, neveFx = [];
+  async function lerNeve() {
+    if (modoDemo()) { if (!lerNeve.demo) { lerNeve.demo = true; const n = +(qsDemo.get("neve") || 0);
+        const salvo = JSON.parse(localStorage.getItem("ilha_neve_demo") || "null");
+        if (salvo && !qsDemo.get("neveNova")) neveMontes = salvo;
+        else { neveMontes = []; let id = 1; for (let k = 0; k < 400 && neveMontes.length < (n > 1 ? n : 30); k++) {
+          const x = Math.round(pos.x + (Math.random() - 0.5) * 90), y = Math.round(pos.y + (Math.random() - 0.5) * 90);
+          if (chao(x, y) === 1 && !neveMontes.some(m => Math.hypot(m.x - x, m.y - y) < 6)) neveMontes.push({ id: id++, x, y, altura: 1 + (Math.random() * 3 | 0) }); } }
+        neveMeu = JSON.parse(localStorage.getItem("ilha_neve_meu_demo") || '{"metros":0,"resgates":0}'); } return; }
+    if (!sb) return; const { data, error } = await sb.rpc("neve_lista"); if (!error && Array.isArray(data)) neveMontes = data;
+  }
+  async function lerNeveMeu() { if (!logado()) return; const { data, error } = await sb.rpc("neve_meus"); if (!error && data) neveMeu = data; }
+  setTimeout(() => { lerNeve().catch(() => {}); lerNeveMeu().catch(() => {}); }, 1200); setInterval(() => lerNeve().catch(() => {}), 30000);
+  const presentesNeve = () => Math.max(0, Math.floor(neveMeu.metros / 20) - neveMeu.resgates);
+  const montePerto = () => (sala || barco || dirigindo || pesca || surf || fute) ? null : neveMontes.reduce((b, m) => { const d = Math.hypot(m.x - pos.x, m.y - pos.y); return d < 6 && (!b || d < b.d) ? { m, d } : b; }, null);
+  async function pazada() {
+    const pm = montePerto(); if (!pm || paOcupada) { paAuto = false; return; }
+    paOcupada = true; const m = pm.m;
+    try {
+      let r;
+      if (modoDemo() && !logado()) { m.altura--; neveMeu.metros++; r = { metros: neveMeu.metros, resgates: neveMeu.resgates, altura: m.altura };
+        if (m.altura <= 0) neveMontes = neveMontes.filter(x => x !== m);
+        localStorage.setItem("ilha_neve_demo", JSON.stringify(neveMontes)); localStorage.setItem("ilha_neve_meu_demo", JSON.stringify(neveMeu)); }
+      else if (!logado()) { paAuto = false; return avisar("🔗 Entre com o seu @ para limpar a neve e ganhar presentes!", 4000); }
+      else { const { data, error } = await sb.rpc("limpar_neve", { p_id: m.id, p_x: Math.round(pos.x), p_y: Math.round(pos.y) });
+        if (error) { const t = error.message || "";
+          if (/SEM_MONTE/.test(t)) { neveMontes = neveMontes.filter(x => x.id !== m.id); return; }
+          if (/CALMA/.test(t)) return;
+          paAuto = false; return avisar("⚠️ " + (/function/.test(t) ? "A limpeza de neve ainda não está ligada." : t.replace(/^[A-Z_]+: /, "")), 4000); }
+        r = data; neveMeu = { metros: r.metros, resgates: r.resgates };
+        if (r.altura <= 0) neveMontes = neveMontes.filter(x => x.id !== m.id); else m.altura = r.altura; }
+      for (let k = 0; k < 14; k++) neveFx.push({ x: m.x + (Math.random() - 0.5) * 2, y: m.y + (Math.random() - 0.5) * 2, vx: (Math.random() - 0.5) * 8, vy: -4 - Math.random() * 6, t: 0 });
+      const falta = 20 - (neveMeu.metros % 20), pres = presentesNeve();
+      avisar(pres ? `❄️ +1 metro limpo! 🎁 Você tem ${pres} presente${pres > 1 ? "s" : ""} para buscar na Prefeitura!` : `❄️ +1 metro limpo · faltam ${falta} para o próximo presente na Prefeitura`, 3000);
+    } finally { paOcupada = false; }
+  }
+  $("pa").onclick = () => { if (paAuto) { paAuto = false; return; } paAuto = true; proxPa = 0; };
+  async function resgatarNeve() {
+    if (!presentesNeve() || paOcupada) return; paOcupada = true;
+    try {
+      let r;
+      if (modoDemo() && !logado()) { neveMeu.resgates++; localStorage.setItem("ilha_neve_meu_demo", JSON.stringify(neveMeu));
+        r = { moedas: 20 + (Math.random() * 31 | 0), item: Math.random() < 0.5 ? "Floco de Neve Brilhante #0" + (1 + (Math.random() * 9 | 0)) : null, emoji: "❄️" };
+        if (r.item) { const l = demoMochila(); l.push({ item: r.item, emoji: "❄️", qtd: 1 }); salvarDemo(l); } }
+      else { const { data, error } = await sb.rpc("resgatar_neve"); if (error) return avisar("⚠️ " + (error.message || "").replace(/^[A-Z_]+: /, ""), 4000);
+        r = data; neveMeu.resgates++; }
+      await lerMochila(); lerMoedas(); confete(!!r.item); jingle();
+      j2("🎁 Presente da Prefeitura", "Obrigado por limpar a neve da ilha! ❄️");
+      const ul = $("j2-lista"); ul.replaceChildren();
+      const big = document.createElement("div"); big.className = "premio-presente"; big.innerHTML = `<div class="e"></div><div class="n"></div><div class="d"></div>`;
+      big.querySelector(".e").textContent = r.item ? "❄️" : "🪙"; big.querySelector(".n").textContent = (r.moedas ? `+${r.moedas} moedas` : "") + (r.item ? (r.moedas ? " e " : "") + r.item : "");
+      big.querySelector(".d").textContent = r.item ? "Item exclusivo e numerado! Fica brilhando em cima da sua cabeça." : "Continue limpando: 1 em cada 5 presentes vem com o Floco de Neve Brilhante exclusivo.";
+      ul.append(big);
+      const w = r.item && wearDe(r.item);
+      if (w) ul.append(linha("🪞 Quer usar agora?", [["Vestir agora", async () => { look = look || {}; look[w[0]] = r.item; await salvarLook(); $("janela2").hidden = true; avisar("✨ Todo mundo na ilha vai ver!", 3000); }]]));
+      $("j2-rodape").textContent = `❄️ Você já limpou ${neveMeu.metros} metros de neve.`;
+    } finally { paOcupada = false; }
+  }
+  $("resgate-neve").onclick = resgatarNeve;
+  function botoesNeve(agora) {
+    const pm = montePerto();
+    if (!pm && paAuto) { paAuto = false; avisar("❄️ Pá guardada. Ande até outro monte de neve para continuar.", 2500); }
+    $("pa").hidden = !pm;
+    if (pm) $("pa").textContent = paAuto ? `🧹 Limpando... ${"▮".repeat(pm.m.altura)} (toque para parar)` : `❄️ Limpar neve com a pá ${"▮".repeat(pm.m.altura)}`;
+    if (paAuto && pm && agora > proxPa && !paOcupada) { proxPa = agora + 4300; pazada(); }
+    const pr = presentesNeve(); $("resgate-neve").hidden = !(pr && naPrefeitura());
+    if (pr) $("resgate-neve").textContent = `🎁 Resgatar presente da neve (${pr})`;
+  }
+  // flocos caindo (na tela, por cima de tudo) e montes de neve
+  const flocos = []; let flocosT = 0;
+  function desenharFlocos(dt) {
+    if (!nevando() || sala) return;
+    while (flocos.length < 150) flocos.push({ x: Math.random(), y: Math.random(), v: 0.04 + Math.random() * 0.08, r: 1 + Math.random() * 2.6, f: Math.random() * 6 });
+    flocosT += dt; ctx.fillStyle = "rgba(255,255,255,0.85)";
+    for (const f of flocos) { f.y += f.v * dt; if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+      const x = (f.x + Math.sin(flocosT * 0.8 + f.f) * 0.012) * tela.width, y = f.y * tela.height;
+      ctx.beginPath(); ctx.arc(x, y, f.r, 0, 6.283); ctx.fill(); }
+  }
+  function desenharNeve2D(dt) {
+    for (const m of neveMontes) { const sx = (m.x - camX) * F, sy = (m.y - camY) * F; if (sx < -40 || sy < -40 || sx > tela.width + 40 || sy > tela.height + 40) continue;
+      const r = F * (1.3 + m.altura * 0.55);
+      ctx.fillStyle = "#c8d8ec"; ctx.beginPath(); ctx.ellipse(sx, sy + r * 0.15, r, r * 0.55, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = "#f4f8ff"; ctx.beginPath(); ctx.ellipse(sx - r * 0.1, sy, r * 0.9, r * 0.48, 0, 0, 6.283); ctx.fill();
+      if (m.altura >= 2) { ctx.beginPath(); ctx.ellipse(sx + r * 0.2, sy - r * 0.3, r * 0.55, r * 0.35, 0, 0, 6.283); ctx.fill(); }
+      if (m.altura >= 3) { ctx.beginPath(); ctx.ellipse(sx - r * 0.15, sy - r * 0.55, r * 0.35, r * 0.25, 0, 0, 6.283); ctx.fill(); } }
+    for (const p of neveFx) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 18 * dt;
+      ctx.fillStyle = "#ffffff"; ctx.fillRect((p.x - camX) * F, (p.y - camY) * F, F * 0.5, F * 0.5); }
+    neveFx = neveFx.filter(p => p.t < 0.7);
+  }
+  function neve3D(dt) {
+    for (const m of neveMontes) { if (Math.abs(m.x - pos.x) > 160 || Math.abs(m.y - pos.y) > 200) continue;
+      const a = m.altura, k = m.id * 1.7;
+      R3.elip(m.x, 0, m.y, 1.4 + a * 0.6, 0.45 + a * 0.4, 1.2 + a * 0.5, k, "#eef4fc");
+      R3.elip(m.x + Math.cos(k) * 0.9, 0, m.y + Math.sin(k) * 0.9, 0.9 + a * 0.35, 0.35 + a * 0.3, 0.8 + a * 0.3, k + 1, "#f8fbff");
+      if (a >= 3) R3.elip(m.x - 0.4, 0.9, m.y + 0.2, 1.1, 0.9, 1.0, k + 2, "#ffffff"); }
+    for (const p of neveFx) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt * 0.3; p.vy += 18 * dt;
+      R3.caixa(p.x - 0.15, 1.5 - p.t * 2, p.y - 0.15, p.x + 0.15, 1.8 - p.t * 2, p.y + 0.15, "#ffffff"); }
+    neveFx = neveFx.filter(p => p.t < 0.7);
   }
   // ---------- desenho da sala ----------
   function desenharSala(agora) {
@@ -4498,7 +4611,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         bicho3D("pombo", q.x, Math.abs(Math.sin(agora / 180 + p.fase)) * 0.3, q.y, Math.cos(agora / 1300 + p.fase) > 0 ? Math.PI / 2 : -Math.PI / 2, agora / 1000, true, 0, 0, 1.4); }
       for (const a of ARV) { const n = frutasN[a.id] || 0; if (!n || Math.abs(a.x - pos.x) > 140 || Math.abs(a.y - pos.y) > 180) continue;
         [[-2, -2], [2, -1], [0, 2]].slice(0, n).forEach(([dx, dy]) => R3.caixa(a.x + dx * 1.3 - 0.5, 3.0, a.y + dy * 1.3 - 0.5, a.x + dx * 1.3 + 0.5, 4.0, a.y + dy * 1.3 + 0.5, FRUTA_COR[a.fruta] || "#e04040")); }   // frutas penduradas embaixo da copa
-      casas3D(); mar3D(agora); presentes3D(agora);
+      casas3D(); mar3D(agora); presentes3D(agora); neve3D(dt);
       { const lc = lugares.find(l => l.nome === "Catedral");                                   // pombinhos ciscando na frente da Catedral
         if (lc && Math.abs((lc.x0 + lc.x1) / 2 - pos.x) < 120 && Math.abs(lc.y1 - pos.y) < 150) { const t = agora / 1000, cx = (lc.x0 + lc.x1) / 2;
           [[-7, -1.5], [-4.5, 0.2], [5, -0.8], [8, 0.6], [-11, -4]].forEach(([dx, dz], k) => {
@@ -4640,10 +4753,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (pertoBicho) $("carinho").textContent = `❤️ Fazer carinho ${pertoBicho.art || "no"} ${pertoBicho.nome}`;
     const inf = pertoBicho && agora > infoAte ? `${EMOJI[pertoBicho.tipo]} ${pertoBicho.nome} · morador do Parque da Lagoa` : infoPerto();
     if (agora > infoAte && inf !== ultimaInfo) { $("info").textContent = inf; ultimaInfo = inf; }
+    botoesNeve(agora);
     { const pp = presentePerto(); $("presente").hidden = !pp; if (pp) $("presente").textContent = pp.dourado ? "🌟 ABRIR PRESENTE DOURADO!" : "🎁 ABRIR PRESENTE!"; }
     if (surf) for (const b of document.querySelectorAll(".acoes button")) if (b.id !== "surf") b.hidden = true;   // surfando: só o botão de sair
 
-    if (modo3d) { quadro3D(dt, agora);
+    if (modo3d) { quadro3D(dt, agora); desenharFlocos(dt);
       if (agora - guardado > 2000 && !barco && !sala) { localStorage.setItem("ilha_pos", JSON.stringify(pos)); guardado = agora; }
       requestAnimationFrame(quadro); return; }
     if (sala) { desenharSala(agora); desenharVozSala(); if (cctv) desenharCCTV(agora); if (arcade) desenharArcade(dt, agora); if (penal) desenharPenal(dt, agora); $("emos").hidden = !souId(); requestAnimationFrame(quadro); return; }
@@ -4657,7 +4771,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (alvo) { ctx.strokeStyle = "#ffcd50"; ctx.lineWidth = 2; ctx.strokeRect((alvo.x - camX) * F - 4, (alvo.y - camY) * F - 4, 8, 8); }
     const naTela = bichos.filter(b => Math.abs(b.x - pos.x) < tela.width / F && Math.abs(b.y - pos.y) < tela.height / F);
     naTela.filter(b => b.y <= pos.y).forEach(b => desenharBicho(b, agora));
-    desenharCasas(); desenharObra(agora); desenharRede(); desenharFrutas(); desenharPombos(agora); desenharPresentes(agora);
+    desenharCasas(); desenharObra(agora); desenharRede(); desenharFrutas(); desenharPombos(agora); desenharNeve2D(dt); desenharPresentes(agora);
     desenharOutros(agora, c, o => !o.sa);
     let topo = sy - 9 * c;
     if (barco && embarcado) { const b = Math.sin(agora / 1000 * 3) * F * 0.3; boneco(sx, sy - F + b, c); topo = sy - 9 * F + b; }
@@ -4680,6 +4794,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (mc2) { const hx = (mc2.x - camX) * F, hy = (mc2.y - camY) * F - 6 * F; if (hx > -60 && hx < tela.width + 60 && hy > -30 && hy < tela.height + 30) placaCasa(hx, hy, agora); }
     desenharSeta(sx, sy, agora);
     if (fute) desenharFute(dt, agora);
+    desenharFlocos(dt);
 
     if (agora - guardado > 2000 && !barco && !sala) { localStorage.setItem("ilha_pos", JSON.stringify(pos)); guardado = agora; }
     requestAnimationFrame(quadro);
