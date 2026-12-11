@@ -109,7 +109,7 @@
         { x: 39, y: 25, r: 5, acao: "aula_musica", aula: "mus_bateria", txt: "🥁 Aula de bateria · 20 🪙", banco: [36, 42, 24.5] },
         { x: 50, y: 28, r: 5, acao: "aula_musica", aula: "mus_canto", txt: "🎤 Aula de canto · 20 🪙", banco: [48, 52, 28] },
         { x: 14, y: 14, r: 5, acao: "tabela_musica", txt: "📋 Ver a tabela de aulas" },
-        { x: 6, y: 40, r: 4, acao: "casa_dono", soDono: 1, txt: "🏠 Ir para a minha casa" },
+        { x: 6, y: 40, r: 4, acao: "casa_dono", soDono: 1, txt: "🛗 Elevador do prédio (sua casa e andares)" },
       ],
     },
     // ---------------- lojas ----------------
@@ -609,6 +609,58 @@
       deco: [{ e: "💻", x: 17, y: 17, tam: 3 }, { e: "📊", x: 30, y: 8, tam: 4 }, { e: "☕", x: 26, y: 20, tam: 2.5 }, { e: "🪴", x: 46, y: 18, tam: 4 }],
       pontos: [{ x: 20, y: 27, r: 8, acao: "escritorio", txt: "💻 Trabalhar no escritório", dono: true }] }),
   };
+  // ---------- 11/12: prédio do Fernando (projeto do galpão que ele mandou) ----------
+  (() => {
+    const A = window.ANDARES;
+    const rack = (x, y, w, h, itens) => {                // estante de aço com tábuas de madeira e caixas pretas
+      const out = [R(x, y, w, h, "#6a6a74", 1, 3.6), R(x + 0.3, y + 0.3, w - 0.6, h - 0.6, "#c89a5a", 0, 0.05)];
+      itens.forEach((c, k) => { const n = itens.length, ww = (w - 1) / n; out.push({ ...R(x + 0.5 + k * ww, y + 0.6, ww - 0.4, h - 1.2, c, 0), a: 1.2 + (k % 3) * 0.9 }); });
+      return out; };
+    const caseB = (x, y, w, h) => [R(x, y, w, h, "#1e1e24", 1, 2), R(x, y + h / 2 - 0.15, w, 0.3, "#9a9aa8", 0, 2.05)];   // flight case
+    A.galpao = andar({ nome: "Galpão de equipamentos", cor: "#efe6d2", faixa: "#c8a050", chao: ["#e0a860", "#d49a52"],
+      moveis: [R(14, 2, 8, 8, "#8a5a32"), R(15, 3, 6, 6, "#a8d8f0"), R(17.8, 3, 0.4, 6, "#8a5a32"), R(3, 3, 6, 5, "#b07a42"), R(3.6, 3.6, 4.8, 3.8, "#6ab0e8"),
+        ...rack(2, 13, 18, 5, ["#202024", "#2a2a30", "#e8e8f0", "#202024", "#3a3a44", "#202024"]),            // iluminação: moving heads, par LED, barras
+        ...rack(23, 13, 16, 5, ["#141418", "#141418", "#1e1e24", "#141418"]),                                 // painéis de LED
+        ...rack(53, 20, 5, 20, ["#c8c8d4", "#b0b0bc", "#c8c8d4"]), R(46, 24, 2, 12, "#c8c8d4", 1, 6), R(49, 24, 2, 12, "#b0b0bc", 1, 6),   // estruturas (box truss em pé)
+        ...rack(22, 25, 16, 6, ["#202024", "#2a2a30", "#202024", "#3a3a44", "#202024"]),                      // som: caixas, subs, mesas, rack
+        ...rack(40, 38, 11, 5, ["#ffcd50", "#202024", "#e84a4a", "#202024"]),                                 // efeitos / acessórios
+        ...caseB(2, 21, 4, 4), ...caseB(2, 26, 4, 4), ...caseB(2, 31, 5, 3), ...caseB(40, 19, 5, 3),
+        R(6, 37, 14, 4, "#1e1e24", 1, 2.6), R(6, 37, 14, 0.8, "#2a2a30", 1, 2.8), R(15, 37.6, 3, 1.4, "#4a9ad8", 0, 3.6),   // balcão GALPÃO com monitor
+        R(22, 39, 1.6, 2.6, "#202024", 1, 3.2)],
+      deco: [{ txt: "ILUMINAÇÃO", x: 11, y: 12, c: "#ffcd50", tam: 1.5 }, { txt: "PAINÉIS DE LED", x: 31, y: 12, c: "#ffcd50", tam: 1.5 },
+        { txt: "ESTRUTURAS", x: 49, y: 19, c: "#ffcd50", tam: 1.4 }, { txt: "SOM", x: 30, y: 24, c: "#ffcd50", tam: 1.6 }, { txt: "EFEITOS / ACESSÓRIOS", x: 45.5, y: 37, c: "#ffcd50", tam: 1.2 },
+        { txt: "🎧 GALPÃO", x: 13, y: 39.6, c: "#ffcd50", tam: 1.6 }, { txt: "ÁUDIO · LUZ · LED · ESTRUTURA", x: 13, y: 40.8, c: "#f0e0b0", tam: 0.8 },
+        { e: "💡", x: 6, y: 15.5, tam: 2 }, { e: "🔊", x: 26, y: 28, tam: 2.4 }, { e: "🎚️", x: 33, y: 28, tam: 2.2 }, { e: "📺", x: 30, y: 15.5, tam: 2.2 },
+        { e: "🪴", x: 30, y: 45, tam: 3.4 }, { e: "🖼️", x: 6, y: 5.5, tam: 3 }],
+      semJanela: true,
+      pontos: [{ x: 13, y: 44, r: 6, acao: "equip", txt: "🎛️ Balcão: comprar equipamentos e ver o estoque" }] });
+    A.escritorio_fe = andar({ nome: "Escritório do Produtor", cor: "#e8e4dc", faixa: "#e84a8a", chao: ["#8a6a4a", "#7e6044"],
+      moveis: [R(3, 2, 18, 9, "#202024"), R(3.6, 2.6, 16.8, 7.8, "#f4f4f4"), ...[0, 1, 2, 3, 4, 5, 6].map(k => R(4.4 + k * 2.3, 4.6, 1.8, 1.6, k % 3 ? "#ffcd50" : "#e84a8a")),
+        R(24, 3, 7, 8, "#3a1a3a"), R(33, 3, 7, 8, "#1a2a4a"),                                                // cartazes de show
+        R(6, 18, 20, 5, "#3a2a1e", 1, 2.4), R(9, 18.4, 5, 0.8, "#202024", 0, 3.4), R(16, 18.4, 5, 0.8, "#202024", 0, 3.4),   // mesa com 2 monitores
+        R(14, 25, 3, 3, "#202024", 1, 2.4),                                                                   // cadeira
+        R(30, 28, 14, 6, "#6e4a2a", 1, 2.2), ...[31, 35, 39, 42].flatMap(x => [R(x, 26, 2, 1.6, "#3a3a44", 1, 2.4), R(x, 34.6, 2, 1.6, "#3a3a44", 1, 2.4)]),   // mesa de reunião
+        R(46, 18, 4, 6, "#2a2a30", 1, 3), R(46.4, 18.4, 3.2, 1.2, "#e84a8a", 0, 3.1),                          // mesa de som
+        ...sofa(4, 37, 16, "#e84a8a", "#a8306a")],
+      deco: [{ txt: "AGENDA DE SHOWS", x: 12, y: 3.8, c: "#202024", tam: 1.2 }, { txt: "SHOW", x: 27.5, y: 7, c: "#ffcd50", tam: 1.4 }, { txt: "FESTA", x: 36.5, y: 7, c: "#4af0e8", tam: 1.4 },
+        { e: "💻", x: 11.5, y: 19, tam: 2 }, { e: "🖥️", x: 18.5, y: 19, tam: 2 }, { e: "☕", x: 23, y: 20, tam: 1.6 }, { e: "🎛️", x: 48, y: 21, tam: 2.4 },
+        { e: "📅", x: 37, y: 31, tam: 2.4 }, { e: "🪴", x: 54, y: 42, tam: 3.5 }, { e: "🏆", x: 25, y: 38, tam: 2.4 }],
+      semJanela: true,
+      pontos: [{ x: 15, y: 30, r: 6, acao: "escritorio", txt: "🎛️ Trabalhar no escritório", dono: true },
+               { x: 37, y: 40, r: 6, acao: "sentar", txt: "🪑 Sentar à mesa de reunião", banco: [31, 43, 36.5] },
+               { x: 12, y: 45, r: 7, acao: "sentar", txt: "🛋️ Sentar no sofá", banco: [6, 18, 41.5] }] });
+    A.casa_fe = andar({ nome: "Casa do Fernando", cor: "#f4ead8", faixa: "#3a6ab0", chao: ["#c89a62", "#bc8e58"],
+      moveis: [...sofa(5, 30, 20, "#3a6ab0", "#24457e"), R(8, 40, 14, 4, "#8a5a32", 1, 1.2), R(8, 2, 16, 9, "#141418"), R(9, 3, 14, 7, "#3a7ac8"),   // sala: sofá, mesinha, TV
+        R(34, 16, 14, 12, "#f4f4f4", 1, 1.6), R(34, 16, 14, 3, "#3a6ab0", 1, 2.6), R(35, 19.4, 5, 2.6, "#ffffff", 1, 2), R(42, 19.4, 5, 2.6, "#ffffff", 1, 2),   // cama de casal
+        R(30, 17, 3, 3, "#8a5a32", 1, 1.8), R(49, 17, 2.4, 3, "#8a5a32", 1, 1.8),                             // criados-mudos
+        R(30, 34, 12, 4, "#202024", 1, 2.4), ...[0, 1, 2, 3, 4, 5].map(k => R(30.6 + k * 1.9, 34.4, 1.4, 2.4, k % 2 ? "#141414" : "#f4f4f4")),   // teclado
+        R(46, 36, 6, 4, "#6e4a2a", 1, 2.2), R(28, 2, 8, 9, "#6e4a2a"), R(29, 3, 6, 7, "#c8a878")],                // móvel da vitrola, estante
+      deco: [{ e: "🎸", x: 3.5, y: 26, tam: 3.4 }, { e: "📀", x: 49, y: 37.5, tam: 2.2 }, { e: "🎵", x: 32, y: 6, tam: 2.4 }, { e: "🖼️", x: 41, y: 6, tam: 3 },
+        { e: "🪴", x: 3, y: 44, tam: 3.4 }, { e: "🛏️", x: 41, y: 23, tam: 2.6 }, { e: "🕯️", x: 31.5, y: 18, tam: 1.6 }, { txt: "LAR DOCE LAR", x: 16, y: 13.2, c: "#3a6ab0", tam: 1.3 }],
+      pontos: [{ x: 15, y: 40, r: 8, acao: "sentar", txt: "🛋️ Sentar no sofá", banco: [7, 23, 34.5] },
+               { x: 41, y: 31, r: 6, acao: "deitar", txt: "🛏️ Deitar e descansar", banco: [36, 46, 22] },
+               { x: 36, y: 41, r: 5, acao: "convidar", txt: "📨 Convidar amigos (pelo @)", dono: true }] });
+  })();
   window.TIPOS_ANDAR = [
     ["cozinha", "🍳 Cozinha gourmet", 400, "transforma os peixes da mochila em moqueca e banquete"],
     ["horta", "🌱 Horta no terraço", 500, "uma cesta de comida grátis a cada 30 minutos"],
@@ -618,7 +670,13 @@
     ["games", "🕹️ Sala de games", 300, "minijogos dentro da sala (Desvie dos Pombos e Chuva de Peixes) com recorde no ranking"],
     ["academia", "🏋️ Academia particular", 400, "treinar 1 minuto = salário +10% por 30 minutos"],
     ["escritorio", "💻 Escritório", 800, "trabalhe em casa com o salário da sua profissão"],
+    // 11/12: andares sob medida do prédio do Fernando (projeto dele), 2.000 cada, só para ele
+    ["escola_musica", "🎵 Escola de Música", 2000, "a sua escola (aulas, microfone ao vivo) neste andar"],
+    ["galpao", "📦 Galpão de equipamentos", 2000, "estantes de iluminação, LED, som, estruturas e efeitos, com balcão para comprar equipamentos"],
+    ["escritorio_fe", "🎛️ Escritório do Produtor", 2000, "mesa com monitores, agenda de shows, sala de reunião; trabalhe com o salário da sua profissão"],
+    ["casa_fe", "🏡 Casa do Fernando", 2000, "a sua casa: sala com sofá e TV, quarto, violão, teclado e vitrola"],
   ];
+  window.ANDAR_EXCLUSIVO = { escola_musica: "@iam__fernando_lopes_99", galpao: "@iam__fernando_lopes_99", escritorio_fe: "@iam__fernando_lopes_99", casa_fe: "@iam__fernando_lopes_99" };
   // qual lugar do mapa abre qual sala
   window.ENTRADAS = [
     ["Catedral", "igreja", "⛪ Entrar na Catedral"],
