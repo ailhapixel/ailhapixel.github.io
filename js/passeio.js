@@ -2994,11 +2994,13 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
   // =====================================================================
   // 🏝️ TERRA NOVA + ⛴️ TRAVESSIA + 🪵 MADEIREIRA DO PORTO (terranova.sql)
-  // Na Ilha Pixel: cortar madeira / quebrar pedra (até 20 por viagem) e embarcar no porto (só com passaporte).
+  // Na Ilha Pixel: cortar madeira / quebrar pedra (até 20/35/50/100 por viagem, conforme o barco) e embarcar no porto (só com passaporte).
   // Travessia de 3 min reais com o jogo aberto (piloto automático ou conduzir na rota = mais rápido).
   // Em Terra Nova (terra virgem): escolher em qual obra entregar. Para buscar mais, travessia de volta.
   const MADEIREIRA = { x0: 223, y0: 276, x1: 237, y1: 292 }, PORTO_TN = { x: 236, y: 299 };
-  const navMeta = () => souModerador() ? 15 : modoDemo() && new URLSearchParams(location.search).get("rapida") ? 40 : 180, CARGA_MAX = 20;   // moderação chega em 15 s
+  const navMeta = () => souModerador() ? 15 : modoDemo() && new URLSearchParams(location.search).get("rapida") ? 40 : 180;   // moderação chega em 15 s
+  const CARGA_BARCO = { barquinho: 20, bote: 35, lancha: 50, traineira: 100 };   // carga até Terra Nova depende do barco (terranova_carga.sql)
+  const cargaMax = () => souModerador() ? 100 : CARGA_BARCO[equip.barco] || 20, nomeBarcoTN = () => ({ bote: "bote", lancha: "lancha", traineira: "traineira" })[equip.barco] || "barquinho";
   let tn = { local: "ilha", dir: null, nav: 0, carga: { madeira: 0, pedra: 0 } }, obrasTN = [], coletaAuto = null, proxColeta = 0, coletando = false;
   const OBRAS_TN_POS = { porto: [82, 64, 22, 14], armazem: [20, 58, 24, 16], farol: [106, 8, 16, 16], capela: [8, 8, 20, 20], prefeitura: [46, 8, 38, 26] };
   const OBRAS_TN_DEMO = [["porto", "Porto de Terra Nova", "⚓", 120, 60], ["armazem", "Armazém", "📦", 160, 80], ["farol", "Farol", "🗼", 80, 200], ["capela", "Capela", "⛪", 150, 150], ["prefeitura", "Prefeitura de Terra Nova", "🏛️", 300, 300]];
@@ -3050,7 +3052,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const naMadeireira = () => !sala && !barco && !dirigindo && pos.x >= MADEIREIRA.x0 - 2 && pos.x <= MADEIREIRA.x1 + 2 && pos.y >= MADEIREIRA.y0 - 2 && pos.y <= MADEIREIRA.y1 + 2;
   const noPortoTN = () => !sala && Math.hypot(PORTO_TN.x - pos.x, PORTO_TN.y - pos.y) < 8;
   async function coletar(tipo) {
-    if (coletando) return; if (cargaTot() >= CARGA_MAX) { coletaAuto = null; return avisar("⛴️ O barco já está com 20 materiais! Vá até o porto (início do Trapiche) e faça a travessia.", 4500); }
+    if (coletando) return; if (cargaTot() >= cargaMax()) { coletaAuto = null; return avisar(`⛴️ Seu ${nomeBarcoTN()} já está com ${cargaMax()} materiais (o máximo dele)! Vá até o porto (início do Trapiche) e faça a travessia. Barco maior leva mais: compre na loja da Barraca do Peixe 🛒.`, 4500); }
     coletando = true;
     try {
       if (modoDemo() && !logado()) { tn.carga[tipo] = (tn.carga[tipo] || 0) + 1; salvarTN(); }
@@ -3059,8 +3061,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         if (error) { if (/CALMA/.test(error.message)) return; coletaAuto = null; return avisar("⚠️ " + (/function/.test(error.message) ? "A Madeireira ainda não abriu." : error.message.replace(/^[A-Z_]+: /, "")), 4000); }
         tn.carga = data.carga; }
       for (let k = 0; k < 10; k++) neveFx.push({ x: pos.x + (Math.random() - 0.5) * 2, y: pos.y - 1 + (Math.random() - 0.5), vx: (Math.random() - 0.5) * 8, vy: -4 - Math.random() * 5, t: 0 });
-      avisar(`${tipo === "madeira" ? "🪓 +1 madeira" : "⛏️ +1 pedra"} · carga do barco: 🪵 ${tn.carga.madeira || 0} 🪨 ${tn.carga.pedra || 0} (${cargaTot()}/${CARGA_MAX})`, 2500);
-      if (cargaTot() >= CARGA_MAX) { coletaAuto = null; setTimeout(() => avisar("⛴️ Barco carregado! Vá até o porto (início do Trapiche) para a travessia até Terra Nova.", 5000), 2600); }
+      avisar(`${tipo === "madeira" ? "🪓 +1 madeira" : "⛏️ +1 pedra"} · carga do barco: 🪵 ${tn.carga.madeira || 0} 🪨 ${tn.carga.pedra || 0} (${cargaTot()}/${cargaMax()})`, 2500);
+      if (cargaTot() >= cargaMax()) { coletaAuto = null; setTimeout(() => avisar("⛴️ Barco carregado! Vá até o porto (início do Trapiche) para a travessia até Terra Nova.", 5000), 2600); }
     } finally { coletando = false; }
   }
   $("cortar").onclick = () => { coletaAuto = coletaAuto === "madeira" ? null : "madeira"; proxColeta = 0; };
@@ -3071,8 +3073,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const m = naMadeireira() && tn.local === "ilha";
     if (!m && coletaAuto) coletaAuto = null;
     $("cortar").hidden = $("quebrar").hidden = !m;
-    if (m) { $("cortar").textContent = coletaAuto === "madeira" ? `🪓 Cortando... ${cargaTot()}/${CARGA_MAX} (parar)` : `🪓 Cortar madeira · ${cargaTot()}/${CARGA_MAX}`;
-      $("quebrar").textContent = coletaAuto === "pedra" ? `⛏️ Quebrando... ${cargaTot()}/${CARGA_MAX} (parar)` : `⛏️ Quebrar pedra`;
+    if (m) { $("cortar").textContent = coletaAuto === "madeira" ? `🪓 Cortando... ${cargaTot()}/${cargaMax()} (parar)` : `🪓 Cortar madeira · ${cargaTot()}/${cargaMax()}`;
+      $("quebrar").textContent = coletaAuto === "pedra" ? `⛏️ Quebrando... ${cargaTot()}/${cargaMax()} (parar)` : `⛏️ Quebrar pedra`;
       if (coletaAuto && agora > proxColeta) { proxColeta = agora + 5000; coletar(coletaAuto); } }
     const pt = noPortoTN() && tn.local === "ilha" && !trav; $("embarcar-tn").hidden = !pt; if (trav) { $("acao").hidden = true; $("pescar").hidden = true; }
     if (pt) $("embarcar-tn").textContent = `⛴️ Travessia para Terra Nova (3 min) · 🪵${tn.carga.madeira || 0} 🪨${tn.carga.pedra || 0}`;
@@ -3152,7 +3154,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     for (const o of obrasTN) ul.append(linha(`${o.emoji} ${o.nome} · ${Math.round(pctObra(o) * 100)}% · 🪵 ${o.madeira}/${o.madeira_meta} · 🪨 ${o.pedra}/${o.pedra_meta}`, []));
     if (sb && !modoDemo()) { const { data } = await sb.rpc("tn_construtores"); if (Array.isArray(data) && data.length) { ul.append(linha("👷 Quem mais trouxe material:", []));
       data.forEach((c, k) => ul.append(linha(`   ${k + 1}º ${((porInsta[(c.insta || "").toLowerCase()] || {}).nome || c.insta)} · 🪵 ${c.madeira} 🪨 ${c.pedra}`, []))); } }
-    $("j2-rodape").textContent = `Sua carga: 🪵 ${tn.carga.madeira || 0} 🪨 ${tn.carga.pedra || 0} · máximo ${CARGA_MAX} por viagem`;
+    $("j2-rodape").textContent = `Sua carga: 🪵 ${tn.carga.madeira || 0} 🪨 ${tn.carga.pedra || 0} · máximo ${cargaMax()} por viagem no seu ${nomeBarcoTN()} (barquinho 20 · bote 35 · lancha 50 · traineira 100)`;
   }
   // ---- ⛴️ a travessia: no MAR DE VERDADE do 3D (mesma água da costa), navegação livre, só uma seta apontando o destino ----
   // o tempo só anda com o jogo aberto e com o barco andando (rumo à seta = mais rápido); o mar aberto "dá a volta" para nunca acabar
@@ -3215,7 +3217,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       return; }
     trav = null; $("trav").hidden = true; destino = null; alvo = null; confete(true); jingle(); ganharXP("entrega");
     if (tn.local === "nova") chegouTN();
-    else { pos = [1, 3].includes(chao(250, 299)) ? { x: 250, y: 299 } : { x: PORTO_TN.x - 6, y: PORTO_TN.y }; barco = false; forcar = true; avisar("⚓ Chegou na Ilha Pixel! A Madeireira do Porto fica aqui do lado: carregue até 20 materiais e volte para Terra Nova.", 6000); }
+    else { pos = [1, 3].includes(chao(250, 299)) ? { x: 250, y: 299 } : { x: PORTO_TN.x - 6, y: PORTO_TN.y }; barco = false; forcar = true; avisar(`⚓ Chegou na Ilha Pixel! A Madeireira do Porto fica aqui do lado: carregue até ${cargaMax()} materiais no seu ${nomeBarcoTN()} e volte para Terra Nova.`, 6000); }
   }
   // chamado a cada quadro (antes do movimento): piloto automático, mar sem fim, progresso e bichos do mar aberto
   function travTick(dt, agora, mexendo) {
