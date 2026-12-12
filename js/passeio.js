@@ -1050,17 +1050,22 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (!moch) ul.append(linha(`🔍 Revista: ${(d.peixes | 0) ? `${d.peixes | 0} peixe(s)` : "nenhum peixe"}${lista.length ? ` · ${lista.join(", ")}` : ""}`, []));
     else {
       ul.append(linha(`🔍 Revista da mochila (${moch.length ? "toque em 🫳 para apreender, até 5 itens" : "vazia"})`, []));
-      for (const [it, em, q] of moch) { const proib = /#/.test(it) || VEIC[it];
-        ul.append(linha(`${tx(em)} ${tx(it)}${(q | 0) > 1 ? " ×" + (q | 0) : ""}${proib ? " · não pode ser apreendido" : ""}`, proib ? [] : [["🫳 Apreender", () => apreender(m.de, it, em, nm)]])); } }
+      for (const [it, em, q] of moch) { const proib = /#/.test(it) || VEIC[it], li = linha(`${tx(em)} ${tx(it)}${(q | 0) > 1 ? " ×" + (q | 0) : ""}${proib ? " · não pode ser apreendido" : ""}`, proib ? [] : [["🫳 Apreender", () => apreender(m.de, it, em, nm, li, q | 0)]]);
+        ul.append(li); } }
     ul.append(linha("Tudo certo?", [["✅ Liberar", () => { mandarVoz("lib", { de: souId(), para: m.de }); $("janela2").hidden = true; avisar(`✅ ${nm} foi liberado(a). Bom trabalho, policial! 👮`, 3500); }]]));
   }
-  async function apreender(alvoId, item, em, nm) {                // 11/12: o policial leva 1 unidade do item para a mochila dele (enquadro.sql)
-    const msg = t => { $("j2-erro").textContent = t; avisar(t, 4000); };   // aparece dentro da janela (o aviso do topo fica atrás dela)
-    msg("⏳ Apreendendo...");
+  async function apreender(alvoId, item, em, nm, li, q) {        // 11/12: o policial leva 1 unidade do item para a mochila dele (enquadro.sql)
+    const sp = li && li.querySelector("span"), bt = li && li.querySelector("button");
+    const msg = (t, ok) => { $("j2-erro").textContent = t; $("j2-erro").style.color = ok ? "#7dff9a" : ""; avisar(t, 4000);   // aparece dentro da janela (o aviso do topo fica atrás dela)
+      if (sp) { sp.textContent = t; sp.style.color = ok ? "#7dff9a" : "#ff8a8a"; sp.style.fontWeight = "bold"; } };
+    msg("⏳ Apreendendo...", true);
+    const feito = n => { li.apr = (li.apr || 0) + 1; const resta = (q || 1) - li.apr;
+      msg(`✅ APREENDIDO: ${em} ${item}${li.apr > 1 ? " ×" + li.apr : ""} · foi para a sua mochila 🎒${n ? ` (${n}/5)` : ""}`, true);
+      if (bt && resta <= 0) bt.remove(); };
     try {
       if (logado()) { const { data, error } = await sb.rpc("apreender_item", { p_alvo: alvoId, p_item: item }); if (error) throw error;
-        await lerMochila(); msg(`🫳 Apreendido: ${em} ${item} de ${nm} (${data.levados}/5) · foi para a sua mochila 🎒`); }
-      else if (modoDemo()) { demoDar(item, em); await lerMochila(); msg(`🫳 Apreendido: ${em} ${item} de ${nm} · foi para a sua mochila 🎒`); }
+        feito(data.levados); lerMochila(); }
+      else if (modoDemo()) { demoDar(item, em); feito(0); lerMochila(); }
       else throw new Error("ENTRE");
       mandarVoz("apr", { de: souId(), para: alvoId, item: String(item).slice(0, 40), em: String(em).slice(0, 8) });
     } catch (e) { const t = String(e && e.message || e); console.warn("[apreender]", e);
