@@ -641,6 +641,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     return m.includes("SEM_BONECO") ? "Só moradores com boneco aprovado trabalham." : m.includes("CEDO") ? "Ainda não deu 1 minuto."
       : m.includes("SEM_TURNO") ? "Toque em Trabalhar de novo." : m.includes("function") ? "O trabalho ainda não está ligado no servidor." : m; };
   $("trabalhar").onclick = async () => {
+    if (trab && trab.patrulha && !confirm("Encerrar a patrulha? A farda e a viatura serão devolvidas.")) return;   // evita encerrar sem querer
     if (trab) { const eraP = !!trab.patrulha; encerrarTrab(); return avisar(eraP ? "🚨 Patrulha encerrada: farda guardada e viatura devolvida. Bom descanso! 👮" : "Você parou de trabalhar. Até a próxima! 👋"); }
     const info = meuTrabalho(); if (!info || !dentro(info.onde) || (info.soSala && !naDelegacia())) return;
     if (online) { const { error } = await sb.rpc("comecar_trabalho"); if (error) return avisar("⚠️ " + erroTrab(error)); }
@@ -979,7 +980,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
   // =====================================================================
   // ---------- 👮 ENQUADRO: o Policial e a GCM abordam alguém e pedem o documento (só na tela de quem participa) ----------
-  // Polícia chega perto (até 8 passos) → "👮 Enquadro" → a pessoa fica de mãos na cabeça e mostra o documento (RG da ilha) →
+  // Polícia chega perto (até 20 passos) → "👮 Enquadro" → a pessoa fica de mãos na cabeça e mostra o documento (RG da ilha) →
   // o policial vê o documento e a revista da mochila, pode apreender até 5 itens (enquadro.sql) e libera. Proibido recusar (11/12).
   // =====================================================================
   // só Policial e GCM EM SERVIÇO (patrulha ligada na Delegacia); fora da rota, nem eles nem a moderação
@@ -988,7 +989,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   let abordado = null, enqRecebidos = [];                    // abordado = { de, nome, ate }
   function suspeitoPerto() {
     if (!souPolicia() || sala || barco || fute || pesca || !souId()) return null;
-    let melhor = null, dm = 8;
+    let melhor = null, dm = 20;                                  // 11/12: raio maior (antes 8): dá para abordar quem está fugindo
     for (const o of outros.values()) {
       if (o.sa || o.emb || !nomesOn[o.id] || performance.now() - o.ts > 15000) continue;
       const d = Math.hypot(o.rx - pos.x, o.ry - pos.y); if (d < dm) { dm = d; melhor = o; }
@@ -5607,7 +5608,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (embarcado) { vx = vy = 0; alvo = null; seguirCapitao(); }
     if (abordado) { vx = vy = 0; alvo = null; }                       // 👮 enquadro: proibido recusar, fica parado até ser liberado
     if (sentado && (vx || vy)) levantar();
-    if (trab && trab.patrulha && (barco || pesca || (sala && sala.lugar !== "Delegacia") || (sala && trab.patrulha.saiu))) { encerrarTrab(); avisar("🚨 Patrulha encerrada (entrou num lugar): farda guardada e viatura devolvida.", 4500); }
+    // 11/12: a patrulha só termina no botão "Encerrar patrulha" (entrar em lugares, barco ou pesca não encerram mais)
     if (trab && trab.patrulha && !sala) trab.patrulha.saiu = true;
     if (trab && trab.info.gabinete && (!sala || sala.id !== "prefeitura")) { trab = null; avisar("Você saiu do gabinete: o trabalho parou. 👋"); }
     if (trab && !trab.patrulha && !trab.info.gabinete && (vx || vy) && !(modo3d && sala && sala.def === SALAS.fazenda)) { trab = null; avisar("Você saiu do trabalho. 👋"); }   // na fazenda 3D dá para andar trabalhando (tarefas)
