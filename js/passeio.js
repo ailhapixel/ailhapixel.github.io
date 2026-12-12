@@ -2877,9 +2877,12 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     { t: "Capítulo 2 · Cidadão", fala: "Agora você precisa do seu RG da Ilha. Chegue ao nível 3 e pague a taxa aqui na Prefeitura.", nivel: 3, taxa: 30, premio: "🪪 RG da Ilha e +150 XP" },
     { t: "Capítulo 3 · Trabalhador", fala: "Quem quer passaporte precisa provar que trabalha. Mostre serviço!", tarefas: [["trabalho", 15, "💼 Trabalhar 15 minutos"], ["pesca", 20, "🎣 Pescar 20 peixes"], ["entrega", 2, "📦 Fazer 2 entregas (Escritório de Entregas)"]], premio: "+100 🪙 e +500 XP" },
     { t: "Capítulo 4 · O Passaporte", fala: "Em breve teremos outras ilhas e cidades. A hora de tirar o passaporte já começou! Nível 10, taxa de 300 🪙 e uma entrevista.", nivel: 10, taxa: 300, quiz: true, premio: "🛂 Passaporte da Ilha numerado e +1000 XP" }];
-  const QUIZ = [["Quem é o prefeito da ilha?", ["Fernando", "Tokyo", "Leandro", "Juninho"]], ["Qual foi a primeira obra construída pelos moradores?", ["Shopping", "Estádio", "Usina", "Aeroporto"]],
-    ["De qual time é o estádio da ilha?", ["Figueirense", "Grêmio", "Flamengo", "Avaí"]], ["Quantas profissões dá para escolher no cadastro?", ["1", "2", "3", "5"]],
-    ["Onde dá para patinar no gelo no Natal?", ["Na praia", "Na Lagoa congelada", "No Shopping", "No Mercado"]]];
+  // perguntas fáceis (11/12): dá para responder olhando o próprio jogo, mesmo quem chegou agora. Respostas certas continuam [2,0,3,1,1] (só no SQL).
+  const QUIZ = [["Qual é o nome desta ilha?", ["Ilha Bela", "Ilha Grande", "Ilha Pixel", "Ilha do Mel"]],
+    ["Onde se tira o passaporte?", ["Com o Policial Federal, na frente da Prefeitura", "No Shopping", "Na Padaria", "Na praia"]],
+    ["Qual é o dinheiro usado na ilha?", ["Real", "Dólar", "Euro", "Moedas da ilha 🪙"]],
+    ["Como se chega em Terra Nova?", ["De avião", "De barco, saindo do Trapiche", "A pé", "De trem"]],
+    ["Onde dá para pescar?", ["No Shopping", "Na Lagoa, na ponte e de barco", "No Hospital", "Na Delegacia"]]];
   const demoXP = () => JSON.parse(localStorage.getItem("ilha_xp_demo") || "null") || { xp: 0, camp: { cap: 1, c: {} }, passaporte: null };
   async function lerNivel() {
     if (modoDemo() && !logado()) { const d = demoXP(); meuXP = { ...d, nivel: nivelDe(d.xp) }; return; }
@@ -2910,7 +2913,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const cap = (meuXP.camp || {}).cap || 1, C = CAPS[cap];
     let r;
     if (modoDemo() && !logado()) { const d = demoXP();
-      if (C.quiz && JSON.stringify(resp) !== "[2,0,3,1,1]") return avisar("❌ REPROVADO na entrevista: alguma resposta está errada. Tente de novo em 10 minutos.", 5000);
+      if (C.quiz && JSON.stringify(resp) !== "[2,0,3,1,1]") return avisar("❌ REPROVADO na entrevista: alguma resposta está errada. Tente de novo em 5 minutos.", 5000);
       if (C.taxa) { if (moedas < C.taxa) return avisar(`🪙 A taxa é ${C.taxa} moedas.`, 3500); moedas -= C.taxa; localStorage.setItem("ilha_moedas_demo", moedas); }
       d.xp += [0, 200, 150, 500, 1000][cap]; d.camp = { cap: cap + 1, c: {} };
       if (cap === 2) demoDar("RG da Ilha", "🪪");
