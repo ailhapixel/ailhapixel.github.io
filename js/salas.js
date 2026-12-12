@@ -415,13 +415,15 @@
         R(6, 16, 14, 4, "#6e5a4a", 1), R(3, 2, 6, 9, "#7a8090"),                            // mesa do delegado e armário
         R(36, 12, 1, 20, "#40444c", 1), R(36, 31, 20, 1, "#40444c", 1),                     // cela
         ...[40, 44, 48, 52].map(x => R(x, 12, 0.6, 19, "#60646c")),
+        R(15, 38, 12, 3, "#5a5a64", 1, 2.2), R(15, 38, 12, 0.6, "#3a3a44", 1, 2.4),             // balcão do depósito
       ],
-      deco: [{ e: "🚔", x: 24, y: 8, tam: 5 }, { txt: "DELEGACIA DA ILHA", x: 24, y: 3.5, c: "#2a4a9a", tam: 2.4 }, { e: "📋", x: 13, y: 16, tam: 3 }],
+      deco: [{ e: "🚔", x: 24, y: 8, tam: 5 }, { txt: "DELEGACIA DA ILHA", x: 24, y: 3.5, c: "#2a4a9a", tam: 2.4 }, { e: "📋", x: 13, y: 16, tam: 3 }, { e: "🗃️", x: 18, y: 39.5, tam: 2.4 }, { txt: "DEPÓSITO", x: 23, y: 39.6, c: "#ffcd50", tam: 1.1 }],
       cela: { dentro: [46, 22], fora: [30, 26] },
       pontos: [
         { x: 13, y: 23, r: 6, acao: "bo", txt: "📋 Registrar um B.O." },
         { x: 32, y: 24, r: 6, acao: "cela", txt: "🚔 Entrar na cela (de brincadeira)" },
         { x: 46, y: 22, r: 8, acao: "sair_cela", txt: "🔓 Pagar a fiança e sair" },
+        { x: 21, y: 34, r: 6, acao: "deposito", txt: "🗃️ Depósito de apreensões (retirar seus itens)" },
       ],
     },
     // ---------------- Hospital ----------------

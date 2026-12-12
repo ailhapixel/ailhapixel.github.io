@@ -984,7 +984,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // =====================================================================
   // só Policial e GCM EM SERVIÇO (patrulha ligada na Delegacia); fora da rota, nem eles nem a moderação
   const souPolicia = () => !!(trab && trab.patrulha && ["policial", "gcm"].includes(trab.patrulha.k) && (["policial", "gcm"].includes(chaveProf()) || souModerador()));   // 11/12: moderação em patrulha também
-  const enqFeitos = new Map(), enqStatus = new Map();         // enqStatus: id -> { ok, motivo } (a revista foi liberada no servidor?)                              // id -> quando abordei (1 vez por minuto por pessoa)
+  const enqFeitos = new Map(), enqStatus = new Map(), enqPend = new Map();   // enqPend: id -> { t, doc, rec } (para a prisão)         // enqStatus: id -> { ok, motivo } (a revista foi liberada no servidor?)                              // id -> quando abordei (1 vez por minuto por pessoa)
   let abordado = null, enqRecebidos = [];                    // abordado = { de, nome, ate }
   function suspeitoPerto() {
     if (!souPolicia() || sala || barco || fute || pesca || !souId()) return null;
@@ -998,7 +998,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   function darEnquadro() {
     const o = suspeitoPerto(); if (!o) return;
     const t = enqFeitos.get(o.id); if (t && Date.now() - t < 60000) return avisar(`👮 Você já abordou ${nomeDe(o.id)} agora há pouco. Espere 1 minuto.`, 3500);
-    enqFeitos.set(o.id, Date.now());
+    enqFeitos.set(o.id, Date.now()); enqPend.set(o.id, { t: Date.now(), doc: false, rec: false });
     mandarVoz("enq", { de: souId(), para: o.id, n: nome });
     atividade = { e: "👮", ate: performance.now() + 8000 }; forcar = true;
     avisar(`👮 ENQUADRO! Você abordou ${nomeDe(o.id)} e pediu o documento. Aguarde ele mostrar 🪪`, 4500);
@@ -1018,10 +1018,16 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     j2("🚨 ENQUADRO!", `${nm} (polícia em serviço) está te abordando. 🙌 Mãos na cabeça! É PROIBIDO RECUSAR ENQUADRO: você fica parado até ser liberado e a mochila pode ser revistada.`);
     const ul = $("j2-lista"); ul.replaceChildren();
     ul.append(linha("🪪 Mostre o documento para o policial", [["🪪 Mostrar documento", () => { mostrarDocumento(); $("janela2").hidden = true; }]]));
-    setTimeout(() => { if (abordado && abordado.de === m.de && !abordado.mostrou) { mostrarDocumento(); avisar("🪪 Enquadro não se recusa: seu documento foi mostrado ao policial.", 5000); } }, 12000);
+    ul.append(linha("🙅 Recusar (o policial pode te PRENDER: fiança de 400 🪙)", [["🙅 Me recuso", () => recusarDocumento()]]));
+  }
+  function recusarDocumento() {
+    if (!abordado || abordado.mostrou) return; abordado.recusou = true;
+    if (logado()) sb.rpc("recusar_documento").then(() => { }, () => { });
+    mandarVoz("enq-rec", { de: souId(), para: abordado.de });
+    $("janela2").hidden = true; avisar(`🙅 Você se recusou a mostrar o documento. ${abordado.nome} pode te prender!`, 5000);
   }
   function mostrarDocumento() {
-    if (!abordado) return;
+    if (!abordado || abordado.mostrou) return;
     const peixes = itens.filter(it => precoPeixe(it.item) > 0).reduce((a, it) => a + it.qtd, 0);
     const outrosItens = itens.filter(it => precoPeixe(it.item) <= 0).slice(0, 6).map(it => `${it.emoji} ${it.item}${it.qtd > 1 ? " ×" + it.qtd : ""}`);
     const mi = meuInsta(), num = mi ? dados.moradores.findIndex(x => (x.insta || "").toLowerCase() === mi) + 1 : 0, mr = mi && porInsta[mi];
@@ -1029,12 +1035,14 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       peixes, itens: outrosItens, veic: dirigindo && meuVeiculo() ? meuVeiculo().item : "",
       mochila: itens.slice(0, 30).map(it => [String(it.item).slice(0, 40), String(it.emoji || "📦").slice(0, 8), it.qtd | 0]) };
     mandarVoz("doc", { de: souId(), para: abordado.de, doc });
+    if (logado()) sb.rpc("mostrei_documento").then(() => { }, () => { });
     avisar(`🪪 Você mostrou o documento para ${abordado.nome}. Aguarde ser liberado 👮`, 4000);
     abordado.mostrou = true;
   }
   function aoDocumento(m) {
     if (!m || m.para !== souId() || !idValido(m.de) || !m.doc || typeof m.doc !== "object" || !enqFeitos.has(m.de)) return;
     const d = m.doc, tx = v => typeof v === "string" ? v.slice(0, 40) : "", nm = nomeDe(m.de);
+    const pd = enqPend.get(m.de); if (pd) pd.doc = true;
     const lista = Array.isArray(d.itens) ? d.itens.slice(0, 6).map(tx) : [];
     j2(`🪪 Documento de ${tx(d.nome) || nm}`, "RG da Ilha Pixel · documento de brincadeira, só você está vendo");
     const ul = $("j2-lista"); ul.replaceChildren();
@@ -1042,15 +1050,15 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if ((d.num | 0) > 0) ul.append(linha(`🆔 ${d.num | 0}º cidadão da ilha${d.desde ? ` · na cidade desde ${tx(d.desde)}` : ""}`, []));
     ul.append(linha(`💼 Profissão: ${tx(d.prof) || "não informada"}${d.prof2 ? ` e ${tx(d.prof2)}` : ""}${d.cargo && d.cargo !== d.prof ? ` · cargo: ${tx(d.cargo)}` : ""}`, []));
     ul.append(linha(`🏘️ Bairro: ${tx(d.bairro) || "não mora na ilha"}`, []));
-    if (d.veic) ul.append(linha(`🚗 Veículo: ${tx(d.veic)}`, []));
+    if (d.veic) ul.append(linha(`🚗 Dirigindo: ${tx(d.veic)}`, [["📸 Multa de velocidade · 30 🪙", () => multar(m.de, nm)]]));
     const st = enqStatus.get(m.de);
     if (st && !st.ok && st.motivo !== "demo") ul.append(linha(st.motivo === "recente" ? "⚠️ A mochila dessa pessoa já foi revistada há menos de 10 minutos: não dá para apreender agora."
       : st.motivo === "visitante" ? "⚠️ Essa pessoa é visitante (sem @): não dá para apreender." : "⚠️ O servidor não liberou a revista (o SQL do enquadro foi rodado?).", []));
     const moch = Array.isArray(d.mochila) ? d.mochila.slice(0, 30).filter(x => Array.isArray(x) && typeof x[0] === "string") : null;
     if (!moch) ul.append(linha(`🔍 Revista: ${(d.peixes | 0) ? `${d.peixes | 0} peixe(s)` : "nenhum peixe"}${lista.length ? ` · ${lista.join(", ")}` : ""}`, []));
     else {
-      ul.append(linha(`🔍 Revista da mochila (${moch.length ? "toque em 🫳 para apreender, até 5 itens" : "vazia"})`, []));
-      for (const [it, em, q] of moch) { const proib = /#/.test(it) || VEIC[it], li = linha(`${tx(em)} ${tx(it)}${(q | 0) > 1 ? " ×" + (q | 0) : ""}${proib ? " · não pode ser apreendido" : ""}`, proib ? [] : [["🫳 Apreender", () => apreender(m.de, it, em, nm, li, q | 0)]]);
+      ul.append(linha(`🔍 Revista da mochila (${moch.length ? "toque em 🫳 para apreender, até 5 itens: vão para o depósito da Delegacia" : "vazia"})`, []));
+      for (const [it, em, q] of moch) { const proib = /#/.test(it) || it === "Trator limpa-neve", li = linha(`${tx(em)} ${tx(it)}${(q | 0) > 1 ? " ×" + (q | 0) : ""}${proib ? " · não pode ser apreendido" : ""}`, proib ? [] : [["🫳 Apreender", () => apreender(m.de, it, em, nm, li, q | 0)]]);
         ul.append(li); } }
     ul.append(linha("Tudo certo?", [["✅ Liberar", () => { mandarVoz("lib", { de: souId(), para: m.de }); $("janela2").hidden = true; avisar(`✅ ${nm} foi liberado(a). Bom trabalho, policial! 👮`, 3500); }]]));
   }
@@ -1060,20 +1068,111 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (sp) { sp.textContent = t; sp.style.color = ok ? "#7dff9a" : "#ff8a8a"; sp.style.fontWeight = "bold"; } };
     msg("⏳ Apreendendo...", true);
     const feito = n => { li.apr = (li.apr || 0) + 1; const resta = (q || 1) - li.apr;
-      msg(`✅ APREENDIDO: ${em} ${item}${li.apr > 1 ? " ×" + li.apr : ""} · foi para a sua mochila 🎒${n ? ` (${n}/5)` : ""}`, true);
+      msg(`✅ APREENDIDO: ${em} ${item}${li.apr > 1 ? " ×" + li.apr : ""} · foi para o depósito da Delegacia 🗃️${n ? ` (${n}/5)` : ""}`, true);
       if (bt && resta <= 0) bt.remove(); };
     try {
       if (logado()) { const { data, error } = await sb.rpc("apreender_item", { p_alvo: alvoId, p_item: item }); if (error) throw error;
-        feito(data.levados); lerMochila(); }
-      else if (modoDemo()) { demoDar(item, em); feito(0); lerMochila(); }
+        feito(data.levados); }
+      else if (modoDemo()) feito(0);
       else throw new Error("ENTRE");
       mandarVoz("apr", { de: souId(), para: alvoId, item: String(item).slice(0, 40), em: String(em).slice(0, 8) });
     } catch (e) { const t = String(e && e.message || e); console.warn("[apreender]", e);
-      msg("⚠️ " + (t.includes("LIMITE") ? "Você já apreendeu 5 itens neste enquadro." : t.includes("SEM_ENQUADRO") ? "Esse enquadro já acabou (3 min) ou a pessoa não está no jogo com o @." : t.includes("MOCHILA") ? "Sua mochila está cheia." : t.includes("SEM_ITEM") ? "Ela não tem mais esse item." : t.includes("PROIBIDO") ? "Esse item não pode ser apreendido." : t.includes("function") ? "O SQL do enquadro ainda não foi rodado no servidor." : erroLoja(e))); }
+      msg("⚠️ " + (t.includes("RECENTE") ? "A mochila dessa pessoa já foi revistada há menos de 10 minutos." : t.includes("LIMITE") ? "Você já apreendeu 5 itens neste enquadro." : t.includes("SEM_ENQUADRO") ? "Esse enquadro já acabou (3 min) ou a pessoa não está no jogo com o @." : t.includes("MOCHILA") ? "Sua mochila está cheia." : t.includes("SEM_ITEM") ? "Ela não tem mais esse item." : t.includes("PROIBIDO") ? "Esse item não pode ser apreendido." : t.includes("function") ? "O SQL do enquadro ainda não foi rodado no servidor." : erroLoja(e))); }
   }
-  function aoApreendido(m) {
+  async function aoApreendido(m) {
     if (!m || m.para !== souId() || !abordado || abordado.de !== m.de || typeof m.item !== "string") return;
-    avisar(`👮 ${abordado.nome} apreendeu da sua mochila: ${String(m.em || "").slice(0, 8)} ${m.item.slice(0, 40)}`, 5000); lerMochila();
+    const veic = !!VEIC[m.item];
+    avisar(`👮 ${abordado.nome} apreendeu: ${String(m.em || "").slice(0, 8)} ${m.item.slice(0, 40)} · foi para o depósito da Delegacia (retire lá por ${veic ? 50 : 40} 🪙)`, 7000);
+    await lerMochila();
+    if (veic && dirigindo && meuVeiculo() && meuVeiculo().item === m.item && !itens.some(it => it.item === m.item)) { dirigindo = false; forcar = true; }
+  }
+  async function multar(alvoId, nm) {
+    const msg = (t, ok) => { $("j2-erro").textContent = t; $("j2-erro").style.color = ok ? "#7dff9a" : ""; avisar(t, 4000); };
+    try {
+      let v = 30;
+      if (logado()) { const { data, error } = await sb.rpc("multar", { p_alvo: alvoId }); if (error) throw error; v = Number(data.valor); }
+      else if (!modoDemo()) throw new Error("ENTRE");
+      mandarVoz("multa", { de: souId(), para: alvoId, v });
+      msg(`📸 MULTA APLICADA: ${nm} pagou ${v} 🪙 por excesso de velocidade`, true);
+    } catch (e) { const t = String(e && e.message || e);
+      msg("⚠️ " + (t.includes("JA_MULTOU") ? "Você já multou essa pessoa neste enquadro." : t.includes("PROIBIDO") ? "A moderação não leva multa." : t.includes("SEM_ENQUADRO") ? "Esse enquadro já acabou (3 min)." : t.includes("function") ? "O SQL do enquadro 2 ainda não foi rodado." : erroLoja(e))); }
+  }
+  function aoMulta(m) {
+    if (!m || m.para !== souId() || !idValido(m.de)) return;
+    const v = Math.max(0, Math.min(30, Number(m.v) || 0));
+    avisar(`📸 Você levou uma MULTA DE VELOCIDADE de ${nomeDe(m.de)}: -${v} 🪙`, 6000);
+    if (logado()) lerMoedas(); else if (modoDemo()) { moedas = Math.max(0, moedas - v); localStorage.setItem("ilha_moedas_demo", moedas); hud(); }
+  }
+  // ---------- 🚔 PRISÃO: recusou o documento → cela da Delegacia; solto pagando 400 de fiança ou em 15 min (enquadro2.sql) ----------
+  let presoAte = 0;
+  async function lerPreso() {
+    if (!logado()) return;
+    const { data, error } = await sb.rpc("meu_preso"); if (error || !data) return;
+    presoAte = data.preso ? Date.now() + (Date.parse(data.ate) - Date.parse(data.agora)) : 0;
+  }
+  setTimeout(lerPreso, 3000); setInterval(lerPreso, 30000);
+  const estouPreso = () => presoAte > Date.now();
+  function irCela() {
+    const def = SALAS.delegacia; if (!def) return;
+    const lg = lugares.find(l => l.nome === "Delegacia");
+    if (!sala || sala.id !== "delegacia") {
+      if (sala) sairSala(true);
+      sala = { id: "delegacia", def, lugar: "Delegacia", dono: null, mundo: lg ? { x: (lg.x0 + lg.x1) / 2, y: lg.y1 + 3 } : { ...pos } }; }
+    if (trab) trab = null; dirigindo = false; sentado = null; abordado = null;
+    pos = { x: def.cela.dentro[0], y: def.cela.dentro[1] }; alvo = null; atividade = { e: "🔒", ate: Infinity }; forcar = true;
+  }
+  async function prender(alvoId) {
+    const nm = nomeDe(alvoId);
+    try {
+      if (logado()) { const { error } = await sb.rpc("prender", { p_alvo: alvoId }); if (error) throw error; }
+      else if (!modoDemo()) throw new Error("ENTRE");
+      enqPend.delete(alvoId); mandarVoz("preso", { de: souId(), para: alvoId });
+      avisar(`🚔 ${nm} foi PRESO(A) por recusar o documento! Está na cela da Delegacia (fiança 400 🪙)`, 5000);
+    } catch (e) { const t = String(e && e.message || e);
+      avisar("⚠️ " + (t.includes("MOSTROU") ? "A pessoa mostrou o documento: não dá para prender." : t.includes("ESPERE") ? "Dê 15 segundos para a pessoa mostrar o documento." : t.includes("SEM_ENQUADRO") ? "Esse enquadro já acabou (3 min)." : t.includes("function") ? "O SQL do enquadro 2 ainda não foi rodado." : erroLoja(e)), 4500); }
+  }
+  async function aoPreso(m) {
+    if (!m || m.para !== souId() || !idValido(m.de)) return;
+    if (logado()) await lerPreso(); else if (modoDemo()) presoAte = Date.now() + 15 * 60000;
+    if (!estouPreso()) return;
+    $("janela2").hidden = true; irCela();
+    avisar(`🚔 Você foi PRESO(A) por ${nomeDe(m.de)} (recusou o documento). Fiança: 400 🪙 ou espere 15 minutos.`, 8000);
+  }
+  async function pagarFianca() {
+    if (!confirm("Pagar a fiança de 400 🪙 e sair da cela?")) return;
+    try {
+      if (logado()) { const { data, error } = await sb.rpc("pagar_fianca"); if (error) throw error; moedas = Number(data.moedas); }
+      else if (modoDemo()) { if (moedas < 400) throw new Error("SEM_MOEDAS"); moedas -= 400; localStorage.setItem("ilha_moedas_demo", moedas); }
+      presoAte = 0; hud(); soltar("💰 Fiança paga! Você está livre. Comporte-se 👮");
+    } catch (e) { avisar("⚠️ " + (String(e && e.message || e).includes("SEM_MOEDAS") ? "A fiança é 400 🪙 e você não tem o suficiente. Espere o tempo acabar." : erroLoja(e)), 5000); }
+  }
+  function soltar(txt) {
+    if (sala && sala.id === "delegacia") { pos = { x: sala.def.cela.fora[0], y: sala.def.cela.fora[1] }; }
+    if (atividade && atividade.e === "🔒") atividade = null; forcar = true; avisar(txt, 5000);
+  }
+  function botoesPrisao() {
+    const f = $("fianca");
+    if (presoAte && !estouPreso()) { presoAte = 0; soltar("🔓 Você cumpriu a pena e foi solto(a)!"); }
+    if (estouPreso() && (!sala || sala.id !== "delegacia")) irCela();
+    f.hidden = !estouPreso();
+    if (estouPreso()) { const s = Math.ceil((presoAte - Date.now()) / 1000); f.textContent = `🔒 Preso · solto em ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} · 💰 Pagar fiança 400 🪙`; }
+    const pb = $("prender"); let quem = null;                        // policial: a pessoa recusou ou não mostrou em 15 s
+    for (const [id, p] of enqPend) { if (Date.now() - p.t > 180000 || p.doc) { enqPend.delete(id); continue; } if (p.rec || Date.now() - p.t > 15000) { quem = id; break; } }
+    pb.hidden = !quem || !souPolicia(); if (!pb.hidden) { pb.textContent = `🚔 Prender ${nomeDe(quem)} (${enqPend.get(quem).rec ? "recusou" : "não mostrou"} o documento)`; pb.dataset.id = quem; }
+  }
+  $("prender").onclick = () => prender($("prender").dataset.id);
+  $("fianca").onclick = pagarFianca;
+  async function abrirDeposito() {
+    refazerJanela = abrirDeposito;
+    j2("🗃️ Depósito de apreensões", "Itens apreendidos pela polícia ficam aqui. Para retirar: veículo 50 🪙, outro item 40 🪙 (a pilha inteira). O dinheiro sai de circulação.");
+    const ul = $("j2-lista"); ul.replaceChildren();
+    if (!logado()) return ul.append(linha("Entre com o seu @ (botão 🔗) para ver seus itens apreendidos.", []));
+    const { data, error } = await sb.rpc("meus_apreendidos"); if (error) return ul.append(linha("⚠️ O depósito ainda não está ligado no servidor.", []));
+    if (!data.length) return ul.append(linha("✅ Nada seu foi apreendido. Continue andando na linha 😄", []));
+    for (const a of data) ul.append(linha(`${a.emoji} ${a.item}${a.qtd > 1 ? " ×" + a.qtd : ""}`, [[`Retirar · ${a.preco} 🪙`, async () => {
+      if (!confirm(`Retirar ${a.item}${a.qtd > 1 ? " ×" + a.qtd : ""} por ${a.preco} 🪙?`)) return;
+      const r = await sb.rpc("retirar_apreendido", { p_id: a.id }); if (r.error) throw r.error;
+      moedas = Number(r.data.moedas); hud(); await lerMochila(); avisar(`✅ ${a.emoji} ${a.item} voltou para a sua mochila 🎒`, 4000); await abrirDeposito(); }]]));
   }
   function aoLiberado(m) {
     if (!m || m.para !== souId() || !abordado || abordado.de !== m.de) return;
@@ -1345,6 +1444,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       .on("broadcast", { event: "doc" }, ({ payload: m }) => aoDocumento(m))
       .on("broadcast", { event: "lib" }, ({ payload: m }) => aoLiberado(m))
       .on("broadcast", { event: "apr" }, ({ payload: m }) => aoApreendido(m))
+      .on("broadcast", { event: "multa" }, ({ payload: m }) => aoMulta(m))
+      .on("broadcast", { event: "preso" }, ({ payload: m }) => aoPreso(m))
+      .on("broadcast", { event: "enq-rec" }, ({ payload: m }) => { if (m && m.para === souId() && enqPend.has(m.de)) { enqPend.get(m.de).rec = true; avisar(`🙅 ${nomeDe(m.de)} se recusou a mostrar o documento! Você pode prender.`, 5000); } })
       .on("broadcast", { event: "enq-ok" }, ({ payload: m }) => { if (m && m.para === souId() && idValido(m.de) && enqFeitos.has(m.de)) enqStatus.set(m.de, { ok: !!m.ok, motivo: String(m.motivo || "").slice(0, 20) }); })
       .on("broadcast", { event: "vela" }, ({ payload: m }) => { if (m && typeof m.s === "string" && Number.isInteger(m.i) && m.i >= 0 && m.i < 8 && (window.SALAS || {})[m.s]) velasAcesas[m.s + m.i] = performance.now() + 120000; })
       .on("broadcast", { event: "est" }, ({ payload: m }) => aoEstado(m))
@@ -1944,8 +2046,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     pos = { x: def.w / 2, y: def.h - 3 }; alvo = null; dirigindo = false; sentado = null; atividade = null; forcar = true;
     avisar(`🚪 Você entrou: ${def.nome}`, 2500);
   }
-  function sairSala() {
-    if (!sala) return; if (sala.id === "estadio") saiuDoEstadio(); if (cantando) desligarMic(); if (musT || somAula) pararSomAula(); pos = { ...sala.mundo }; sala = null; sentado = null; atividade = null; aulaT = null; treinoT = null; arcade = null; alvo = null; forcar = true;
+  function sairSala(forcado) {
+    if (!sala) return; if (!forcado && estouPreso()) return avisar("🔒 Você está preso(a)! Pague a fiança de 400 🪙 ou espere o tempo acabar.", 4000); if (sala.id === "estadio") saiuDoEstadio(); if (cantando) desligarMic(); if (musT || somAula) pararSomAula(); pos = { ...sala.mundo }; sala = null; sentado = null; atividade = null; aulaT = null; treinoT = null; arcade = null; alvo = null; forcar = true;
     avisar("🚪 Você saiu", 1500);
   }
   function levantar() { if (musT) { avisar("Você parou a aula de música (o certificado continua na mochila) 🎵", 3000); pararSomAula(); }
@@ -2038,7 +2140,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       case "cofre": return verCofre();
       case "cela": pos = { x: def.cela.dentro[0], y: def.cela.dentro[1] }; alvo = null; atividade = { e: "😅", ate: performance.now() + 5000 }; forcar = true;
         return avisar("🚔 Você foi preso... de brincadeira! 😅", 3500);
-      case "sair_cela": pos = { x: def.cela.fora[0], y: def.cela.fora[1] }; alvo = null; atividade = null; forcar = true;
+      case "deposito": return abrirDeposito();
+      case "sair_cela": if (estouPreso()) return pagarFianca();
+        pos = { x: def.cela.fora[0], y: def.cela.fora[1] }; alvo = null; atividade = null; forcar = true;
         return avisar("🔓 Fiança paga (de mentira). Comporte-se, hein! 😄", 3500);
       case "palco": pos = { x: 30, y: 16 }; alvo = null; atividade = { e: "🎤", ate: performance.now() + 15000 }; forcar = true;
         return abrirKaraoke();
@@ -3973,14 +4077,14 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
 
   // ---------- botões da imersão (a cada quadro) ----------
   function botoesImersao(agora) {
-    botoesVoz(agora); karaokeQuadro();
+    botoesVoz(agora); karaokeQuadro(); botoesPrisao();
     document.body.classList.toggle("jogando", !!fute || !!surf || !!cctv || !!penal);
     document.body.classList.toggle("no-estadio", naEstadio());
     $("arcade-sair").hidden = !arcade && !penal;
     if (treinoT && agora - treinoT.t0 >= 60000) terminarTreino();
     const sp = salaPerto();
     $("entrar").hidden = !sp; if (sp) { $("entrar").textContent = sp.txt; $("entrar").onclick = () => entrarSala(sp); }
-    $("sair").hidden = !sala || !!fute;
+    $("sair").hidden = !sala || !!fute || estouPreso();
     const pp = pontoPerto();
     $("sala-acao").hidden = !(sentado || pp);
     if (sentado && treinoT) $("sala-acao").textContent = `🏋️ Treinando · ${Math.max(0, Math.ceil((60000 - (agora - treinoT.t0)) / 1000))}s (toque para parar)`;
