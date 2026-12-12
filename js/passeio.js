@@ -3276,7 +3276,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const noCais = (x, z) => x >= CAIS.x0 && x <= CAIS.x1 + 1 && z >= CAIS.y0 && z <= CAIS.y1;
   let avisoFronteira = 0;
   function tnAnda(x, z) {
-    if (!naIlhaTN(x, z) && !noCais(x, z)) return false;
+    const ligacao = x > CAIS.x1 && x < 9615 && z >= CAIS.y0 && z <= CAIS.y1;   // fim do cais até a areia (antes era "água" e ninguém passava do cais)
+    if (!naIlhaTN(x, z) && !noCais(x, z) && !ligacao) return false;
     if (!temPassaporte() && !noCais(x, z)) { const t = performance.now(); if (t > avisoFronteira) { avisoFronteira = t + 4000;
         avisar("👮⛔ Polícia de Fronteira: SEM PASSAPORTE VOCÊ NÃO PASSA DO CAIS! Tire o passaporte com o Policial Federal (na frente da Prefeitura) na Ilha Pixel.", 4500); } return false; }
     return !solidoTN(x, z);
