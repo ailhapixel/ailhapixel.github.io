@@ -1108,7 +1108,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   async function lerPreso() {
     if (!logado()) return;
     const { data, error } = await sb.rpc("meu_preso"); if (error || !data) return;
+    const era = estouPreso();
     presoAte = data.preso ? Date.now() + (Date.parse(data.ate) - Date.parse(data.agora)) : 0;
+    if (era && !presoAte) soltar("🔓 Você foi solto(a)! Está livre 🏝️");
   }
   setTimeout(lerPreso, 3000); setInterval(lerPreso, 30000);
   const estouPreso = () => presoAte > Date.now();
@@ -1162,6 +1164,23 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
   $("prender").onclick = () => prender($("prender").dataset.id);
   $("fianca").onclick = pagarFianca;
+  async function abrirPresos() {                                   // 🔑 só o moderador Juninho (soltar_presos.sql)
+    refazerJanela = abrirPresos;
+    j2("🔑 Presos da Delegacia", "Só o moderador Juninho vê esta lista. Toque em Soltar para liberar um preso na hora (sem fiança).");
+    const ul = $("j2-lista"); ul.replaceChildren();
+    if (!logado()) return ul.append(linha("Entre com o seu @ para ver os presos.", []));
+    const { data, error } = await sb.rpc("lista_presos");
+    if (error) return ul.append(linha("⚠️ " + (String(error.message).includes("SO_JUNINHO") ? "Só o moderador Juninho solta presos." : "Rode o soltar_presos.sql no Supabase."), []));
+    if (!data.length) return ul.append(linha("✅ Nenhum preso agora.", []));
+    for (const p of data) { const s = Math.max(0, Math.ceil((Date.parse(p.ate) - Date.now()) / 1000));
+      ul.append(linha(`🔒 ${p.insta || "visitante"} · solto em ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`, [["🔓 Soltar", async () => {
+        const r = await sb.rpc("soltar_preso", { p_user: p.id }); if (r.error) throw r.error;
+        mandarVoz("solto", { de: souId(), para: p.id }); avisar(`🔓 ${p.insta || "O preso"} foi solto(a) pela moderação`, 3500); await abrirPresos(); }]])); }
+  }
+  async function aoSolto(m) {
+    if (!m || m.para !== souId() || !idValido(m.de)) return;
+    await lerPreso();                                              // se saiu da lista, o lerPreso já solta e avisa
+  }
   async function abrirDeposito() {
     refazerJanela = abrirDeposito;
     j2("🗃️ Depósito de apreensões", "Itens apreendidos pela polícia ficam aqui. Para retirar: veículo 50 🪙, outro item 40 🪙 (a pilha inteira). O dinheiro sai de circulação.");
@@ -1446,6 +1465,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       .on("broadcast", { event: "apr" }, ({ payload: m }) => aoApreendido(m))
       .on("broadcast", { event: "multa" }, ({ payload: m }) => aoMulta(m))
       .on("broadcast", { event: "preso" }, ({ payload: m }) => aoPreso(m))
+      .on("broadcast", { event: "solto" }, ({ payload: m }) => aoSolto(m))
       .on("broadcast", { event: "enq-rec" }, ({ payload: m }) => { if (m && m.para === souId() && enqPend.has(m.de)) { enqPend.get(m.de).rec = true; avisar(`🙅 ${nomeDe(m.de)} se recusou a mostrar o documento! Você pode prender.`, 5000); } })
       .on("broadcast", { event: "enq-ok" }, ({ payload: m }) => { if (m && m.para === souId() && idValido(m.de) && enqFeitos.has(m.de)) enqStatus.set(m.de, { ok: !!m.ok, motivo: String(m.motivo || "").slice(0, 20) }); })
       .on("broadcast", { event: "vela" }, ({ payload: m }) => { if (m && typeof m.s === "string" && Number.isInteger(m.i) && m.i >= 0 && m.i < 8 && (window.SALAS || {})[m.s]) velasAcesas[m.s + m.i] = performance.now() + 120000; })
@@ -2066,7 +2086,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (p.acao === "cela" && naCela) continue;
       if (p.acao === "sair_cela" && !naCela) continue;
       if (p.dono && !(sala.casa && sala.casa.insta === meuInsta())) continue;      // só o dono usa
-      if (p.soDono && !(sala.dono === meuInsta() || souModerador())) continue;    // só o dono da sala (ex.: porta da casa do Fernando)
+      if (p.soDono && !(sala.dono === meuInsta() || souModerador())) continue;
+      if (p.soJuninho && !(souModerador() && (meuInsta() === "@_junin02_" || modoDemo()))) continue;   // 11/12: só o Juninho solta presos    // só o dono da sala (ex.: porta da casa do Fernando)
       const d = Math.hypot(p.x - pos.x, p.y - pos.y); if (d < p.r && d < dm) { dm = d; m = p; }
     }
     return m;
@@ -2141,6 +2162,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       case "cela": pos = { x: def.cela.dentro[0], y: def.cela.dentro[1] }; alvo = null; atividade = { e: "😅", ate: performance.now() + 5000 }; forcar = true;
         return avisar("🚔 Você foi preso... de brincadeira! 😅", 3500);
       case "deposito": return abrirDeposito();
+      case "presos": return abrirPresos();
       case "sair_cela": if (estouPreso()) return pagarFianca();
         pos = { x: def.cela.fora[0], y: def.cela.fora[1] }; alvo = null; atividade = null; forcar = true;
         return avisar("🔓 Fiança paga (de mentira). Comporte-se, hein! 😄", 3500);

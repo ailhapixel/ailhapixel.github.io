@@ -424,6 +424,7 @@
         { x: 32, y: 24, r: 6, acao: "cela", txt: "🚔 Entrar na cela (de brincadeira)" },
         { x: 46, y: 22, r: 8, acao: "sair_cela", txt: "🔓 Pagar a fiança e sair" },
         { x: 21, y: 34, r: 6, acao: "deposito", txt: "🗃️ Depósito de apreensões (retirar seus itens)" },
+        { x: 28, y: 16, r: 6, acao: "presos", soJuninho: 1, txt: "🔑 Presos: soltar (moderação)" },
       ],
     },
     // ---------------- Hospital ----------------
