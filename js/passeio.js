@@ -674,6 +674,22 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     else if (pescaAuto && !terminandoPesca && performance.now() - ultimaPesca > 1300) jogarLinha(false);
   }
   try { new Worker("js/relogio.js").onmessage = tickEscondido; } catch (e) { setInterval(tickEscondido, 1000); }
+  // 11/12: enquanto farma (trabalho ou pesca automática), segura uma "trava" (Web Lock): o Chrome/Edge não congela aba que tem trava
+  let soltarTrava = null;
+  setInterval(() => {
+    const farmando = !!((trab && !trab.patrulha) || pescaAuto);
+    if (farmando && !soltarTrava && navigator.locks) navigator.locks.request("ilha-farm", () => new Promise(r => { soltarTrava = r; })).catch(() => { });
+    if (!farmando && soltarTrava) { soltarTrava(); soltarTrava = null; }
+  }, 3000);
+  // resumo do que rendeu com a aba escondida (para conferir se o farm em segundo plano funcionou)
+  let escondidaDesde = null;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { if ((trab && !trab.patrulha) || pescaAuto) escondidaDesde = { t: Date.now(), m: moedas, p: pescados }; return; }
+    const e = escondidaDesde; escondidaDesde = null; if (!e) return;
+    const min = Math.floor((Date.now() - e.t) / 60000); if (min < 2) return;
+    setTimeout(() => avisar(`⏱️ Em ${min} min com a aba escondida: +${fmt(Math.max(0, moedas - e.m))} 🪙` + (pescados > e.p ? ` · ${pescados - e.p} 🐟` : "") +
+      (moedas - e.m < 1 && pescados === e.p ? " · ⚠️ o navegador pausou a aba (desligue a 'suspensão de guias' ou deixe a janela minimizada, sem fechar)" : ""), 9000), 1500);
+  });
   async function pagar() {
     if (pagando || !trab) return;
     if (trab.patrulha && trab.patrulha.andou < 40) { trab.t0 = performance.now(); trab.patrulha.andou = 0;
