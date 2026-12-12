@@ -566,7 +566,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     policial: { nome: "Polícia", roupa: "#5a6472", calca: "#262c36", ac: "quepe", vm: 1.97, viatura: "Viatura da Polícia", e: "🚓" },
     seguranca: { nome: "Segurança", roupa: "#1c1c22", calca: "#1c1c22", ac: "bone_seg", vm: 1.96, viatura: "Viatura da Segurança", e: "🚙" } };
   const naDelegacia = () => !!(sala && sala.lugar === "Delegacia");
-  const minhaFarda = () => trab && trab.patrulha && !sala ? trab.patrulha.k : trab && trab.patrulha && sala && sala.lugar === "Delegacia" ? trab.patrulha.k : "";
+  const minhaFarda = () => trab && trab.patrulha ? trab.patrulha.k : "";   // 11/12: em patrulha a farda fica em todo lugar (dentro dos lugares também)
   function rotaRonda() {                                   // 4 lugares da cidade sorteados, um de cada vez
     const dentroQ = new Set(lugares.filter(l => margemLugar(l) > 0).map(l => l.nome));   // lojinhas no meio do quarteirão: a viatura não chega (cercas das casas)
     const ls = listaLugares().filter(l => !/Minha casa|Rede de|Karaokê|Cinema|Delegacia|Lixão|Caixa Eletr/.test(l.nome) && !dentroQ.has(l.nome)), out = [];
@@ -988,10 +988,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const enqFeitos = new Map(), enqStatus = new Map(), enqPend = new Map();   // enqPend: id -> { t, doc, rec } (para a prisão)         // enqStatus: id -> { ok, motivo } (a revista foi liberada no servidor?)                              // id -> quando abordei (1 vez por minuto por pessoa)
   let abordado = null, enqRecebidos = [];                    // abordado = { de, nome, ate }
   function suspeitoPerto() {
-    if (!souPolicia() || sala || barco || fute || pesca || !souId()) return null;
-    let melhor = null, dm = 20;                                  // 11/12: raio maior (antes 8): dá para abordar quem está fugindo
+    if (!souPolicia() || barco || fute || pesca || !souId()) return null;
+    let melhor = null, dm = sala ? 30 : 20;                      // 11/12: raio maior (antes 8) e também DENTRO dos lugares (mesma sala)
     for (const o of outros.values()) {
-      if (o.sa || o.emb || !nomesOn[o.id] || performance.now() - o.ts > 15000) continue;
+      if ((sala ? o.sa !== sala.id : !!o.sa) || o.emb || !nomesOn[o.id] || performance.now() - o.ts > 15000) continue;
       const d = Math.hypot(o.rx - pos.x, o.ry - pos.y); if (d < dm) { dm = d; melhor = o; }
     }
     return melhor;
@@ -1517,7 +1517,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (trab && sala && minhaMateria !== null) m.lo = minhaMateria;
     if (pesca) { m.bx = r1(pesca.bx); m.by = r1(pesca.by); }
     const vm = dirigindo ? meuVeiculo() : null; if (vm) { m.ve = vm.emoji; m.vm = VEIC[vm.item]; }
-    if (trab && trab.patrulha && !sala) m.fa = trab.patrulha.k;
+    if (trab && trab.patrulha) m.fa = trab.patrulha.k;              // farda também dentro dos lugares
     if (barco && !embarcado && equip.barco !== "barquinho") m.bt = equip.barco;
     if (embarcado) { m.emb = embarcado.dono; m.lg = embarcado.lugar; }
     if (TESTE) { m.n = nome; m.c = cargo; }
@@ -1707,7 +1707,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
 
   // ---------- veículos (comprados na Concessionária): andam mais rápido ----------
-  const VEIC = { "Trator limpa-neve": 1.45, "Bicicleta": 1.3, "Moto": 1.6, "Fusca": 1.8, "Carro esportivo": 2.2, "Viatura da GCM": 1.95, "Viatura da Segurança": 1.96, "Viatura da Polícia": 1.97, "Moto da ROCAM": 2.05 };   // 11/12: moto de patrulha (estilo ROCAM de SP)
+  const VEIC = { "Trator limpa-neve": 1.45, "Bicicleta": 1.3, "Moto": 1.6, "Fusca": 1.8, "Carro esportivo": 2.2, "Viatura da GCM": 1.95, "Viatura da Segurança": 1.96, "Viatura da Polícia": 1.97, "Moto da ROCAM": 2.4 };   // 11/12: moto de patrulha (estilo ROCAM de SP)
   let dirigindo = false;
   const meuVeiculo = () => { if (tratorAte > Date.now()) return { item: "Trator limpa-neve", emoji: "🚜" }; if (trab && trab.patrulha) { const P0 = PATRULHA[trab.patrulha.k]; return trab.patrulha.moto ? { item: "Moto da ROCAM", emoji: "🏍️" } : { item: P0.viatura, emoji: P0.e }; }
     let m = null; for (const it of itens) if (VEIC[it.item] && (!m || VEIC[it.item] > VEIC[m.item])) m = it; return m; };
@@ -3371,7 +3371,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         const pula = atividade && (atividade.e === "🥋" || atividade.e === "🏋️") && agora < atividade.ate ? Math.abs(Math.sin(agora / 110)) * G : 0;
         const sx = Math.round(ox + pos.x * G), sy = Math.round(oy + pos.y * G - pula), tt = minhaTattoo();
         if (!sentado) { ctx.fillStyle = "#0005"; ctx.fillRect(sx - 2 * c, sy - c * 0.3 + pula, 4 * c, c * 0.6); }
-        boneco(sx, sy, c, { v: vTime(vis, pelada ? pelada.time : ""), ol: olhando, b: !!sentado, ps: passo, an: !!(dir.x || dir.y), tt, ac: meuAcessorio() });
+        boneco(sx, sy, c, { v: vTime(vis, pelada ? pelada.time : ""), ol: olhando, b: !!sentado, ps: passo, an: !!(dir.x || dir.y), tt, ac: meuAcessorio(), fa: minhaFarda() });
         const topo = sy - 9 * c, ic = trab ? trab.info.emoji : atividade && agora < atividade.ate ? atividade.e : meuEmo && agora - meuEmo.t < 3500 ? meuEmo.e : "";
         if (ic) { ctx.font = `${Math.max(16, G * 3.5)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText(ic, sx, topo - 26 - (cargo ? 18 : 0) - Math.abs(Math.sin(agora / 250)) * G * 1.5); }
         if (atividade && atividade.e === "🎤" && agora < atividade.ate) notas(sx, topo, agora, G);
@@ -3379,7 +3379,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       } else {
         const o = it.o, sx = Math.round(ox + o.rx * G), sy = Math.round(oy + o.ry * G);
         if (!o.st) { ctx.fillStyle = "#0005"; ctx.fillRect(sx - 2 * c, sy - c * 0.3, 4 * c, c * 0.6); }
-        boneco(sx, sy, c, { v: vTime(o.v, timeDe(o)), ol: o.ol, b: !!o.st, ps: o.passo, an: o.passo > 0, tt: o.tt, ac: o.ac });
+        boneco(sx, sy, c, { v: vTime(o.v, timeDe(o)), ol: o.ol, b: !!o.st, ps: o.passo, an: o.passo > 0, tt: o.tt, ac: o.ac, fa: o.fa });
         const topo = sy - 9 * c, ic = o.emo && agora < o.emoAte ? o.emo : o.t;
         if (ic) { ctx.font = `${Math.max(16, G * 3.5)}px sans-serif`; ctx.textAlign = "center"; ctx.fillText(ic, sx, topo - 26 - (it.nm.cargo ? 18 : 0) - Math.abs(Math.sin(agora / 250)) * G * 1.5); }
         if (o.t === "🎤") notas(sx, topo, agora, G);
@@ -4872,7 +4872,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (FA && ac && ac.split(";")[4] === "f") ac = FA.ac + ";;;;f";                       // farda: troca o chapéu e a roupa, mas o cabelo comprido fica
     return { pele: PELES[v[0]] || PELES[0], cab: CABELOS[v[1]] || CABELOS[0], roupa: FA ? FA.roupa : ROUPAS[v[2]] || ROUPAS[0], calca: FA ? FA.calca : "#28325a",
       tt: tt ? corTattoo(tt) : "", ac: FA && !(ac && ac.startsWith(FA.ac + ";")) ? FA.ac : ac, ps, an, sem, distintivo: FA ? (FA.ac === "quepe" ? "#f0c030" : "#d8d8e0") : "" }; };
-  const SEDE = { 1.3: "bici", 1.6: "moto", 2.05: "moto" };            // bici e moto: anda de perna; carro: sentado
+  const SEDE = { 1.3: "bici", 1.6: "moto", 2.4: "moto" };            // bici e moto: anda de perna; carro: sentado
   // desenha um boneco (eu ou outro) no 3D e devolve onde fica o topo da cabeça
   function boneco3D(id, x, z, est, souEu) {
     const U = R3.U;
@@ -5525,7 +5525,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       if (o.p && o.bx !== null && o.bx !== undefined) ang = Math.atan2(o.bx - o.rx, o.by - o.ry);
       else if (o.emb) { const cap = o.emb === souId() ? null : outros.get(o.emb); ang = cap ? rumoDe(cap) : rumos.get(eu0) ?? ang; }
       const cab = boneco3D(o.id, o.rx, o.ry, { sa: !!o.sa, st: !!o.st, b: !!o.b && !o.sa, bt: o.bt, emb: !!o.emb, v: vTime(o.v, timeDe(o)), tt: o.tt, ac: o.ac, ps: o.passo, an: o.passo > 0, ang,
-        pula: o.t === "🥋" || o.t === "🏋️" ? Math.abs(Math.sin(agora / 110)) : 0, vm: o.ve && !o.b && !o.sa ? o.vm || 1.3 : 0, fa: o.sa ? "" : o.fa }, false);
+        pula: o.t === "🥋" || o.t === "🏋️" ? Math.abs(Math.sin(agora / 110)) : 0, vm: o.ve && !o.b && !o.sa ? o.vm || 1.3 : 0, fa: o.fa }, false);
       lista.push({ o, nm, cab });
     }
     let rot = [], clima = null, pp3 = null, bal = null;

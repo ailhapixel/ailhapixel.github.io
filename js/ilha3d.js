@@ -1750,12 +1750,12 @@ window.Ilha3D = (function () {
       luzCaixa(ax - 0.35, y + 0.85, az - 0.35, ax + 0.35, y + 1.45, az + 0.35, "#fff6d0", 170); }
   }
   const VEIC = { 1.3: ["#2a8a4a", "bici"], 1.6: ["#d83c3c", "moto"], 1.8: ["#3a7ac8", "carro"], 2.2: ["#e83030", "esporte"],
-    1.45: ["#f08a20", "trator"], 1.95: ["#f4f4f8", "viatura_gcm"], 1.96: ["#1c1c22", "viatura_seg"], 1.97: ["#f4f4f8", "viatura_pm"], 2.05: ["#1a1a22", "moto_rocam"] };
+    1.45: ["#f08a20", "trator"], 1.95: ["#f4f4f8", "viatura_gcm"], 1.96: ["#1c1c22", "viatura_seg"], 1.97: ["#f4f4f8", "viatura_pm"], 2.4: ["#1a1a22", "moto_rocam"] };
   function veiculo(mult, x, y, z, ang, souEu) {          // souEu: vai junto com o boneco (não é cortado pelo furo)
     const g = souEu ? eu : dyn, v = VEIC[mult] || VEIC[1.3], B = (x0, y0, z0, x1, y1, z1, c) => caixaR(g, x, y, z, ang, x0, y0, z0, x1, y1, z1, c);
     const roda = (zz, r) => B(-0.35, 0, zz - r, 0.35, r * 2, zz + r, "#18181c");
     if (v[1] === "moto_rocam") {                                                  // 🏍️ moto da ROCAM: preta e branca, baús, para-brisa e giroflex vermelho/azul
-      const t = performance.now() / 1000, on = Math.sin(t * 10) > 0;
+      const t = performance.now() / 1000;
       roda(-2.1, 0.85); roda(2.1, 0.85);
       B(-0.25, 0.9, -2.1, 0.25, 1.4, 2.1, "#2a2a32"); B(-0.65, 1.1, -1.5, 0.65, 2.1, 0.9, "#f4f4f8"); B(-0.67, 1.5, -1.5, 0.67, 1.75, 0.9, "#c81e28");   // tanque branco com faixa vermelha
       B(-0.55, 1.9, -2.3, 0.55, 2.4, -0.4, "#141418");                                                        // banco
@@ -1763,9 +1763,15 @@ window.Ilha3D = (function () {
       B(-0.15, 1.2, 1.8, 0.15, 3.2, 2.1, "#888898"); B(-1.1, 3.0, 1.8, 1.1, 3.25, 2.1, "#2a2a32");                 // guidão
       B(-0.6, 2.6, 2.05, 0.6, 3.9, 2.2, "#9ad0f0");                                                            // para-brisa
       B(-0.3, 1.6, 2.15, 0.3, 2.1, 2.3, "#fff6c0"); farois(x, y + 0.6, z, ang, [0], 1.8);
-      B(-0.08, 2.0, -2.8, 0.08, 3.6, -2.6, "#30303a");                                                         // haste do giroflex
-      caixaR(g, x, y, z, ang, -0.45, 3.6, -2.85, -0.02, 4.0, -2.55, on ? "#ff2030" : "#601018", 254);
-      caixaR(g, x, y, z, ang, 0.02, 3.6, -2.85, 0.45, 4.0, -2.55, on ? "#203060" : "#2050ff", 254);
+      B(-0.08, 2.0, -2.8, 0.08, 3.6, -2.6, "#30303a"); B(-0.5, 3.6, -3.2, 0.5, 3.75, -2.2, "#2a2a30");       // haste e base do giroflex
+      // giroflex GIRATÓRIO: cúpula vermelha/azul girando e dois fachos varrendo a rua
+      const gira = t * 8, px = x + Math.sin(ang) * -2.7, pz = z + Math.cos(ang) * -2.7, wy = y + 4.1;
+      for (let k = 0; k < 4; k++) { const a = gira + k * Math.PI / 2;
+        caixaR(g, px, y + 3.75, pz, ang + a, -0.2, 0, 0.06, 0.2, 0.45, 0.45, k % 2 ? "#3a3a44" : k === 0 ? "#ff2030" : "#2060ff", 254); }
+      for (const [k, cor] of [[0, "#ff2030"], [2, "#2060ff"]]) { const a = ang + gira + k * Math.PI / 2;
+        feixe(px, wy, pz, px + Math.sin(a) * 9, pz + Math.cos(a) * 9, 3.0, cor, 120, y);
+        poca(px + Math.sin(a) * 6, pz + Math.cos(a) * 6, 2.8, cor, 150, y);
+        luzCaixa(px - 0.6, wy - 0.3, pz - 0.6, px + 0.6, wy + 0.4, pz + 0.6, cor, 160); }
       return 1.25;
     }
     if (v[1] === "bici" || v[1] === "moto") {
