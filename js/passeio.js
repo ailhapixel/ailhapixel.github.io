@@ -2193,8 +2193,8 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         return;
       case "casa_dono": { const ins = sala.dono, nm = (porInsta[ins] || {}).nome || "Fernando", an = andaresDe[ins] || {};
         const ne = Object.keys(an).find(k => an[k] === "escola_musica");             // prédio com a escola num andar: abre o elevador
-        if (ne && maxAndar(ins) >= +ne) { sala.casa = sala.casa || { insta: ins, nome: nm, andar: +ne, tipo: "escola_musica" }; return abrirElevador(); }
-        return irAndar(ins, nm, 0, false); }
+        sala.casa = sala.casa || { insta: ins, nome: nm, andar: ne && maxAndar(ins) >= +ne ? +ne : -1, tipo: "escola_musica" };   // 11/12: sempre abre o elevador
+        return abrirElevador(); }
       case "reformar": return abrirReforma();
       case "convidar": return abrirConvites();
       case "cozinhar": return abrirCozinha();
@@ -4515,7 +4515,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const mundo = novo || !sala ? { x: pos.x, y: pos.y } : sala.mundo;
     sala = { id: `casa:${ins}:${n}`, def, lugar: "", dono: ins, casa: { insta: ins, nome: nomeDono, andar: n, tipo }, mundo };
     pos = { x: 55, y: 19 }; alvo = null; dirigindo = false; sentado = null; atividade = null; aulaT = null; treinoT = null; arcade = null; forcar = true;
-    avisar(n === 0 ? `🏠 Você entrou: ${def.nome}` : `🛗 ${n}º andar: ${base.nome}`, 2500);
+    avisar(n === 0 ? `🏠 Você entrou: ${def.nome}` : tipo === "obra" && ins === meuInsta() ? `🛗 ${n}º andar em obra: ande até o meio da sala (🏗️) e toque em "Reformar este andar" para escolher o que construir` : `🛗 ${n}º andar: ${base.nome}`, tipo === "obra" ? 6000 : 2500);
   }
   function abrirElevador() {
     const c = sala.casa, mx = maxAndar(c.insta); refazerJanela = null;

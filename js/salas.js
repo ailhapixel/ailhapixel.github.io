@@ -97,19 +97,20 @@
         R(34, 17, 5, 5, "#c83c3c", 1, 1.6), R(40, 16, 4, 4, "#d8d8e0", 1, 1.2), R(44, 18, 3, 3, "#c83c3c", 1, 1.2),   // bateria
         R(50, 17, 1, 8, "#5a5a64", 0, 2.6), R(49, 16, 3, 2, "#2a2a30"),                                     // pedestal do microfone
         ...[8, 20, 32, 44].map(x => R(x, 33, 4, 3, "#6e4a2a", 1)),                                          // banquinhos dos alunos
+        R(1.5, 24.5, 5, 7.5, "#9a9aa8", 1, 5.6), R(6.2, 25, 0.5, 3.2, "#c8c8d4", 1, 5), R(6.2, 28.3, 0.5, 3.2, "#c8c8d4", 1, 5),   // 11/12: elevador do prédio
       ],
       deco: [{ txt: "TABELA DE AULAS", x: 14, y: 4.2, c: "#ffe9a8", tam: 1.3 },
              { txt: "VIOLÃO ...... 15", x: 14, y: 5.7, c: "#ffffff", tam: 1.1 }, { txt: "TECLADO ..... 15", x: 14, y: 7.0, c: "#ffffff", tam: 1.1 },
              { txt: "BATERIA ..... 20", x: 14, y: 8.3, c: "#ffffff", tam: 1.1 }, { txt: "CANTO ....... 20", x: 14, y: 9.6, c: "#ffffff", tam: 1.1 },
              { e: "🎸", x: 32, y: 6, tam: 3.5 }, { e: "🎹", x: 38, y: 6, tam: 3.5 }, { e: "🥁", x: 44, y: 6, tam: 3.5 }, { e: "🎤", x: 50, y: 6, tam: 3.5 },
-             { e: "🎵", x: 27, y: 13, tam: 3 }, { e: "🪴", x: 53, y: 40, tam: 4 }],
+             { e: "🎵", x: 27, y: 13, tam: 3 }, { e: "🪴", x: 53, y: 40, tam: 4 }, { e: "🛗", x: 4, y: 27, tam: 2.6 }, { txt: "ELEVADOR", x: 4, y: 30.6, c: "#ffcd50", tam: 0.9 }],
       pontos: [
         { x: 7, y: 27, r: 5, acao: "aula_musica", aula: "mus_violao", txt: "🎸 Aula de violão · 15 🪙", banco: [5, 9, 27] },
         { x: 22, y: 24, r: 5, acao: "aula_musica", aula: "mus_teclado", txt: "🎹 Aula de teclado · 15 🪙", banco: [18, 26, 23.5] },
         { x: 39, y: 25, r: 5, acao: "aula_musica", aula: "mus_bateria", txt: "🥁 Aula de bateria · 20 🪙", banco: [36, 42, 24.5] },
         { x: 50, y: 28, r: 5, acao: "aula_musica", aula: "mus_canto", txt: "🎤 Aula de canto · 20 🪙", banco: [48, 52, 28] },
         { x: 14, y: 14, r: 5, acao: "tabela_musica", txt: "📋 Ver a tabela de aulas" },
-        { x: 6, y: 40, r: 4, acao: "casa_dono", soDono: 1, txt: "🛗 Elevador do prédio (sua casa e andares)" },
+        { x: 10, y: 28.5, r: 5, acao: "casa_dono", soDono: 1, txt: "🛗 Elevador do prédio (andares: comprar e visitar)" },
       ],
     },
     // ---------------- lojas ----------------
