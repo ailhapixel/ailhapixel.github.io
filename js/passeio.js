@@ -1051,7 +1051,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if ((d.num | 0) > 0) ul.append(linha(`🆔 ${d.num | 0}º cidadão da ilha${d.desde ? ` · na cidade desde ${tx(d.desde)}` : ""}`, []));
     ul.append(linha(`💼 Profissão: ${tx(d.prof) || "não informada"}${d.prof2 ? ` e ${tx(d.prof2)}` : ""}${d.cargo && d.cargo !== d.prof ? ` · cargo: ${tx(d.cargo)}` : ""}`, []));
     ul.append(linha(`🏘️ Bairro: ${tx(d.bairro) || "não mora na ilha"}`, []));
-    if (d.veic) ul.append(linha(`🚗 Dirigindo: ${tx(d.veic)}`, [["📸 Multa de velocidade · 30 🪙", () => multar(m.de, nm)]]));
+    if (d.veic) { const lm = linha(`🚗 Dirigindo: ${tx(d.veic)}`, [["📸 Multa de velocidade · 30 🪙", () => multar(m.de, nm, lm)]]); ul.append(lm); }
     const st = enqStatus.get(m.de);
     if (st && !st.ok && st.motivo !== "demo") ul.append(linha(st.motivo === "recente" ? "⚠️ A mochila dessa pessoa já foi revistada há menos de 10 minutos: não dá para apreender agora."
       : st.motivo === "visitante" ? "⚠️ Essa pessoa é visitante (sem @): não dá para apreender." : "⚠️ O servidor não liberou a revista (o SQL do enquadro foi rodado?).", []));
@@ -1087,23 +1087,32 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     await lerMochila();
     if (veic && dirigindo && meuVeiculo() && meuVeiculo().item === m.item && !itens.some(it => it.item === m.item)) { dirigindo = false; forcar = true; }
   }
-  async function multar(alvoId, nm) {
-    const msg = (t, ok) => { $("j2-erro").textContent = t; $("j2-erro").style.color = ok ? "#7dff9a" : ""; avisar(t, 4000); };
+  async function multar(alvoId, nm, li) {
+    const sp = li && li.querySelector("span"), bt = li && li.querySelector("button");
+    const msg = (t, ok) => { $("j2-erro").textContent = t; $("j2-erro").style.color = ok ? "#7dff9a" : ""; avisar(t, 4000);
+      if (sp) { sp.textContent = t; sp.style.color = ok ? "#7dff9a" : "#ff8a8a"; sp.style.fontWeight = "bold"; } };
+    msg("⏳ Aplicando a multa...", true);
     try {
       let v = 30;
       if (logado()) { const { data, error } = await sb.rpc("multar", { p_alvo: alvoId }); if (error) throw error; v = Number(data.valor); }
       else if (!modoDemo()) throw new Error("ENTRE");
       mandarVoz("multa", { de: souId(), para: alvoId, v });
-      msg(`📸 MULTA APLICADA: ${nm} pagou ${v} 🪙 por excesso de velocidade`, true);
+      msg(`✅ MULTA APLICADA: ${v} 🪙 para ${nm}. Até pagar na Delegacia, não pode dirigir 🚫🚗`, true); if (bt) bt.remove();
     } catch (e) { const t = String(e && e.message || e);
       msg("⚠️ " + (t.includes("JA_MULTOU") ? "Você já multou essa pessoa neste enquadro." : t.includes("PROIBIDO") ? "A moderação não leva multa." : t.includes("SEM_ENQUADRO") ? "Esse enquadro já acabou (3 min)." : t.includes("function") ? "O SQL do enquadro 2 ainda não foi rodado." : erroLoja(e))); }
   }
   function aoMulta(m) {
     if (!m || m.para !== souId() || !idValido(m.de)) return;
     const v = Math.max(0, Math.min(30, Number(m.v) || 0));
-    avisar(`📸 Você levou uma MULTA DE VELOCIDADE de ${nomeDe(m.de)}: -${v} 🪙`, 6000);
-    if (logado()) lerMoedas(); else if (modoDemo()) { moedas = Math.max(0, moedas - v); localStorage.setItem("ilha_moedas_demo", moedas); hud(); }
+    if (logado()) lerMultas(); else if (modoDemo()) { multaPend += v; localStorage.setItem("ilha_multa_demo", multaPend); }
+    if (dirigindo && !(trab && trab.patrulha)) { dirigindo = false; forcar = true; }
+    $("janela2").hidden = true;
+    avisar(`📸 MULTA DE VELOCIDADE de ${nomeDe(m.de)}: ${v} 🪙. Você não pode dirigir até pagar na Delegacia (🗃️ Depósito e multas)`, 8000);
   }
+  // multas pendentes: sem pagar na Delegacia, não dirige (multas.sql)
+  let multaPend = /[?&]demo=/.test(location.search) ? +(localStorage.getItem("ilha_multa_demo") || 0) : 0;   // (modoDemo ainda não existe aqui)
+  async function lerMultas() { if (!logado()) return; const { data, error } = await sb.rpc("minhas_multas"); if (!error && data) multaPend = Number(data.total) || 0; }
+  setTimeout(lerMultas, 3500); setInterval(lerMultas, 60000);
   // ---------- 🚔 PRISÃO: recusou o documento → cela da Delegacia; solto pagando 400 de fiança ou em 15 min (enquadro2.sql) ----------
   let presoAte = 0;
   async function lerPreso() {
@@ -1159,11 +1168,15 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (estouPreso() && (!sala || sala.id !== "delegacia")) irCela();
     f.hidden = !estouPreso();
     if (estouPreso()) { const s = Math.ceil((presoAte - Date.now()) / 1000); f.textContent = `🔒 Preso · solto em ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} · 💰 Pagar fiança 400 🪙`; }
+    const tv = $("trocar-viatura"), pt = trab && trab.patrulha;      // 🏍️ patrulha de moto (Polícia e GCM)
+    tv.hidden = !pt || !!sala || pt.k === "seguranca"; if (!tv.hidden) tv.textContent = pt.moto ? `${PATRULHA[pt.k].e} Trocar para a viatura` : "🏍️ Trocar para a moto (ROCAM)";
     const pb = $("prender"); let quem = null;                        // policial: a pessoa recusou ou não mostrou em 15 s
     for (const [id, p] of enqPend) { if (Date.now() - p.t > 180000 || p.doc) { enqPend.delete(id); continue; } if (p.rec || Date.now() - p.t > 15000) { quem = id; break; } }
     pb.hidden = !quem || !souPolicia(); if (!pb.hidden) { pb.textContent = `🚔 Prender ${nomeDe(quem)} (${enqPend.get(quem).rec ? "recusou" : "não mostrou"} o documento)`; pb.dataset.id = quem; }
   }
   $("prender").onclick = () => prender($("prender").dataset.id);
+  $("trocar-viatura").onclick = () => { if (!(trab && trab.patrulha)) return; trab.patrulha.moto = !trab.patrulha.moto; dirigindo = true; forcar = true;
+    avisar(trab.patrulha.moto ? "🏍️ Patrulha de MOTO (ROCAM): mais rápida e entra nas vielas!" : `${PATRULHA[trab.patrulha.k].e} De volta à ${PATRULHA[trab.patrulha.k].viatura}`, 3500); };
   $("fianca").onclick = pagarFianca;
   async function abrirPresos() {                                   // 🔑 só o moderador Juninho (soltar_presos.sql)
     refazerJanela = abrirPresos;
@@ -1184,9 +1197,15 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
   async function abrirDeposito() {
     refazerJanela = abrirDeposito;
-    j2("🗃️ Depósito de apreensões", "Itens apreendidos pela polícia ficam aqui. Para retirar: veículo 50 🪙, outro item 40 🪙 (a pilha inteira). O dinheiro sai de circulação.");
+    j2("🗃️ Depósito e multas", "Multas: pague para voltar a dirigir. Itens apreendidos pela polícia ficam aqui. Para retirar: veículo 50 🪙, outro item 40 🪙 (a pilha inteira). O dinheiro sai de circulação.");
     const ul = $("j2-lista"); ul.replaceChildren();
     if (!logado()) return ul.append(linha("Entre com o seu @ (botão 🔗) para ver seus itens apreendidos.", []));
+    await lerMultas();
+    if (multaPend > 0) ul.append(linha(`📸 Multas de velocidade: ${multaPend} 🪙 (sem pagar, não dá para dirigir)`, [[`Pagar ${multaPend} 🪙`, async () => {
+      if (!confirm(`Pagar ${multaPend} 🪙 de multas?`)) return;
+      const r = await sb.rpc("pagar_multas"); if (r.error) throw r.error;
+      moedas = Number(r.data.moedas); multaPend = 0; hud(); avisar("✅ Multas pagas! Você já pode dirigir de novo 🚗", 4500); await abrirDeposito(); }]]));
+    else ul.append(linha("✅ Nenhuma multa para pagar.", []));
     const { data, error } = await sb.rpc("meus_apreendidos"); if (error) return ul.append(linha("⚠️ O depósito ainda não está ligado no servidor.", []));
     if (!data.length) return ul.append(linha("✅ Nada seu foi apreendido. Continue andando na linha 😄", []));
     for (const a of data) ul.append(linha(`${a.emoji} ${a.item}${a.qtd > 1 ? " ×" + a.qtd : ""}`, [[`Retirar · ${a.preco} 🪙`, async () => {
@@ -1426,7 +1445,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     Object.assign(o, { id: m.id, x: m.x, y: m.y, vx: num(m.vx, -1, 1) ? m.vx : 0, vy: num(m.vy, -1, 1) ? m.vy : 0,
       ax: num(m.ax, 0, W) ? m.ax : null, ay: num(m.ay, 0, H) ? m.ay : null, b: !!m.b, p: !!m.p,
       t: typeof m.t === "string" ? m.t.slice(0, 4) : "", ol: m.ol === -1 ? -1 : 1,
-      ve: typeof m.ve === "string" && ["🚲", "🛵", "🚗", "🏎️", "🚓", "🚙"].includes(m.ve) ? m.ve : "", vm: num(m.vm, 1, 2.5) ? m.vm : 1,
+      ve: typeof m.ve === "string" && ["🚲", "🛵", "🚗", "🏎️", "🚓", "🚙", "🏍️"].includes(m.ve) ? m.ve : "", vm: num(m.vm, 1, 2.5) ? m.vm : 1,
       fa: typeof m.fa === "string" && PATRULHA[m.fa] ? m.fa : "",
       bt: m.b && typeof m.bt === "string" && catP(m.bt) && catP(m.bt).tipo !== "vara" ? m.bt : "",
       emb: m.b && typeof m.emb === "string" && m.emb.length < 50 ? m.emb : "", lg: Number.isInteger(m.lg) && m.lg >= 1 && m.lg <= 4 ? m.lg : 0,
@@ -1688,11 +1707,13 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
 
   // ---------- veículos (comprados na Concessionária): andam mais rápido ----------
-  const VEIC = { "Trator limpa-neve": 1.45, "Bicicleta": 1.3, "Moto": 1.6, "Fusca": 1.8, "Carro esportivo": 2.2, "Viatura da GCM": 1.95, "Viatura da Segurança": 1.96, "Viatura da Polícia": 1.97 };
+  const VEIC = { "Trator limpa-neve": 1.45, "Bicicleta": 1.3, "Moto": 1.6, "Fusca": 1.8, "Carro esportivo": 2.2, "Viatura da GCM": 1.95, "Viatura da Segurança": 1.96, "Viatura da Polícia": 1.97, "Moto da ROCAM": 2.05 };   // 11/12: moto de patrulha (estilo ROCAM de SP)
   let dirigindo = false;
-  const meuVeiculo = () => { if (tratorAte > Date.now()) return { item: "Trator limpa-neve", emoji: "🚜" }; if (trab && trab.patrulha) { const P0 = PATRULHA[trab.patrulha.k]; return { item: P0.viatura, emoji: P0.e }; }
+  const meuVeiculo = () => { if (tratorAte > Date.now()) return { item: "Trator limpa-neve", emoji: "🚜" }; if (trab && trab.patrulha) { const P0 = PATRULHA[trab.patrulha.k]; return trab.patrulha.moto ? { item: "Moto da ROCAM", emoji: "🏍️" } : { item: P0.viatura, emoji: P0.e }; }
     let m = null; for (const it of itens) if (VEIC[it.item] && (!m || VEIC[it.item] > VEIC[m.item])) m = it; return m; };
-  $("dirigir").onclick = () => { const v = meuVeiculo(); if (!v) return; dirigindo = !dirigindo;
+  $("dirigir").onclick = () => { const v = meuVeiculo(); if (!v) return;
+    if (!dirigindo && multaPend > 0 && !(trab && trab.patrulha)) return avisar(`🚫 Você tem ${multaPend} 🪙 de multa para pagar. Pague na Delegacia (🗃️ Depósito e multas) para voltar a dirigir.`, 6000);
+    dirigindo = !dirigindo;
     avisar(dirigindo ? `${v.emoji} Bora de ${v.item}! ${VEIC[v.item].toFixed(1).replace(".", ",")}x mais rápido` : "🚶 Andando a pé", 3000); forcar = true; };
   const velAgora = () => { if (sala) return VEL * 0.6; if (trav && barco) return velTrav(); if (barco) return VEL * VEL_BARCO(); const v = dirigindo && !barco ? meuVeiculo() : null; return v ? VEL * VEIC[v.item] : VEL; };
 
@@ -4851,7 +4872,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (FA && ac && ac.split(";")[4] === "f") ac = FA.ac + ";;;;f";                       // farda: troca o chapéu e a roupa, mas o cabelo comprido fica
     return { pele: PELES[v[0]] || PELES[0], cab: CABELOS[v[1]] || CABELOS[0], roupa: FA ? FA.roupa : ROUPAS[v[2]] || ROUPAS[0], calca: FA ? FA.calca : "#28325a",
       tt: tt ? corTattoo(tt) : "", ac: FA && !(ac && ac.startsWith(FA.ac + ";")) ? FA.ac : ac, ps, an, sem, distintivo: FA ? (FA.ac === "quepe" ? "#f0c030" : "#d8d8e0") : "" }; };
-  const SEDE = { 1.3: "bici", 1.6: "moto" };            // bici e moto: anda de perna; carro: sentado
+  const SEDE = { 1.3: "bici", 1.6: "moto", 2.05: "moto" };            // bici e moto: anda de perna; carro: sentado
   // desenha um boneco (eu ou outro) no 3D e devolve onde fica o topo da cabeça
   function boneco3D(id, x, z, est, souEu) {
     const U = R3.U;

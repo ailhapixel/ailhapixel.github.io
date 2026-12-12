@@ -1750,10 +1750,24 @@ window.Ilha3D = (function () {
       luzCaixa(ax - 0.35, y + 0.85, az - 0.35, ax + 0.35, y + 1.45, az + 0.35, "#fff6d0", 170); }
   }
   const VEIC = { 1.3: ["#2a8a4a", "bici"], 1.6: ["#d83c3c", "moto"], 1.8: ["#3a7ac8", "carro"], 2.2: ["#e83030", "esporte"],
-    1.45: ["#f08a20", "trator"], 1.95: ["#f4f4f8", "viatura_gcm"], 1.96: ["#1c1c22", "viatura_seg"], 1.97: ["#f4f4f8", "viatura_pm"] };
+    1.45: ["#f08a20", "trator"], 1.95: ["#f4f4f8", "viatura_gcm"], 1.96: ["#1c1c22", "viatura_seg"], 1.97: ["#f4f4f8", "viatura_pm"], 2.05: ["#1a1a22", "moto_rocam"] };
   function veiculo(mult, x, y, z, ang, souEu) {          // souEu: vai junto com o boneco (não é cortado pelo furo)
     const g = souEu ? eu : dyn, v = VEIC[mult] || VEIC[1.3], B = (x0, y0, z0, x1, y1, z1, c) => caixaR(g, x, y, z, ang, x0, y0, z0, x1, y1, z1, c);
     const roda = (zz, r) => B(-0.35, 0, zz - r, 0.35, r * 2, zz + r, "#18181c");
+    if (v[1] === "moto_rocam") {                                                  // 🏍️ moto da ROCAM: preta e branca, baús, para-brisa e giroflex vermelho/azul
+      const t = performance.now() / 1000, on = Math.sin(t * 10) > 0;
+      roda(-2.1, 0.85); roda(2.1, 0.85);
+      B(-0.25, 0.9, -2.1, 0.25, 1.4, 2.1, "#2a2a32"); B(-0.65, 1.1, -1.5, 0.65, 2.1, 0.9, "#f4f4f8"); B(-0.67, 1.5, -1.5, 0.67, 1.75, 0.9, "#c81e28");   // tanque branco com faixa vermelha
+      B(-0.55, 1.9, -2.3, 0.55, 2.4, -0.4, "#141418");                                                        // banco
+      for (const sx of [-1, 1]) B(sx * 0.65, 1.0, -2.8, sx * 1.2, 2.0, -1.6, "#f4f4f8");                          // baús laterais
+      B(-0.15, 1.2, 1.8, 0.15, 3.2, 2.1, "#888898"); B(-1.1, 3.0, 1.8, 1.1, 3.25, 2.1, "#2a2a32");                 // guidão
+      B(-0.6, 2.6, 2.05, 0.6, 3.9, 2.2, "#9ad0f0");                                                            // para-brisa
+      B(-0.3, 1.6, 2.15, 0.3, 2.1, 2.3, "#fff6c0"); farois(x, y + 0.6, z, ang, [0], 1.8);
+      B(-0.08, 2.0, -2.8, 0.08, 3.6, -2.6, "#30303a");                                                         // haste do giroflex
+      caixaR(g, x, y, z, ang, -0.45, 3.6, -2.85, -0.02, 4.0, -2.55, on ? "#ff2030" : "#601018", 254);
+      caixaR(g, x, y, z, ang, 0.02, 3.6, -2.85, 0.45, 4.0, -2.55, on ? "#203060" : "#2050ff", 254);
+      return 1.25;
+    }
     if (v[1] === "bici" || v[1] === "moto") {
       roda(-2, v[1] === "moto" ? 0.8 : 0.7); roda(2, v[1] === "moto" ? 0.8 : 0.7);
       B(-0.2, 0.9, -2, 0.2, 1.4, 2, v[0]); if (v[1] === "moto") B(-0.6, 1.1, -1.4, 0.6, 2.0, 0.8, v[0]);
