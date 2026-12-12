@@ -2885,7 +2885,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (modoDemo() && !logado()) { const d = demoXP(); meuXP = { ...d, nivel: nivelDe(d.xp) }; return; }
     if (!logado()) return; const { data, error } = await sb.rpc("meu_nivel"); if (!error && data) meuXP = { ...data, nivel: data.nivel || nivelDe(data.xp) };
   }
-  setTimeout(() => lerNivel().catch(() => {}), 1500);
+  // o login pode demorar: tenta de novo até estar logado (antes lia só 1x em 1,5 s e quem logava depois ficava "sem passaporte")
+  (function tentarNivel(n) { setTimeout(() => { if (!logado() && !modoDemo() && n < 40) return tentarNivel(n + 1); lerNivel().catch(() => {}); }, 1500); })(0);
+  setInterval(() => { if (logado()) lerNivel().catch(() => {}); }, 120000);
   function mostrarXP(g) { const d = document.createElement("div"); d.className = "xp-voa"; d.textContent = `+${g} XP`; document.body.append(d); setTimeout(() => d.remove(), 1400); }
   function subiuNivel(n) { confete(n % 5 === 0); jingle(); forcar = true;
     avisar(`⭐ SUBIU PARA O NÍVEL ${n}! Agora você é: ${tituloDe(n)}`, 6000); }
@@ -3032,7 +3034,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     if (tn.local === "nova" && !naTN()) chegouTN();
     else if (tn.local === "mar" && !trav) abrirTravessia();
   }
-  setTimeout(() => lerTN().catch(() => {}), 2200); setInterval(() => { if (naTN()) lerObrasTN().catch(() => {}); }, 30000);
+  (function tentarTN(n) { setTimeout(() => { if (!logado() && !modoDemo() && n < 40) return tentarTN(n + 1); lerTN().catch(() => {}); }, 2200); })(0); setInterval(() => { if (naTN()) lerObrasTN().catch(() => {}); }, 30000);
   function entrarTerraNova() {
     CLIMA["Terra Nova"] = "ceu";
     const def = SALAS.terranova;
@@ -3256,7 +3258,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const TNI = { cx: 9665, cz: 470, rx: 64, rz: 56 };                    // centro e raios da ilha (coordenadas do mundo, fora do mapa)
   const CAIS = { x0: 9585, y0: 466, x1: 9606, y1: 474 }, DOCA = { x: 9582, y: 470 };
   const LOTES_TN = { prefeitura: [9648, 428, 34, 24], capela: [9616, 428, 18, 18], farol: [9706, 432, 14, 14], armazem: [9620, 486, 22, 14], porto: [9654, 506, 24, 12] };
-  const temPassaporte = () => !!meuXP.passaporte || souModerador();
+  const temPassaporte = () => !!meuXP.passaporte || !!tn.passaporte || souModerador();
   const formaTN = (x, z) => { const dx = (x - TNI.cx) / TNI.rx, dz = (z - TNI.cz) / TNI.rz, a = Math.atan2(dz, dx);
     return (dx * dx + dz * dz) / Math.pow(1 + 0.09 * Math.sin(a * 3 + 1) + 0.06 * Math.sin(a * 5 + 2) + 0.04 * Math.sin(a * 9), 2); };
   const alturaTN = (x, z) => { const d = formaTN(x, z), A = R3 ? R3.aguaEm() : -0.6; if (d >= 1.04) return A - 0.6;
@@ -3281,9 +3283,10 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   }
   const naTN = () => !sala && !barco && pos.x > W + 200;
   function chegouTN() {
-    const veioDeBarco = barco; barco = false; sala = null; dirigindo = false; pos = veioDeBarco ? { x: CAIS.x0 + 1.5, y: 470 } : { x: 9600, y: 470 };   // desce do barco direto no cais (sem salto) alvo = null; destino = null; forcar = true;
+    const veioDeBarco = barco; barco = false; sala = null; dirigindo = false; pos = veioDeBarco ? { x: CAIS.x0 + 1.5, y: 470 } : { x: 9600, y: 470 };   // desce do barco direto no cais (sem salto)
+    alvo = null; destino = null; forcar = true;
     if (!modo3d && R3) ligar3D(true);
-    lerObrasTN();
+    lerObrasTN(); if (!temPassaporte() && logado()) lerNivel().then(() => { if (temPassaporte()) avisar("🛂 Passaporte conferido! Bem-vindo a TERRA NOVA.", 5000); }).catch(() => {});
     avisar(temPassaporte() ? `🏝️ Bem-vindo a TERRA NOVA! Escolha uma obra e entregue sua carga (🪵 ${tn.carga.madeira || 0} 🪨 ${tn.carga.pedra || 0}).`
       : "👮 Polícia de Fronteira: sem passaporte você fica no cais. Volte de barco e tire o passaporte com o Policial Federal (na frente da Prefeitura).", 7000);
   }
