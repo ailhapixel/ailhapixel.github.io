@@ -984,7 +984,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   // =====================================================================
   // só Policial e GCM EM SERVIÇO (patrulha ligada na Delegacia); fora da rota, nem eles nem a moderação
   const souPolicia = () => !!(trab && trab.patrulha && ["policial", "gcm"].includes(trab.patrulha.k) && (["policial", "gcm"].includes(chaveProf()) || souModerador()));   // 11/12: moderação em patrulha também
-  const enqFeitos = new Map();                              // id -> quando abordei (1 vez por minuto por pessoa)
+  const enqFeitos = new Map(), enqStatus = new Map();         // enqStatus: id -> { ok, motivo } (a revista foi liberada no servidor?)                              // id -> quando abordei (1 vez por minuto por pessoa)
   let abordado = null, enqRecebidos = [];                    // abordado = { de, nome, ate }
   function suspeitoPerto() {
     if (!souPolicia() || sala || barco || fute || pesca || !souId()) return null;
@@ -1010,7 +1010,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const nm = (nomesOn[m.de] && nomesOn[m.de].nome) || (typeof m.n === "string" ? m.n.slice(0, 20) : "Policial");
     abordado = { de: m.de, nome: nm, ate: agora + 90000 };
     atividade = { e: "🙌", ate: Infinity }; alvo = null; forcar = true;
-    if (logado()) sb.rpc("aceitar_enquadro", { p_policial: m.de }).then(() => { }, () => { });   // libera a revista da mochila (enquadro.sql)
+    if (logado()) sb.rpc("aceitar_enquadro", { p_policial: m.de }).then(({ data, error }) =>       // libera a revista da mochila (enquadro.sql) e avisa o policial
+      mandarVoz("enq-ok", { de: souId(), para: m.de, ok: !error && !!(data && data.ok), motivo: error ? "servidor" : data && data.motivo || "" }), () => { });
+    else mandarVoz("enq-ok", { de: souId(), para: m.de, ok: false, motivo: modoDemo() ? "demo" : "visitante" });
     avisar(`🚨 ENQUADRO! ${nm} está te abordando: mãos na cabeça 🙌`, 7000);
     refazerJanela = null;
     j2("🚨 ENQUADRO!", `${nm} (polícia em serviço) está te abordando. 🙌 Mãos na cabeça! É PROIBIDO RECUSAR ENQUADRO: você fica parado até ser liberado e a mochila pode ser revistada.`);
@@ -1041,6 +1043,9 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     ul.append(linha(`💼 Profissão: ${tx(d.prof) || "não informada"}${d.prof2 ? ` e ${tx(d.prof2)}` : ""}${d.cargo && d.cargo !== d.prof ? ` · cargo: ${tx(d.cargo)}` : ""}`, []));
     ul.append(linha(`🏘️ Bairro: ${tx(d.bairro) || "não mora na ilha"}`, []));
     if (d.veic) ul.append(linha(`🚗 Veículo: ${tx(d.veic)}`, []));
+    const st = enqStatus.get(m.de);
+    if (st && !st.ok && st.motivo !== "demo") ul.append(linha(st.motivo === "recente" ? "⚠️ A mochila dessa pessoa já foi revistada há menos de 10 minutos: não dá para apreender agora."
+      : st.motivo === "visitante" ? "⚠️ Essa pessoa é visitante (sem @): não dá para apreender." : "⚠️ O servidor não liberou a revista (o SQL do enquadro foi rodado?).", []));
     const moch = Array.isArray(d.mochila) ? d.mochila.slice(0, 30).filter(x => Array.isArray(x) && typeof x[0] === "string") : null;
     if (!moch) ul.append(linha(`🔍 Revista: ${(d.peixes | 0) ? `${d.peixes | 0} peixe(s)` : "nenhum peixe"}${lista.length ? ` · ${lista.join(", ")}` : ""}`, []));
     else {
@@ -1050,14 +1055,16 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     ul.append(linha("Tudo certo?", [["✅ Liberar", () => { mandarVoz("lib", { de: souId(), para: m.de }); $("janela2").hidden = true; avisar(`✅ ${nm} foi liberado(a). Bom trabalho, policial! 👮`, 3500); }]]));
   }
   async function apreender(alvoId, item, em, nm) {                // 11/12: o policial leva 1 unidade do item para a mochila dele (enquadro.sql)
+    const msg = t => { $("j2-erro").textContent = t; avisar(t, 4000); };   // aparece dentro da janela (o aviso do topo fica atrás dela)
+    msg("⏳ Apreendendo...");
     try {
       if (logado()) { const { data, error } = await sb.rpc("apreender_item", { p_alvo: alvoId, p_item: item }); if (error) throw error;
-        await lerMochila(); avisar(`🫳 Apreendido: ${em} ${item} de ${nm} (${data.levados}/5)`, 3500); }
-      else if (modoDemo()) { demoDar(item, em); await lerMochila(); avisar(`🫳 Apreendido: ${em} ${item} de ${nm}`, 3500); }
+        await lerMochila(); msg(`🫳 Apreendido: ${em} ${item} de ${nm} (${data.levados}/5) · foi para a sua mochila 🎒`); }
+      else if (modoDemo()) { demoDar(item, em); await lerMochila(); msg(`🫳 Apreendido: ${em} ${item} de ${nm} · foi para a sua mochila 🎒`); }
       else throw new Error("ENTRE");
       mandarVoz("apr", { de: souId(), para: alvoId, item: String(item).slice(0, 40), em: String(em).slice(0, 8) });
-    } catch (e) { const t = String(e && e.message || e);
-      avisar("⚠️ " + (t.includes("LIMITE") ? "Você já apreendeu 5 itens neste enquadro." : t.includes("SEM_ENQUADRO") ? "Esse enquadro já acabou (3 min) ou a pessoa não está no jogo com o @." : t.includes("MOCHILA") ? "Sua mochila está cheia." : t.includes("SEM_ITEM") ? "Ela não tem mais esse item." : t.includes("PROIBIDO") ? "Esse item não pode ser apreendido." : erroLoja(e)), 4500); }
+    } catch (e) { const t = String(e && e.message || e); console.warn("[apreender]", e);
+      msg("⚠️ " + (t.includes("LIMITE") ? "Você já apreendeu 5 itens neste enquadro." : t.includes("SEM_ENQUADRO") ? "Esse enquadro já acabou (3 min) ou a pessoa não está no jogo com o @." : t.includes("MOCHILA") ? "Sua mochila está cheia." : t.includes("SEM_ITEM") ? "Ela não tem mais esse item." : t.includes("PROIBIDO") ? "Esse item não pode ser apreendido." : t.includes("function") ? "O SQL do enquadro ainda não foi rodado no servidor." : erroLoja(e))); }
   }
   function aoApreendido(m) {
     if (!m || m.para !== souId() || !abordado || abordado.de !== m.de || typeof m.item !== "string") return;
@@ -1333,6 +1340,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
       .on("broadcast", { event: "doc" }, ({ payload: m }) => aoDocumento(m))
       .on("broadcast", { event: "lib" }, ({ payload: m }) => aoLiberado(m))
       .on("broadcast", { event: "apr" }, ({ payload: m }) => aoApreendido(m))
+      .on("broadcast", { event: "enq-ok" }, ({ payload: m }) => { if (m && m.para === souId() && idValido(m.de) && enqFeitos.has(m.de)) enqStatus.set(m.de, { ok: !!m.ok, motivo: String(m.motivo || "").slice(0, 20) }); })
       .on("broadcast", { event: "vela" }, ({ payload: m }) => { if (m && typeof m.s === "string" && Number.isInteger(m.i) && m.i >= 0 && m.i < 8 && (window.SALAS || {})[m.s]) velasAcesas[m.s + m.i] = performance.now() + 120000; })
       .on("broadcast", { event: "est" }, ({ payload: m }) => aoEstado(m))
       .on("broadcast", { event: "chute" }, ({ payload: m }) => aoChute(m))
