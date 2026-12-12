@@ -428,7 +428,7 @@
         { x: 13, y: 23, r: 6, acao: "bo", txt: "📋 Registrar um B.O." },
         { x: 32, y: 24, r: 6, acao: "cela", txt: "🚔 Entrar na cela (de brincadeira)" },
         { x: 46, y: 22, r: 8, acao: "sair_cela", txt: "🔓 Pagar a fiança e sair" },
-        { x: 21, y: 34, r: 6, acao: "deposito", txt: "🗃️ Depósito de apreensões (retirar seus itens)" },
+        { x: 21, y: 34, r: 6, acao: "deposito", txt: "🗃️ Depósito e multas (pagar multas e retirar itens)" },
         { x: 28, y: 16, r: 6, acao: "presos", soJuninho: 1, txt: "🔑 Presos: soltar (moderação)" },
       ],
     },
@@ -679,7 +679,6 @@
     ["academia", "🏋️ Academia particular", 400, "treinar 1 minuto = salário +10% por 30 minutos"],
     ["escritorio", "💻 Escritório", 800, "trabalhe em casa com o salário da sua profissão"],
     // 11/12: andares sob medida do prédio do Fernando (projeto dele), 2.000 cada, só para ele
-    ["escola_musica", "🎵 Escola de Música", 2000, "a sua escola (aulas, microfone ao vivo) neste andar"],
     ["galpao", "📦 Galpão de equipamentos", 2000, "estantes de iluminação, LED, som, estruturas e efeitos, com balcão para comprar equipamentos"],
     ["escritorio_fe", "🎛️ Escritório do Produtor", 2000, "mesa com monitores, agenda de shows, sala de reunião; trabalhe com o salário da sua profissão"],
     ["casa_fe", "🏡 Casa do Fernando", 2000, "a sua casa: sala com sofá e TV, quarto, violão, teclado e vitrola"],

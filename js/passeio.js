@@ -2215,7 +2215,7 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
         return;
       case "casa_dono": { const ins = sala.dono, nm = (porInsta[ins] || {}).nome || "Fernando", an = andaresDe[ins] || {};
         const ne = Object.keys(an).find(k => an[k] === "escola_musica");             // prédio com a escola num andar: abre o elevador
-        sala.casa = sala.casa || { insta: ins, nome: nm, andar: ne && maxAndar(ins) >= +ne ? +ne : -1, tipo: "escola_musica" };   // 11/12: sempre abre o elevador
+        sala.casa = sala.casa || { insta: ins, nome: nm, andar: ne && maxAndar(ins) >= +ne ? +ne : ins === FERNANDO ? 0 : -1, tipo: "escola_musica" };   // 11/12: sempre abre o elevador
         return abrirElevador(); }
       case "reformar": return abrirReforma();
       case "convidar": return abrirConvites();
@@ -4527,11 +4527,11 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
   const maxAndar = ins => { const nv = niveis[ins] || 1; return nv >= 3 ? 4 : nv === 2 ? 1 : 0; };
   function irAndar(ins, nomeDono, n, novo) {
     const tipo = n === 0 ? "terreo" : (andaresDe[ins] || {})[n] || "obra", base = ANDARES[tipo];
-    if (tipo === "escola_musica" && SALAS.musica) {                                // 11/12: a Escola de Música é um andar do prédio do Fernando
+    if ((tipo === "escola_musica" || (n === 0 && ins === FERNANDO)) && SALAS.musica) {   // o térreo do prédio do Fernando É a Escola de Música                                // 11/12: a Escola de Música é um andar do prédio do Fernando
       const mundo = novo || !sala ? { x: pos.x, y: pos.y } : sala.mundo, def = SALAS.musica;
       sala = { id: "musica", def, lugar: "", dono: FERNANDO, casa: { insta: ins, nome: nomeDono, andar: n, tipo }, mundo };
       pos = { x: 10, y: 40 }; alvo = null; dirigindo = false; sentado = null; atividade = null; aulaT = null; treinoT = null; arcade = null; forcar = true;
-      return avisar(`🛗 ${n}º andar: 🎵 Escola de Música`, 2500); }
+      return avisar(n === 0 ? "🎵 Térreo: Escola de Música" : `🛗 ${n}º andar: 🎵 Escola de Música`, 2500); }
     if (!base) return;
     const def = { ...base, nome: (n === 0 ? base.nome : `${n}º andar · ${base.nome}`) + ` de ${nomeDono}` };
     const mundo = novo || !sala ? { x: pos.x, y: pos.y } : sala.mundo;
@@ -4546,16 +4546,18 @@ if (window.top !== window.self) window.top.location = window.self.location.href;
     const ul = $("j2-lista"); ul.replaceChildren();
     for (let n = 0; n <= mx; n++) {
       const t = n === 0 ? "terreo" : (andaresDe[c.insta] || {})[n] || "obra", info = TIPOS_ANDAR.find(x => x[0] === t);
-      const rot = n === 0 ? "🏠 Térreo · Sala de estar" : `${n}º andar · ${info ? info[1] : "🏗️ em obra"}`;
-      ul.append(linha(rot + (n === c.andar ? " (você está aqui)" : ""), n === c.andar ? [] : [["Ir", () => { $("janela2").hidden = true; irAndar(c.insta, c.nome, n); }]]));
+      const rot = n === 0 ? (c.insta === FERNANDO && SALAS.musica ? "🏠 Térreo · 🎵 Escola de Música" : "🏠 Térreo · Sala de estar") : `${n}º andar · ${info ? info[1] : "🏗️ em obra"}`;
+      const bts = n === c.andar ? [] : [["Ir", () => { $("janela2").hidden = true; irAndar(c.insta, c.nome, n); }]];
+      if (n > 0 && c.insta === meuInsta()) bts.push([t === "obra" ? "🏗️ Construir" : "🔁 Trocar", () => abrirReforma(n)]);   // 11/12: comprar o andar direto do elevador
+      ul.append(linha(rot + (n === c.andar ? " (você está aqui)" : ""), bts));
     }
   }
-  function abrirReforma() {
-    const c = sala.casa; refazerJanela = abrirReforma;
+  function abrirReforma(nAndar) {
+    const c = { ...sala.casa, andar: typeof nAndar === "number" ? nAndar : sala.casa.andar }; refazerJanela = () => abrirReforma(c.andar);
     j2(`🏗️ Reformar o ${c.andar}º andar`, "Escolha o que vai ter neste andar. Dá para trocar depois (pagando a nova reforma). O dinheiro da reforma sai de circulação.");
     const ul = $("j2-lista"); ul.replaceChildren();
     const EXC = window.ANDAR_EXCLUSIVO || {};
-    for (const [tipo, nome, preco, desc] of TIPOS_ANDAR.filter(t => !EXC[t[0]] || EXC[t[0]] === c.insta)) ul.append(linha(`${nome} · ${preco} 🪙 — ${desc}`, [["Construir", async () => {
+    for (const [tipo, nome, preco, desc] of TIPOS_ANDAR.filter(t => !EXC[t[0]] || EXC[t[0]] === c.insta).sort((a, b) => !!EXC[b[0]] - !!EXC[a[0]])) ul.append(linha(`${nome} · ${preco} 🪙 — ${desc}`, [["Construir", async () => {
       if (!confirm(`Construir ${nome} no ${c.andar}º andar por ${preco} 🪙?`)) return;
       if (logado()) { const { data, error } = await sb.rpc("reformar_andar", { p_andar: c.andar, p_tipo: tipo }); if (error) throw new Error(erroAndar(error)); moedas = Number(data.moedas); }
       else if (modoDemo()) { if (moedas < preco) throw new Error("SEM_MOEDAS"); moedas -= preco; localStorage.setItem("ilha_moedas_demo", moedas);
