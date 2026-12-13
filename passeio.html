@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://jzejikkxjgrjzijqvycg.supabase.co wss://jzejikkxjgrjzijqvycg.supabase.co; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://video.blender.org; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e122c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Ilha Pixel">
+<link rel="apple-touch-icon" href="app-192.png">
+<title>Ilha Pixel · Passeio pela ilha</title>
+<link rel="icon" href="icone.png">
+<style>
+  :root { --fundo: #0b0d1c; --painel: #14182ee6; --borda: #2a3058; --texto: #eef0ff; --fraco: #9aa0c8; --ouro: #ffcd50; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--fundo); color: var(--texto);
+    font-family: ui-monospace, Consolas, "Courier New", monospace; touch-action: none; -webkit-user-select: none; user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; image-rendering: pixelated; display: block; }
+  .barra { position: fixed; left: 8px; right: 8px; top: 8px; display: flex; gap: 6px; align-items: center; z-index: 2; }
+  .barra a, .bt { background: var(--painel); color: var(--ouro); border: 2px solid var(--ouro); padding: 7px 10px;
+    font: inherit; font-size: 13px; font-weight: bold; text-decoration: none; cursor: pointer; }
+  .barra .eu { color: var(--texto); font: inherit; font-size: 12px; cursor: pointer; margin-left: auto; background: var(--painel); border: 2px solid var(--borda); padding: 7px 10px; font-size: 12px; max-width: 45vw;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #info { position: fixed; left: 50%; transform: translateX(-50%); top: 52px; background: var(--painel); border: 2px solid var(--ouro);
+    padding: 7px 12px; font-size: 13px; text-align: center; z-index: 2; max-width: 86vw; }
+  #info:empty { display: none; }
+  .janela select { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; font-size: 16px; background: #0b0d1c; color: var(--texto); border: 2px solid var(--borda); margin: 4px 0 10px; }
+  .bt.verde { border-color: #5abe6e; color: #8ff0a0; }
+  .senha-box { border: 2px dashed var(--ouro); padding: 8px 10px; margin: 8px 0; }
+  .senha-box.ok { border-color: #5abe6e; }
+  .caixa input[type=password] { margin-top: 6px; }
+  .acoes { position: fixed; left: 50%; transform: translateX(-50%); bottom: 200px; z-index: 2; display: flex; flex-direction: column; gap: 8px; align-items: center; width: max-content; max-width: 92vw; }
+  .acoes .bt { font-size: 15px; padding: 10px 16px; }
+  @media (orientation: portrait) and (max-width: 700px) {   /* celular em pé: barra de cima cabe na tela (quebra em 2 linhas se precisar) */
+    .barra { flex-wrap: wrap; gap: 5px; top: max(8px, env(safe-area-inset-top)); }
+    .barra a, .barra .bt { padding: 6px 8px; font-size: 13px; white-space: nowrap; }
+    .barra .tx { display: none; }
+    .barra .eu { max-width: 62vw; }
+    #info { top: 98px; }
+  }
+  @media (orientation: portrait) {     /* em pé: botões de ação lado a lado, pequenos e numa linha só (não cobrem o boneco) */
+    .acoes { flex-direction: row; flex-wrap: wrap-reverse; justify-content: center; align-items: flex-end; gap: 6px; width: 96vw; max-width: 96vw; }
+    .acoes .bt { font-size: 13px; padding: 7px 10px; white-space: nowrap; max-width: 94vw; overflow: hidden; text-overflow: ellipsis; }
+  }
+  #pescar { border-color: #6ec8ff; color: #9ad8ff; } #trabalhar { border-color: #78dc78; color: #a0f0a0; }
+  #hud { position: fixed; left: 14px; bottom: 176px; z-index: 2; background: var(--painel); border: 2px solid var(--borda); padding: 4px 8px; font-size: 13px; }
+  .dpad { position: fixed; left: 14px; bottom: 18px; width: 150px; height: 150px; z-index: 2; }
+  .joyzona { position: fixed; left: 0; bottom: 0; width: 50vw; height: 46vh; z-index: 1; touch-action: none; }
+  .joy { position: fixed; left: 26px; bottom: 44px; width: 128px; height: 128px; border-radius: 50%; z-index: 1; pointer-events: none;
+    background: radial-gradient(circle, #14182e88 0 55%, #14182ebb 56%); border: 3px solid #ffcd5088; box-sizing: border-box; }
+  .joy-p { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #ffe08a, #ffcd50 55%, #c9962a); border: 2px solid #14182e; box-shadow: 0 3px 8px #0008; }
+  .joy.on { border-color: #ffcd50; }
+  body.toque .dpad { display: none; }
+  .dpad button { position: absolute; width: 50px; height: 50px; background: var(--painel); color: var(--texto); border: 2px solid var(--borda);
+    font-size: 20px; touch-action: none; }
+  .dpad button:active, .dpad button.on { border-color: var(--ouro); color: var(--ouro); }
+  .cores { position: fixed; right: 12px; bottom: 18px; z-index: 2; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .cores .linha { display: flex; gap: 5px; flex-wrap: wrap; max-width: 130px; justify-content: flex-end; }
+  .cores .c { width: 26px; height: 26px; border: 2px solid var(--borda); cursor: pointer; padding: 0; }
+  .cores .linha { display: none; } .cores.aberta .linha { display: flex; }          /* paleta recolhida: abre no 👕 */
+  .cores .rotulo-roupa { font-size: 12px !important; padding: 4px 8px !important; color: var(--texto) !important; border-color: var(--borda) !important; }
+  #hud { white-space: nowrap; max-width: calc(100vw - 28px); overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+  .dica { display: none; position: fixed; right: 12px; bottom: 165px; z-index: 2; color: var(--fraco); font-size: 11px; text-align: right; max-width: 46vw; }
+  .janela { position: fixed; inset: 0; background: #000a; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 12px; }
+  .janela[hidden] { display: none; }
+  .janela .caixa { position: relative; background: #14182e; border: 3px solid var(--ouro); padding: 16px; max-width: 420px; width: 100%; font-size: 14px; line-height: 1.5; max-height: 90vh; overflow: auto; }
+  .janela h2 { color: var(--ouro); font-size: 17px; margin: 0 0 8px; }
+  .janela input { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; font-size: 16px; background: #0b0d1c; color: var(--texto); border: 2px solid var(--borda); margin: 4px 0 10px; }
+  .janela .bt { display: inline-block; margin: 4px 0; }
+  .janela .sec { color: var(--fraco); border-color: var(--borda); }
+  .janela .fechar { position: absolute; right: 8px; top: 8px; padding: 4px 9px; }
+  .codigo { font-size: 30px; color: var(--ouro); font-weight: bold; letter-spacing: 2px; text-align: center; margin: 8px 0; -webkit-user-select: text; user-select: text; }
+  .erro, .aviso { color: #ff7a7a; } .mini { color: var(--fraco); font-size: 11px; margin-top: 12px; }
+  #carinho { border-color: #ff7aa0; color: #ff9ab8; }
+  .itens { list-style: none; padding: 0; margin: 0; }
+  .itens li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--borda); }
+  .itens .bts { display: flex; gap: 4px; flex-shrink: 0; }
+  .mini-bt { font-size: 12px !important; padding: 5px 8px !important; }
+  #loja { border-color: #ffb050; color: #ffc878; } #vender { border-color: #6ec8ff; color: #9ad8ff; } #colher { border-color: #8cd860; color: #b4f08c; } #pombo, #entregar { border-color: #b0b0c8; color: #d8d8f0; } #reciclar { border-color: #78c878; color: #a8f0a8; } #dirigir { border-color: #ff9a50; color: #ffc090; } #casa { border-color: #ffcd50; color: #ffe090; }
+  #entrar, #sair { border-color: #c8a0ff; color: #dcc4ff; } #sala-acao { border-color: #ff9ad0; color: #ffc0e0; } #obra { border-color: #f0a030; color: #ffc870; } #entrega { border-color: #e8781e; color: #ffb070; } #mic, #telao-mic { border-color: #ff4a8a; color: #ffa0c8; } #ouvir, #kar-ver { border-color: #4af0e8; color: #a0fff8; } #fute { border-color: #f4e060; color: #fff0a0; } #surf { border-color: #4af0e8; color: #a0fff8; }
+  #pa { border-color: #bfe8ff; color: #e8f8ff; background: #1a3050; } #resgate-neve { border-color: #ffd23a; color: #fff0a0; background: #1a3050; } #cortar, #quebrar { border-color: #c8a060; color: #ffe0a0; background: #3a2810; } #obra-tn { border-color: #c8a060; color: #ffe0a0; background: #3a2810; font-weight: bold; } #voltar-tn, #embarcar-tn { border-color: #4af0e8; color: #a0fff8; background: #10304a; font-weight: bold; }
+  #trav { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+  .trav-topo { position: absolute; left: 50%; transform: translateX(-50%); width: min(560px, 94vw); top: 92px; background: #0a0e24d0; border: 1px solid #ffd23a; border-radius: 8px; padding: 6px 8px; text-align: center; color: #fff; font: bold 13px ui-monospace, monospace; text-shadow: 0 2px 0 #000; }
+  .trav-bar { height: 12px; border: 1px solid #ffd23a; border-radius: 6px; background: #0008; margin: 6px auto; max-width: 520px; overflow: hidden; }
+  #trav-barra { height: 100%; width: 0; background: linear-gradient(90deg, #4af0e8, #ffd23a); }
+  #trav-dica { font-weight: normal; font-size: 11px; opacity: 0.9; }
+  .trav-bts { position: absolute; left: 0; right: 0; bottom: 150px; display: flex; justify-content: center; gap: 10px; pointer-events: auto; }
+  .trav-bts .bt { font-size: 14px; padding: 10px 14px; background: #0009; } #trav-esq, #trav-dir { font-size: 22px; min-width: 64px; }
+  #prefeito { border-color: #ffd23a; color: #fff0a0; background: #2a2410; }
+  .xp-voa { position: fixed; left: 50%; top: 42%; transform: translateX(-50%); color: #ffe070; font: bold 18px ui-monospace, monospace; text-shadow: 0 2px 0 #000, 0 0 8px #a07000; pointer-events: none; z-index: 61; animation: xp-sobe 1.4s ease-out forwards; }
+  @keyframes xp-sobe { from { opacity: 1; margin-top: 0; } to { opacity: 0; margin-top: -60px; } }
+  .barra-xp { height: 12px; background: #2a2a3a; border: 1px solid #ffd23a; border-radius: 6px; overflow: hidden; margin: 4px 0 8px; }
+  .barra-xp div { height: 100%; background: linear-gradient(90deg, #f0a020, #ffe070); }
+  li.quiz { display: block; padding: 6px 2px; } li.quiz select { width: 100%; margin-top: 4px; font: inherit; background: #10121e; color: #fff; border: 1px solid #ffd23a; padding: 4px; }
+  .passaporte .e { font-size: 80px; } .passaporte .n { font-size: 20px; }
+  #patins { border-color: #9ad8ff; color: #d8f2ff; background: #18364e; } #trator { border-color: #f08a20; color: #ffd090; background: #3a2010; }
+  #presente { border-color: #ffd23a; color: #fff0a0; background: #5a1a1a; font-weight: bold; animation: pisca-presente 0.8s infinite alternate; }
+  @keyframes pisca-presente { from { box-shadow: 0 0 4px #ffd23a; } to { box-shadow: 0 0 18px #ffd23a; } }
+  .confete { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+  .confete span { position: absolute; top: -40px; animation: cai-confete 3.2s ease-in forwards; }
+  @keyframes cai-confete { to { transform: translateY(110vh) rotate(540deg); } }
+  .premio-presente { text-align: center; padding: 10px 4px 14px; }
+  .premio-presente .e { font-size: 72px; line-height: 1.1; animation: pula-premio 0.9s ease-out; }
+  .premio-presente .n { font-size: 18px; color: #ffd23a; margin-top: 6px; font-weight: bold; }
+  .premio-presente .d { font-size: 12px; color: #e8e0c8; margin-top: 6px; }
+  @keyframes pula-premio { 0% { transform: scale(0.2) rotate(-20deg); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+  .emos { position: fixed; right: 8px; bottom: 215px; z-index: 2; display: flex; flex-direction: column; gap: 4px; }
+  .emos[hidden] { display: none; }
+  .emos .emo { font-size: 16px; padding: 3px 6px; border-color: var(--borda); }
+  body.jogando .dpad, body.jogando .joy, body.jogando .joyzona, body.jogando .cores, body.jogando #hud, body.jogando .emos, body.jogando #info { display: none !important; }
+  body.jogando .acoes { bottom: 16px; }
+  @media (orientation: landscape) {     /* no estádio (tela deitada/PC): botões numa linha fina no rodapé, longe do campo */
+    body.no-estadio .acoes { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 6px; bottom: 10px !important; max-width: 70vw; }
+    body.no-estadio .acoes .bt { font-size: 12px; padding: 6px 10px; opacity: 0.92; }
+  }
+  .janela .telao { max-width: 760px; background: #000; }
+  .video { position: relative; padding-top: 56.25%; background: #000; border: 2px solid var(--borda); }
+  .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #tela3d[hidden], .cam3d[hidden], #b-3d[hidden] { display: none; }
+  #b-3d { color: #9ad8ff; border-color: #6ec8ff; padding: 7px 7px; }
+  .cam3d { position: fixed; right: 8px; top: 96px; z-index: 2; display: flex; flex-direction: column; gap: 5px; }
+  .cam3d .bt { padding: 4px 9px; font-size: 16px; border-color: var(--borda); color: var(--texto); }
+  body.jogando .cam3d { display: none; }
+  .zap { display: block; text-align: center; margin-top: 12px; border-color: #25d366 !important; color: #5ee88e !important; }
+  /* ---------- celular DEITADO (tela baixinha): tudo menor e nas bordas, o meio fica livre para ver o boneco ---------- */
+  @media (orientation: landscape) and (max-height: 520px) {
+    .barra { top: 4px; left: max(6px, env(safe-area-inset-left)); right: max(6px, env(safe-area-inset-right)); gap: 4px; }
+    .barra a, .barra .bt { padding: 3px 7px; font-size: 11px; border-width: 1px; }
+    .barra .eu { padding: 3px 8px; font-size: 11px; border-width: 1px; max-width: 28vw; }
+    #info { top: 34px; font-size: 11px; padding: 3px 10px; max-width: 46vw; border-width: 1px; }
+    .acoes { left: auto; right: max(56px, calc(env(safe-area-inset-right) + 50px)); transform: none; bottom: 8px; top: auto; gap: 4px; align-items: flex-end; max-width: 40vw; }
+    .acoes .bt { font-size: 12px; padding: 6px 10px; border-width: 1px; }
+    #hud { left: max(8px, env(safe-area-inset-left)); bottom: 124px; font-size: 11px; padding: 2px 6px; border-width: 1px; }
+    .dpad { left: max(10px, env(safe-area-inset-left)); bottom: 8px; transform: scale(0.72); transform-origin: left bottom; }
+    .joyzona { width: 44vw; height: 80vh; }
+    .joy { left: max(30px, env(safe-area-inset-left)); bottom: 34px; width: 112px; height: 112px; }
+    .cores { right: max(6px, env(safe-area-inset-right)); bottom: 8px; }
+    .cores .fraco, .cores .linha, .cores .rotulo-roupa, .cores.aberta .linha { display: none !important; }   /* as cores de roupa ficam só no celular em pé (o 🎲 continua) */
+    #visual { font-size: 0 !important; padding: 4px 7px !important; } #visual::before { content: "🎲"; font-size: 15px; }
+    .emos { right: max(6px, env(safe-area-inset-right)); bottom: 48px; flex-direction: column; gap: 3px; }
+    .emos .emo { font-size: 13px; padding: 1px 4px; }
+    .cam3d { right: auto; left: max(8px, env(safe-area-inset-left)); top: 34px; flex-direction: row; gap: 4px; }
+    .cam3d .bt { padding: 2px 7px; font-size: 13px; border-width: 1px; }
+    .janela .caixa { max-height: 94vh; padding: 10px 14px; font-size: 13px; }
+    body.jogando .acoes { bottom: 8px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="tela3d" hidden></canvas>
+<canvas id="tela"></canvas>
+<div class="cam3d" id="cam3d" hidden><button class="bt" id="c-esq" title="Girar a câmera">⟲</button><button class="bt" id="c-dir" title="Girar a câmera">⟳</button><button class="bt" id="c-mais" title="Aproximar">＋</button><button class="bt" id="c-menos" title="Afastar">－</button></div>
+<div class="barra">
+  <a href="./" title="Mapa">🗺️<span class="tx"> MAPA</span></a><a href="forum.html" title="Fórum">💬<span class="tx"> FÓRUM</span></a><a href="https://docs.google.com/forms/d/e/1FAIpQLSfxFLkMwgvqAb3BQZqD4GaMS6HicBHBYbwc55ydf0VSCYIlYQ/viewform" target="_blank" rel="noopener" title="Mande sua sugestão para a ilha">💡</a><button class="bt" data-app="1" title="Instalar o app da ilha">📲</button><button class="bt" id="b-mochila" title="Mochila">🎒</button><button class="bt" id="b-ranking" title="Ranking">🏆</button><button class="bt" id="b-missoes" title="Missões do dia">📋</button><button class="bt" id="b-presentes" title="Caça aos Presentes de Natal">🎁</button><button class="bt" id="b-passaporte" title="Nível e Campanha do Passaporte">🛂</button><button class="bt" id="b-lugares" title="Mapa dos lugares">🧭</button><button class="bt" id="b-3d" title="Ver a ilha em 3D (ou voltar ao 2D)" hidden>🧊3D</button>
+  <button class="eu" id="meu"><span id="eu">🚶 Visitante</span> · 🔗</button>
+</div>
+<div id="info"></div>
+<div class="janela" id="janela" hidden>
+  <div class="caixa">
+    <button class="bt fechar" id="fechar">✕</button>
+    <h2>🔗 MEU BONECO</h2>
+    <div id="b-entrar">
+      <p>Já é morador? Digite o seu <b>@ do Instagram</b> e entre na hora! O boneco já vem com o seu nome e a sua profissão 🚶</p>
+      <input id="insta-rapido" placeholder="@seu_instagram" autocomplete="username" autocapitalize="off">
+      <input id="senha-rapido" type="password" placeholder="🔑 sua senha (se já criou)" autocomplete="current-password">
+      <p class="mini">Já criou senha? Com o @ e a senha você entra em <b>qualquer celular ou navegador</b> e o seu boneco vem junto. Primeira vez? Deixe a senha em branco.</p>
+      <button class="bt" id="entrar-rapido">🚶 ENTRAR COM MEU @</button>
+      <p class="erro" id="erro-rapido"></p>
+      <button class="bt verde" id="abrir-cadastro">🏠 AINDA NÃO MORO NA ILHA: QUERO ME CADASTRAR</button>
+      <p class="mini">Prefere entrar com o Google? <a href="forum.html" style="color:var(--ouro)">Entrar pelo fórum</a></p>
+    </div>
+    <div id="b-cadastro" hidden>
+      <p>🏠 <b>Venha morar na Ilha Pixel!</b> Você ganha uma casa no bairro que escolher, um boneco com o seu nome e já pode trabalhar e ganhar moedas.</p>
+      <input id="cad-insta" placeholder="@ do seu Instagram" autocomplete="username" autocapitalize="off">
+      <input id="cad-nome" placeholder="seu nome (aparece em cima do boneco)" maxlength="20">
+      <select id="cad-prof"></select>
+      <select id="cad-prof2"></select>
+      <p class="mini">Pode escolher até 2 profissões: você trabalha e ganha salário no lugar de cada uma.</p>
+      <select id="cad-bairro"></select>
+      <input id="cad-senha" type="password" placeholder="🔑 crie uma senha (mínimo 4)" autocomplete="new-password">
+      <button class="bt" id="cad-enviar">🏠 QUERO MORAR NA ILHA</button>
+      <p class="erro" id="cad-erro"></p>
+      <p class="mini">Com o @ e a senha você entra de qualquer celular. Comente no último episódio do @ilhapixel para aparecer no próximo vídeo! <a href="#" id="cad-voltar" style="color:var(--ouro)">voltar</a></p>
+    </div>
+    <div id="b-pedir" hidden>
+      <p id="recusado" class="aviso" hidden>Seu último pedido foi recusado. Confira o @ e tente de novo.</p>
+      <p>Escolha o seu morador: digite o seu <b>@ do Instagram</b> (o mesmo que comentou no @ilhapixel). O boneco já funciona na hora! 🚶</p>
+      <input id="insta" placeholder="@seu_instagram" autocomplete="username" autocapitalize="off">
+      <input id="senha-pedir" type="password" placeholder="🔑 sua senha (se já criou)" autocomplete="current-password">
+      <button class="bt" id="pedir">🚶 ATIVAR MEU BONECO</button>
+      <p class="erro" id="erro-pedido"></p>
+    </div>
+    <div id="b-pendente" hidden>
+      <p>Pedido feito para <b id="pend-insta"></b>. Seu código é:</p>
+      <div class="codigo" id="codigo"></div>
+      <button class="bt" id="copiar">📋 copiar código</button>
+      <ol>
+        <li>Coloque esse código na <b>bio do seu Instagram</b>, <b>ou</b> mande o código no <b>grupo do WhatsApp</b> da ilha, na <b>aba Geral</b> (link na bio do @ilhapixel).</li>
+        <li>A moderação confere e aprova. Aí seu boneco aparece com seu nome!</li>
+        <li>Depois de aprovado, pode tirar o código da bio.</li>
+      </ol>
+      <button class="bt sec" id="cancelar">cancelar pedido</button>
+    </div>
+    <div id="b-ok" hidden>
+      <p>✅ Boneco ligado a <b id="ok-insta"></b>. Agora você passeia com seu nome de morador, trabalha e ganha moedas!</p>
+      <p id="ok-trab"></p>
+      <div id="senha-box" class="senha-box">
+        <p id="senha-txt"></p>
+        <input id="nova-senha" type="password" placeholder="🔑 nova senha (mínimo 4)" autocomplete="new-password">
+        <button class="bt" id="salvar-senha">🔑 SALVAR SENHA</button>
+        <p class="erro" id="erro-senha"></p>
+      </div>
+    </div>
+    <a class="bt zap" href="https://chat.whatsapp.com/HRYWUnSzxkO5TVKkVlkvO3" target="_blank" rel="noopener">💬 ENTRAR NO GRUPO DO WHATSAPP</a>
+    <p class="mini">Use só o seu próprio @. Se alguém pegar o boneco de outra pessoa, a moderação desfaz e pode banir.</p>
+  </div>
+</div>
+<div class="janela" id="telao" hidden>
+  <div class="caixa telao">
+    <button class="bt fechar" id="fechar-telao">✕</button>
+    <h2 id="telao-titulo"></h2>
+    <div class="video"><iframe id="telao-frame" title="Telão" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    <p class="mini" id="telao-rodape"></p>
+    <button class="bt" id="telao-mic" hidden>🎙️ Cantar AO VIVO (microfone)</button>
+  </div>
+</div>
+<div class="acoes">
+  <button class="bt" id="entrar" hidden></button>
+  <button class="bt" id="sala-acao" hidden></button>
+  <button class="bt" id="obra" hidden></button>
+  <button class="bt" id="entrega" hidden></button>
+  <button class="bt" id="fute" hidden></button>
+  <button class="bt" id="surf" hidden></button>
+  <button class="bt" id="presente" hidden></button>
+  <button class="bt" id="pa" hidden></button>
+  <button class="bt" id="resgate-neve" hidden></button>
+  <button class="bt" id="trator" hidden></button>
+  <button class="bt" id="patins" hidden></button>
+  <button class="bt" id="prefeito" hidden></button>
+  <button class="bt" id="cortar" hidden></button>
+  <button class="bt" id="quebrar" hidden></button>
+  <button class="bt" id="embarcar-tn" hidden></button>
+  <button class="bt" id="obra-tn" hidden></button>
+  <button class="bt" id="voltar-tn" hidden>⛴️ Voltar para a Ilha Pixel (travessia)</button>
+  <button class="bt" id="placa-tn" hidden>📋 Obras de Terra Nova</button>
+  <button class="bt" id="trabalhar" hidden></button>
+  <button class="bt" id="pescar" hidden>🎣 Pescar</button>
+  <button class="bt" id="loja" hidden></button>
+  <button class="bt" id="atm" hidden>🏧 Usar o caixa eletrônico</button>
+  <button class="bt" id="urna" hidden>🗳️ Urna da eleição</button>
+  <button class="bt" id="vender" hidden>🐟 Vender peixes</button>
+  <button class="bt" id="lojapesca" hidden>🛒 Loja de pesca: barcos, varas e iscas</button>
+  <button class="bt" id="embarcar" hidden></button>
+  <button class="bt" id="desembarcar" hidden>🏝️ Descer da traineira</button>
+  <button class="bt" id="radio" hidden></button>
+  <button class="bt" id="abordar" hidden></button>
+  <button class="bt" id="mostrardoc" hidden></button>
+  <button class="bt" id="prender" hidden></button>
+  <button class="bt" id="trocar-viatura" hidden></button>
+  <button class="bt" id="fianca" hidden></button>
+  <button class="bt" id="colher" hidden></button>
+  <button class="bt" id="pombo" hidden>🐦 Capturar pombo</button>
+  <button class="bt" id="reciclar" hidden></button>
+  <button class="bt" id="dirigir" hidden></button>
+  <button class="bt" id="casa" hidden></button>
+  <button class="bt" id="entregar" hidden></button>
+  <button class="bt" id="carinho" hidden></button>
+  <button class="bt" id="acao" hidden></button>
+  <button class="bt" id="cctv" hidden>✕ Sair das câmeras</button>
+  <button class="bt" id="arcade-sair" hidden>✕ Sair do fliperama</button>
+  <button class="bt" id="mic" hidden></button>
+  <button class="bt" id="ouvir" hidden></button>
+  <button class="bt" id="kar-ver" hidden></button>
+  <button class="bt" id="ola" hidden>🌊 Puxar a OLA</button>
+  <button class="bt" id="sair" hidden>🚪 Sair</button>
+</div>
+<div id="hud"></div>
+<div class="emos" id="emos" hidden></div>
+<div id="trav" hidden>
+  <div class="trav-topo"><div id="trav-info"></div><div class="trav-bar"><div id="trav-barra"></div></div><div id="trav-dica"></div></div>
+  <div class="trav-bts"><button class="bt" id="trav-auto"></button></div></div>
+<div class="janela" id="janela2" hidden>
+  <div class="caixa">
+    <button class="bt fechar" id="fechar2">✕</button>
+    <h2 id="j2-titulo"></h2>
+    <div class="mini" id="j2-moedas" style="margin:0 0 8px"></div>
+    <ul class="itens" id="j2-lista"></ul>
+    <p class="erro" id="j2-erro"></p>
+    <p class="mini" id="j2-rodape"></p>
+  </div>
+</div>
+<div class="dpad">
+  <button data-d="0,-1" style="left:50px;top:0">▲</button>
+  <button data-d="-1,0" style="left:0;top:50px">◀</button>
+  <button data-d="1,0" style="left:100px;top:50px">▶</button>
+  <button data-d="0,1" style="left:50px;top:100px">▼</button>
+</div>
+<div class="joyzona" id="joyz" hidden></div><div class="joy" id="joy" hidden><div class="joy-p" id="joy-p"></div></div>
+<div class="dica">Toque no mapa para andar · ⛵ barco na praia · 🎣 pesca em toda beira d'água e de barco</div>
+<div class="cores">
+  <div class="fraco" style="font-size:11px;color:var(--fraco)">roupa</div>
+  <div class="linha" id="cores"></div>
+  <button class="bt" id="visual" style="font-size:12px;padding:5px 8px">🎲 trocar visual</button>
+  <button class="bt" id="guarda" style="font-size:12px;padding:5px 8px">🪞 guarda-roupa</button>
+</div>
+<script src="js/supabase-2.119.2.js"></script>
+<script src="js/salas.js?v=28"></script>
+<script src="js/ilha3d.js?v=51"></script>
+<script src="js/passeio.js?v=175"></script>
+<script src="js/app.js?v=1"></script>
+</body>
+</html>
