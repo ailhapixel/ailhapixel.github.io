@@ -110,7 +110,17 @@
   @keyframes pula-premio { 0% { transform: scale(0.2) rotate(-20deg); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
   .emos { position: fixed; right: 8px; bottom: 215px; z-index: 2; display: flex; flex-direction: column; gap: 4px; }
   .emos[hidden] { display: none; }
-  .emos .emo { font-size: 16px; padding: 3px 6px; border-color: var(--borda); }
+  .emos { align-items: flex-end; }
+  #chat-bt { font-size: 13px; padding: 4px 9px; }
+  #chat-bt.novo { border-color: #ffcd50; color: #ffcd50; }
+  #chat-caixa { width: min(300px, 72vw); background: #08080ef0; border: 2px solid var(--borda); padding: 6px; }
+  #chat-caixa[hidden] { display: none; }
+  #chat-log { max-height: 170px; overflow-y: auto; font-size: 12px; line-height: 1.35; color: #eef0ff; margin-bottom: 5px; overflow-wrap: anywhere; }
+  #chat-log div { padding: 1px 0; } #chat-log b { color: #ffcd50; } #chat-log .eu b { color: #7fe08a; } #chat-log .vazio { color: #a8a8c0; }
+  #chat-log button { background: none; border: 0; color: #ff8080; cursor: pointer; font-size: 11px; padding: 0 2px; }
+  #chat-form { display: flex; gap: 4px; margin: 0; }
+  #chat-txt { flex: 1; min-width: 0; font: 13px ui-monospace, Consolas, monospace; background: #15151f; color: #fff; border: 1px solid var(--borda); padding: 5px; }
+  #chat-env { padding: 3px 9px; }
   body.jogando .dpad, body.jogando .joy, body.jogando .joyzona, body.jogando .cores, body.jogando #hud, body.jogando .emos, body.jogando #info { display: none !important; }
   body.jogando .acoes { bottom: 16px; }
   @media (orientation: landscape) {     /* no estádio (tela deitada/PC): botões numa linha fina no rodapé, longe do campo */
@@ -142,7 +152,7 @@
     .cores .fraco, .cores .linha, .cores .rotulo-roupa, .cores.aberta .linha { display: none !important; }   /* as cores de roupa ficam só no celular em pé (o 🎲 continua) */
     #visual { font-size: 0 !important; padding: 4px 7px !important; } #visual::before { content: "🎲"; font-size: 15px; }
     .emos { right: max(6px, env(safe-area-inset-right)); bottom: 48px; flex-direction: column; gap: 3px; }
-    .emos .emo { font-size: 13px; padding: 1px 4px; }
+    #chat-log { max-height: 34vh; } #chat-bt { font-size: 12px; padding: 2px 7px; }
     .cam3d { right: auto; left: max(8px, env(safe-area-inset-left)); top: 34px; flex-direction: row; gap: 4px; }
     .cam3d .bt { padding: 2px 7px; font-size: 13px; border-width: 1px; }
     .janela .caixa { max-height: 94vh; padding: 10px 14px; font-size: 13px; }
@@ -279,7 +289,11 @@
   <button class="bt" id="sair" hidden>🚪 Sair</button>
 </div>
 <div id="hud"></div>
-<div class="emos" id="emos" hidden></div>
+<div class="emos" id="emos" hidden>
+  <div id="chat-caixa" hidden><div id="chat-log"></div>
+    <form id="chat-form" autocomplete="off"><input id="chat-txt" maxlength="120" placeholder="Escreva para a ilha..." enterkeyhint="send"><button class="bt" id="chat-env" type="submit">➤</button></form></div>
+  <button class="bt" id="chat-bt" type="button">💬 Chat</button>
+</div>
 <div id="trav" hidden>
   <div class="trav-topo"><div id="trav-info"></div><div class="trav-bar"><div id="trav-barra"></div></div><div id="trav-dica"></div></div>
   <div class="trav-bts"><button class="bt" id="trav-auto"></button></div></div>
@@ -310,7 +324,7 @@
 <script src="js/supabase-2.119.2.js"></script>
 <script src="js/salas.js?v=28"></script>
 <script src="js/ilha3d.js?v=51"></script>
-<script src="js/passeio.js?v=178"></script>
+<script src="js/passeio.js?v=179"></script>
 <script src="js/app.js?v=1"></script>
 </body>
 </html>
