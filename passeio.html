@@ -140,6 +140,7 @@
   #b-3d { color: #9ad8ff; border-color: #6ec8ff; padding: 7px 7px; }
   .cam3d { position: fixed; right: 8px; top: 96px; z-index: 2; display: flex; flex-direction: column; gap: 5px; }
   .cam3d .bt { padding: 4px 9px; font-size: 16px; border-color: var(--borda); color: var(--texto); }
+  .cam3d .bt.ativo { border-color: #ffcd50; background: #3a3010; }
   body.jogando .cam3d { display: none; }
   .zap { display: block; text-align: center; margin-top: 12px; border-color: #25d366 !important; color: #5ee88e !important; }
   /* ---------- celular DEITADO (tela baixinha): tudo menor e nas bordas, o meio fica livre para ver o boneco ---------- */
@@ -169,7 +170,7 @@
 <body>
 <canvas id="tela3d" hidden></canvas>
 <canvas id="tela"></canvas>
-<div class="cam3d" id="cam3d" hidden><button class="bt" id="c-esq" title="Girar a câmera">⟲</button><button class="bt" id="c-dir" title="Girar a câmera">⟳</button><button class="bt" id="c-mais" title="Aproximar">＋</button><button class="bt" id="c-menos" title="Afastar">－</button></div>
+<div class="cam3d" id="cam3d" hidden><button class="bt" id="c-esq" title="Girar a câmera">⟲</button><button class="bt" id="c-dir" title="Girar a câmera">⟳</button><button class="bt" id="c-mais" title="Aproximar">＋</button><button class="bt" id="c-menos" title="Afastar">－</button><button class="bt" id="c-fp" title="Primeira pessoa (ver pelos olhos do boneco)">👁️</button></div>
 <div class="barra">
   <a href="./" title="Mapa">🗺️<span class="tx"> MAPA</span></a><a href="forum.html" title="Fórum">💬<span class="tx"> FÓRUM</span></a><a href="https://docs.google.com/forms/d/e/1FAIpQLSfxFLkMwgvqAb3BQZqD4GaMS6HicBHBYbwc55ydf0VSCYIlYQ/viewform" target="_blank" rel="noopener" title="Mande sua sugestão para a ilha">💡</a><button class="bt" data-app="1" title="Instalar o app da ilha">📲</button><button class="bt" id="b-mochila" title="Mochila">🎒</button><button class="bt" id="b-ranking" title="Ranking">🏆</button><button class="bt" id="b-missoes" title="Missões do dia">📋</button><button class="bt" id="b-presentes" title="Caça aos Presentes de Natal">🎁</button><button class="bt" id="b-passaporte" title="Nível e Campanha do Passaporte">🛂</button><button class="bt" id="b-lugares" title="Mapa dos lugares">🧭</button><button class="bt" id="b-3d" title="Ver a ilha em 3D (ou voltar ao 2D)" hidden>🧊3D</button>
   <button class="eu" id="meu"><span id="eu">🚶 Visitante</span> · 🔗</button>
@@ -334,10 +335,10 @@
   <button class="bt" id="guarda" style="font-size:12px;padding:5px 8px">🪞 guarda-roupa</button>
 </div>
 <script src="js/supabase-2.119.2.js"></script>
-<script src="js/salas.js?v=28"></script>
-<script src="js/ilha3d.js?v=55"></script>
+<script src="js/salas.js?v=29"></script>
+<script src="js/ilha3d.js?v=59"></script>
 <script src="js/aviao.js?v=2"></script>
-<script src="js/passeio.js?v=192"></script>
+<script src="js/passeio.js?v=197"></script>
 <script src="js/app.js?v=1"></script>
 </body>
 </html>
