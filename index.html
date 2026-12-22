@@ -75,6 +75,12 @@
   ol.regras { margin: 0; padding-left: 22px; line-height: 1.7; }
   .btn { display: inline-block; margin-top: 12px; background: var(--ouro); color: #111; text-decoration: none;
     padding: 12px 16px; font-weight: bold; border: 0; }
+  .jogar { display: block; position: relative; margin: 0 0 12px; padding: 46px 16px 18px; min-height: 170px; box-sizing: border-box; text-decoration: none; color: #fff; border: 3px solid var(--ouro);
+    background: linear-gradient(#0000 30%, #0b0d1ce0 85%), url(capa_jogo.jpg) center / cover #183a76; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; }
+  .jogar b { background: var(--ouro); color: #111; font-size: 22px; padding: 12px 24px; } .jogar span { margin-top: 8px; font-size: 14px; }
+  .btn.grande { display: block; text-align: center; margin: 0 0 12px; font-size: 17px; padding: 15px; } .btn.morar { background: var(--verde); color: #0b2a14; }
+  .caixa-m { display: block; text-align: center; text-decoration: none; background: #2a0d14; border: 2px solid #d03848; color: #ffd0d4; padding: 12px; margin: 0 0 12px; line-height: 1.5; } .caixa-m b { color: var(--ouro); font-size: 20px; }
+  .atalhos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 14px; } .atalhos .btn { margin: 0; text-align: center; font-size: 14px; padding: 10px 8px; background: var(--painel); border: 2px solid var(--ouro); color: var(--ouro); }
   ul.lista { list-style: none; margin: 0; padding: 0; }
   ul.lista li { padding: 7px 0; border-top: 1px solid var(--borda); font-size: 14px; cursor: pointer; }
   ul.lista li:first-child { border-top: 0; }
@@ -88,7 +94,7 @@
   <img class="logo px" src="logo.png" alt="Logo da Ilha Pixel: a ponte iluminada à noite">
   <div>
     <img class="titulo px" src="titulo.png" alt="ILHA PIXEL">
-    <div class="sub">Encontre sua casa na ilha</div>
+    <div class="sub">A ilha onde os moradores são de verdade</div>
   </div>
 </header>
 
@@ -97,11 +103,15 @@
 
   <div class="contador"><span>Moradores na ilha</span><b id="total">0</b></div>
 
-  <a class="btn" href="forum.html" style="display:block;text-align:center;margin:0 0 12px">💬 FÓRUM DA ILHA · CONVERSE COM OS MORADORES</a>
-  <a class="btn" href="passeio.html" style="display:block;text-align:center;margin:0 0 12px">🚶 PASSEAR PELA ILHA · ⛵ ANDAR DE BARQUINHO</a>
-  <a class="btn" href="https://chat.whatsapp.com/HRYWUnSzxkO5TVKkVlkvO3" target="_blank" rel="noopener" style="display:block;text-align:center;margin:0 0 12px;background:#25d366;color:#0b2a14">💬 GRUPO DO WHATSAPP DA ILHA</a>
-  <a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSfxFLkMwgvqAb3BQZqD4GaMS6HicBHBYbwc55ydf0VSCYIlYQ/viewform" target="_blank" rel="noopener" style="display:block;text-align:center;margin:0 0 12px">💡 CAIXA DE SUGESTÕES · DÊ SUA IDEIA PARA A ILHA</a>
-  <a class="btn" href="#" data-app="grande" style="display:block;text-align:center;margin:0 0 12px">📲 BAIXAR O APP DA ILHA (GRÁTIS)</a>
+  <a class="jogar" href="passeio.html"><b>▶ JOGAR AGORA</b><span>Entre na ilha em 3D, direto no navegador</span></a>
+  <a class="btn grande morar" href="passeio.html?morar=1">🏠 QUERO MORAR NA ILHA (GRÁTIS)</a>
+  <a class="caixa-m" id="contagem" href="passeio.html" hidden></a>
+  <div class="atalhos">
+  <a class="btn" href="forum.html">💬 Fórum da ilha</a>
+  <a class="btn" href="https://chat.whatsapp.com/HRYWUnSzxkO5TVKkVlkvO3" target="_blank" rel="noopener" style="background:#25d366;color:#0b2a14;border-color:#25d366">💬 Grupo do WhatsApp</a>
+  <a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSfxFLkMwgvqAb3BQZqD4GaMS6HicBHBYbwc55ydf0VSCYIlYQ/viewform" target="_blank" rel="noopener">💡 Dar uma ideia</a>
+  <a class="btn" href="#" data-app="grande">📲 Baixar o app</a>
+  </div>
 
   <div class="busca">
     <input id="q" type="search" placeholder="Procure seu nome ou @" autocomplete="off" aria-label="Procure seu nome ou @">
@@ -129,10 +139,11 @@
   <h2>COMO VIRAR MORADOR</h2>
   <div class="cartao">
     <ol class="regras">
-      <li>Siga o <b>@ilhapixel</b> no Instagram.</li>
-      <li>Comente num episódio: <b>NOME + PROFISSÃO + BAIRRO</b>.</li>
-      <li>No próximo episódio você aparece andando pela ilha, com casa e emprego.</li>
+      <li>Toque em <b>QUERO MORAR NA ILHA</b> e diga seu @, nome, profissão e bairro.</li>
+      <li>Sua casa aparece na hora, com o seu nome na porta. O boneco já pode trabalhar e pescar.</li>
+      <li>Siga o <b>@ilhapixel</b> e comente no último episódio para aparecer no próximo vídeo.</li>
     </ol>
+    <a class="btn" href="passeio.html?morar=1">🏠 QUERO MORAR NA ILHA</a>
     <a class="btn" href="https://www.instagram.com/ilhapixel/" target="_blank" rel="noopener">ABRIR O @ILHAPIXEL</a>
   </div>
 
@@ -148,7 +159,7 @@
   <a href="privacidade.html">Política de Privacidade</a>
 </footer>
 
-<script src="js/mapa.js"></script>
+<script src="js/mapa.js?v=2"></script>
 <script src="js/app.js?v=1"></script>
 </body>
 </html>

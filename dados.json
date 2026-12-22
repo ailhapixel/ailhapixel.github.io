@@ -1,5 +1,5 @@
 {
- "moradores_total": 100,
+ "moradores_total": 108,
  "teste": false,
  "largura": 810,
  "altura": 2880,
@@ -1965,18 +1965,110 @@
    "prof": "jogador",
    "x": 447,
    "y": 171
+  },
+  {
+   "nome": "🅻υα 🌚",
+   "profissao": "Confeiteira",
+   "bairro": "PRAIA",
+   "insta": "@_luceny_",
+   "dia": 8,
+   "desde": "05/12/2026",
+   "cargo": "",
+   "prof": "confeiteira",
+   "x": 582,
+   "y": 1143
+  },
+  {
+   "nome": "Enerick",
+   "profissao": "Fazendeiro",
+   "bairro": "PRAIA",
+   "insta": "@gustavo._emerick",
+   "dia": 8,
+   "desde": "05/12/2026",
+   "cargo": "",
+   "prof": "fazendeiro",
+   "x": 552,
+   "y": 1143
+  },
+  {
+   "nome": "Isaias",
+   "profissao": "Cantor",
+   "bairro": "PRAIA",
+   "insta": "@isaias_das_aguas.feliz",
+   "dia": 8,
+   "desde": "05/12/2026",
+   "cargo": "",
+   "prof": "outros",
+   "x": 615,
+   "y": 1182
+  },
+  {
+   "nome": "Gabriel",
+   "profissao": "Eletricista",
+   "bairro": "SUL",
+   "insta": "@sr_gabriel04052",
+   "dia": 8,
+   "desde": "05/12/2026",
+   "cargo": "",
+   "prof": "eletricista",
+   "profissao2": "Bombeiro(a)",
+   "prof2": "bombeiro",
+   "x": 399,
+   "y": 1479
+  },
+  {
+   "nome": "João Miguel Moreira",
+   "profissao": "Jogador",
+   "bairro": "LAGOA",
+   "insta": "@joaomiguelmoreirajr",
+   "dia": 9,
+   "desde": "07/12/2026",
+   "cargo": "",
+   "prof": "jogador",
+   "x": 114,
+   "y": 975
+  },
+  {
+   "nome": "Blog da Ilha",
+   "profissao": "Agente secreto",
+   "bairro": "CONTINENTE",
+   "insta": "@ilhapixel.gravacao",
+   "dia": 9,
+   "desde": "07/12/2026",
+   "cargo": "",
+   "prof": "agente_secreto",
+   "profissao2": "Astrônomo(a) / Astrofísico",
+   "prof2": "astronomo",
+   "x": 291,
+   "y": 99
+  },
+  {
+   "nome": "Flavio",
+   "profissao": "Programador(a)",
+   "bairro": "PRAIA",
+   "insta": "@flavioss1999",
+   "dia": 12,
+   "desde": "11/12/2026",
+   "cargo": "",
+   "prof": "programador",
+   "x": 582,
+   "y": 1182
+  },
+  {
+   "nome": "Flávio",
+   "profissao": "Influencer / Blogueira",
+   "bairro": "CONTINENTE",
+   "insta": "@zueramilgrauorignl",
+   "dia": 12,
+   "desde": "11/12/2026",
+   "cargo": "",
+   "prof": "influencer",
+   "x": 291,
+   "y": 171
   }
  ],
  "vagas": {
   "CONTINENTE": [
-   [
-    291,
-    99
-   ],
-   [
-    291,
-    171
-   ],
    [
     447,
     63
@@ -2208,13 +2300,17 @@
    [
     681,
     135
+   ],
+   [
+    681,
+    99
+   ],
+   [
+    681,
+    171
    ]
   ],
   "SUL": [
-   [
-    399,
-    1479
-   ],
    [
     474,
     1518
@@ -2294,10 +2390,6 @@
   ],
   "LAGOA": [
    [
-    114,
-    975
-   ],
-   [
     312,
     975
    ],
@@ -2351,22 +2443,6 @@
    ]
   ],
   "PRAIA": [
-   [
-    582,
-    1143
-   ],
-   [
-    552,
-    1143
-   ],
-   [
-    615,
-    1182
-   ],
-   [
-    582,
-    1182
-   ],
    [
     552,
     1182
